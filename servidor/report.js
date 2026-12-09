@@ -35,7 +35,7 @@ const XR = (() => {
   }
 
   const XH = '<' + '?xml version="1.0" encoding="UTF-8" standalone="yes"?' + '>\n';
-  const x = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, '');
+  const x = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
   const col = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
   const ref = (r, c) => col(c) + (r + 1);
   const aref = (sh, r1, c1, r2, c2) => "'" + sh.replace(/'/g, "''") + "'!$" + col(c1) + '$' + (r1 + 1) + ':$' + col(c2) + '$' + (r2 + 1);
