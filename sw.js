@@ -1,9 +1,9 @@
 // Service worker: la app abre al instante y sin internet. Los datos van por la cola de IndexedDB (index.html).
-const VERSION = 'bexv-3.1.0';
+const VERSION = 'bexv-3.2.0';
 const SHELL = ['./', './index.html', './admin.html', './config.js', './manifest.webmanifest', './admin.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));   // sin caché HTTP: siempre la versión recién publicada
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {                                       // abrir la app: copia local inmediata, se actualiza en segundo plano
     const page = /admin\.html$/.test(url.pathname) ? './admin.html' : './index.html';
     e.respondWith(caches.match(page).then(cached => {
-      const net = fetch(req).then(r => { if (r.ok) { const cp = r.clone(); caches.open(VERSION).then(c => c.put(page, cp)); } return r; }).catch(() => cached);
+      const net = fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) { const cp = r.clone(); caches.open(VERSION).then(c => c.put(page, cp)); } return r; }).catch(() => cached);
       return cached || net;
     }));
     return;

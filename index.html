@@ -391,7 +391,16 @@ setInterval(() => { if (S.pending || !S.online) api('ping', {}, 8000).then(() =>
 
 /* =================== Arranque: abre al instante con datos guardados =================== */
 async function boot(){
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
+    // Si se publicó una versión nueva, la app se recarga sola una vez (solo si no hay un formulario a medias)
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloaded || !navigator.serviceWorker.controller) return;
+      const busy = ['vShots', 'vForm'].includes(curView());
+      if (!busy) { reloaded = true; location.reload(); } else S.updateReady = true;
+    });
+  }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   await refreshPending();
   if (!token_()) {
@@ -467,7 +476,7 @@ function changeDevice(){
   resetDevice();
 }
 function resetDevice(){ LS.set('token'); LS.set('info'); LS.set('hoy'); $('actApi').value = api_(); view('vActivate'); }
-function home(){ view('vHome'); }
+function home(){ if (S.updateReady) { location.reload(); return; } view('vHome'); }
 function curView(){ return VIEWS.find(v => !$(v).classList.contains('hide')); }
 
 /* =================== Instalar en el dispositivo =================== */
