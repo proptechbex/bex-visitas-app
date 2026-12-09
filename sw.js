@@ -1,5 +1,5 @@
 // Service worker: la app abre al instante y sin internet. Los datos van por la cola de IndexedDB (index.html).
-const VERSION = 'bexv-3.0.0';
+const VERSION = 'bexv-3.1.0';
 const SHELL = ['./', './index.html', './admin.html', './config.js', './manifest.webmanifest', './admin.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {

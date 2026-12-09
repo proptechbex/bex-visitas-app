@@ -212,7 +212,7 @@ window.Tour = (function(){
     <button class="big primary" onclick="startRegister()"><span class="ic">📷</span>Registrar visitante</button>
     <button class="big" onclick="startSearch()"><span class="ic">🔎</span>Buscar visitante</button>
     <div id="installBox"></div>
-    <p class="muted" style="text-align:center;margin-top:auto;padding-top:22px;font-size:12px" id="foot">BEX Visitas · <a href="admin.html">Panel de administración</a></p>
+    <p class="muted" style="text-align:center;margin-top:auto;padding-top:22px;font-size:12px" id="foot">BEX Visitas · <a href="#" onclick="changeDevice();return false">Cambiar de oficial</a> · <a href="admin.html">Panel</a></p>
   </section>
 
   <!-- FOTOS -->
@@ -251,7 +251,9 @@ window.Tour = (function(){
       <div class="two"><div><label>Nacimiento</label><input id="d_nac" type="date"></div><div><label>Sexo</label><select id="d_sexo"><option value=""></option><option value="M">M</option><option value="F">F</option></select></div></div>
       <div class="two"><div><label>Nacionalidad</label><input id="d_nacio"></div><div><label>Vencimiento</label><input id="d_venc" type="date"></div></div>
     </div>
-    <label>Motivo (opcional)</label><input id="d_mot" placeholder="Reunión, entrega, mantenimiento…">
+    <label>Motivo de la visita</label>
+    <select id="d_motSel" onchange="$('d_mot').classList.toggle('hide', this.value !== '__otro'); if (this.value === '__otro') $('d_mot').focus()"></select>
+    <input id="d_mot" class="hide" style="margin-top:8px" placeholder="Escribe el motivo">
     <div class="actions"><button class="btn primary" id="bSave" onclick="saveVisit()">✓ Registrar ingreso</button></div>
   </section>
 
@@ -399,9 +401,16 @@ async function boot(){
     view('vActivate'); return;
   }
   if (S.info) { paintHome(); view('vHome'); refreshInfo(); syncNow(); firstTour(); return; }
+  // Ya activado pero sin datos guardados (p. ej. sin internet): no se vuelve a pedir el código
+  view('vHome'); $('bldName').textContent = 'Conectando…';
   loading(true, 'Preparando la app…');
-  try { await refreshInfo(true); view('vHome'); firstTour(); }
-  catch (e) { if (!$('vError').classList.contains('hide')) return; toast(e instanceof NetError ? 'Necesitas internet solo la primera vez' : e.message, true); view('vActivate'); }
+  try { await refreshInfo(true); firstTour(); }
+  catch (e) {
+    if (!$('vError').classList.contains('hide')) return;
+    $('bldName').textContent = 'Sin conexión';
+    $('who').textContent = 'Conéctate a internet una vez para descargar los datos del edificio.';
+    const retry = setInterval(async () => { try { await refreshInfo(true); clearInterval(retry); firstTour(); } catch (er) {} }, 15000);
+  }
   finally { loading(false); }
 }
 
@@ -425,10 +434,18 @@ function paintHome(){
 }
 
 async function activate(){
-  const code = $('actCode').value.trim(); if ($('actApi').value.trim()) LS.set('api', $('actApi').value.trim());
+  const code = $('actCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if ($('actApi').value.trim()) LS.set('api', $('actApi').value.trim());
   if (code.length !== 6) return toast('El código tiene 6 caracteres', true);
   loading(true, 'Activando…');
-  try { const r = await api('activar', { codigo: code }, 15000); LS.set('token', r.token); LS.set('info'); await refreshInfo(true); view('vHome'); firstTour(); }
+  try {
+    if (!api_() || !$('actApi').value.trim()) {   // el directorio de BEX dice a qué servidor pertenece el código
+      const d = await dirLookup(code);
+      LS.set('api', d.api);
+    }
+    const r = await api('activar', { codigo: code }, 15000);
+    LS.set('token', r.token); LS.set('info'); await refreshInfo(true); view('vHome'); firstTour();
+    toast('Dispositivo activado ✓ No volverá a pedir el código.');
+  }
   catch (e) { toast(e instanceof NetError ? 'Necesitas internet para activar' : e.message, true); }
   finally { loading(false); }
 }
@@ -436,6 +453,18 @@ function paintLogo(logo, fondo){
   ['homeLogo', 'actLogo'].forEach(id => { const b = $(id); b.classList.toggle('bg', !!(logo && fondo)); b.innerHTML = logo ? '<img src="' + logo + '" alt="Logo">' : ''; });
   if (logo) { LS.set('logo', { logo, fondo: !!fondo }); document.querySelectorAll('link[rel=icon]').forEach(l => l.href = logo); }
   else LS.set('logo');
+}
+async function dirLookup(code){
+  if (!CONF.directoryUrl) throw new Error('Abre el enlace personal que te envió el administrador.');
+  let j;
+  try { j = await fetch(CONF.directoryUrl, { method: 'POST', body: JSON.stringify({ action: 'lookup', codigo: code }), redirect: 'follow' }).then(r => r.json()); }
+  catch (e) { throw new NetError('Sin conexión'); }
+  if (!j.ok) throw new Error(j.error || 'Código no válido.');
+  return j.data;
+}
+function changeDevice(){
+  if (!confirm('¿Cambiar de oficial en este teléfono? Se pedirá un código o enlace nuevo.' + (S.pending ? '\n\nOJO: hay ' + S.pending + ' registro(s) sin enviar. Conéctate a internet antes.' : ''))) return;
+  resetDevice();
 }
 function resetDevice(){ LS.set('token'); LS.set('info'); LS.set('hoy'); $('actApi').value = api_(); view('vActivate'); }
 function home(){ view('vHome'); }
@@ -468,7 +497,7 @@ function pick(which){ S.target = which; const c = $('cam'); c.value = ''; c.clic
 $('cam').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0]; if (!f) return;
   try {
-    const b64 = await compress(f, 1400, 0.78);
+    const b64 = await compress(f, 1280, 0.75);
     const box = $(S.target === 'front' ? 'shotFront' : 'shotBack');
     let img = box.querySelector('img'); if (!img) { img = document.createElement('img'); box.appendChild(img); }
     img.src = 'data:image/jpeg;base64,' + b64;
@@ -486,39 +515,65 @@ function compress(file, max, q){
   });
 }
 
-/** Con internet lee el documento (máx. ~20 s). Sin internet o lento: sigue de inmediato y se lee al sincronizar. */
-async function readDoc(skipBack){
+/** Abre el formulario de inmediato. Con internet lee el documento en segundo plano y llena los campos al terminar. */
+function readDoc(skipBack){
   if (skipBack) S.back = null;
-  if (!S.online) return showForm(null);
-  loading(true, 'Leyendo documento…');
-  const skipT = setTimeout(() => $('skipWait').classList.remove('hide'), 4000);
-  const skipP = new Promise(r => S.skip = r);
-  try {
-    const r = await Promise.race([api('procesar', { frente: S.front, reverso: S.back }, 20000), skipP]);
-    showForm(r || null);
-  } catch (e) { showForm(null); }
-  finally { clearTimeout(skipT); loading(false); }
+  const front = S.front, back = S.back, my = S.readSeq = (S.readSeq || 0) + 1;
+  showForm(S.online ? { reading: true } : null);
+  if (!S.online) return;
+  api('procesar', { frente: front, reverso: back }, 45000).then(d => {
+    if (S.readSeq !== my) return;                              // ya empezó otro registro
+    applyRead(d);
+  }).catch(e => { if (S.readSeq === my && S.reading) { S.reading = false; setReadInfo(null, true); } });
 }
-function skipRead(){ if (S.skip) S.skip(null); }
 
-function manualEntry(){ S.front = S.back = null; showForm({ manualEntry: true }); }
+/** Llena solo los campos vacíos (no borra lo que el oficial ya escribió) */
+async function applyRead(d){
+  S.reading = false;
+  if (S.savedId) {                                             // el oficial ya registró: se corrige el registro pendiente
+    const pm = await pendingMap(), it = pm[S.savedId];
+    if (it) { ['tipoDocumento','numeroDocumento','nombres','apellidos','fechaNacimiento','sexo','nacionalidad','vencimiento'].forEach(k => { if (!it.payload[k] && d[k]) it.payload[k] = d[k]; });
+      it.payload.motorLectura = d.motorLectura; await DB.put(it); }
+    return;
+  }
+  if ($('vForm').classList.contains('hide')) return;
+  const map = { d_tipo: 'tipoDocumento', d_num: 'numeroDocumento', d_nom: 'nombres', d_ape: 'apellidos', d_nac: 'fechaNacimiento', d_sexo: 'sexo', d_nacio: 'nacionalidad', d_venc: 'vencimiento' };
+  Object.entries(map).forEach(([id, k]) => { if (!$(id).value && d[k]) $(id).value = d[k]; });
+  S.read = d; S.ngServer = d.noGrato || null;
+  $('docFields').classList.remove('hide'); $('manualBtn').classList.add('hide');
+  setReadInfo(d);
+  ngCheckForm();
+  if (d.vencimiento && d.vencimiento < today()) toast('⚠️ El documento está vencido', true);
+}
 
-/** d = datos leídos | null (sin conexión: se lee al sincronizar) | {manualEntry:true} */
-function showForm(d){
-  S.read = d && !d.manualEntry ? d : null; S.manual = !!(d && d.manualEntry);
-  const set = (id, v) => $(id).value = v || '';
-  set('d_tipo', d && d.tipoDocumento); set('d_num', d && d.numeroDocumento); set('d_nom', d && d.nombres); set('d_ape', d && d.apellidos);
-  set('d_nac', d && d.fechaNacimiento); set('d_sexo', d && d.sexo); set('d_nacio', d && d.nacionalidad); set('d_venc', d && d.vencimiento);
-  set('d_mot', ''); $('d_dest').value = '';
+function fillMotivos(){
+  const L = (S.info && S.info.motivos) || ['Reunión', 'Entrega / paquetería', 'Proveedor', 'Mantenimiento / técnico', 'Visita personal'];
+  $('d_motSel').innerHTML = '<option value="">Seleccionar motivo…</option>' + L.map(m => '<option>' + esc(m) + '</option>').join('') + '<option value="__otro">Otro…</option>';
+  $('d_mot').value = ''; $('d_mot').classList.add('hide');
+}
+const motivoVal = () => $('d_motSel').value === '__otro' ? $('d_mot').value.trim() : $('d_motSel').value;
+
+function setReadInfo(d, failed){
   const info = $('readInfo');
   if (S.manual) { info.className = 'note'; info.innerHTML = '✍️ <b>Ingreso manual.</b> Escribe al menos el nombre y el número de documento.'; }
+  else if (d && d.reading) { info.className = 'note'; info.innerHTML = '<span class="spinner" style="width:14px;height:14px;vertical-align:middle"></span> <b>Leyendo el documento…</b> Mientras tanto elige el destino y el motivo. Puedes registrar sin esperar.'; }
   else if (d && d.motorLectura === 'IA') { info.className = 'note'; info.textContent = '✨ Datos leídos con IA. Revisa que estén correctos.'; }
   else if (d && d.motorLectura === 'OCR') { info.className = 'note'; info.textContent = 'Datos leídos automáticamente. Completa lo que falte.'; }
-  else if (d) { info.className = 'note warn'; info.textContent = 'No se pudo leer el documento. Escribe al menos el nombre.'; }
-  else { info.className = 'note warn'; info.innerHTML = '📴 <b>Sin conexión o conexión lenta.</b> Solo elige el destino: las fotos quedan guardadas y el documento se leerá solo al volver el internet. Si puedes, escribe el nombre.'; }
-  $('docFields').classList.toggle('hide', !d); $('manualBtn').classList.toggle('hide', !!d);
-  if (d && d.vencimiento && d.vencimiento < today()) toast('⚠️ El documento está vencido', true);
-  S.ngServer = d && d.noGrato ? d.noGrato : null;
+  else if (failed || d) { info.className = 'note warn'; info.textContent = 'No se pudo leer ahora. Puedes registrar igual: se leerá al enviar, o escribe el nombre.'; }
+  else { info.className = 'note warn'; info.innerHTML = '📴 <b>Sin conexión.</b> Solo elige el destino: las fotos quedan guardadas y el documento se leerá solo al volver el internet.'; }
+}
+
+function manualEntry(){ S.front = S.back = null; S.readSeq = (S.readSeq || 0) + 1; showForm({ manualEntry: true }); }
+
+/** d = { reading:true } (leyendo en segundo plano) | null (sin conexión) | { manualEntry:true } */
+function showForm(d){
+  S.read = null; S.manual = !!(d && d.manualEntry); S.reading = !!(d && d.reading); S.savedId = null;
+  ['d_tipo', 'd_num', 'd_nom', 'd_ape', 'd_nac', 'd_sexo', 'd_nacio', 'd_venc'].forEach(id => $(id).value = '');
+  $('d_dest').value = '';
+  setReadInfo(d);
+  fillMotivos();
+  $('docFields').classList.toggle('hide', !S.manual); $('manualBtn').classList.toggle('hide', S.manual);
+  S.ngServer = null;
   ngCheckForm();
   view('vForm'); setTimeout(() => $('d_dest').focus(), 150);
   if (!LS.get('tourForm')) setTimeout(() => { if (curView() === 'vForm' && !Tour.active()) startTour('form'); }, 500);
@@ -553,12 +608,15 @@ async function saveVisit(){
   const payload = {
     id: uuid(), ts, oficinaId: dest.value,
     tipoDocumento: $('d_tipo').value, numeroDocumento: $('d_num').value.trim(), nombres: $('d_nom').value.trim(), apellidos: $('d_ape').value.trim(),
-    fechaNacimiento: $('d_nac').value, sexo: $('d_sexo').value, nacionalidad: $('d_nacio').value.trim(), vencimiento: $('d_venc').value, motivo: $('d_mot').value.trim()
+    fechaNacimiento: $('d_nac').value, sexo: $('d_sexo').value, nacionalidad: $('d_nacio').value.trim(), vencimiento: $('d_venc').value, motivo: motivoVal()
   };
   if (S.manual) { payload.manual = true; payload.motorLectura = 'manual'; }
-  else if (d && d.fotoFrente) { payload.fotoFrente = d.fotoFrente; payload.fotoReverso = d.fotoReverso; payload.motorLectura = d.motorLectura; }
-  else { payload.frente = S.front; payload.reverso = S.back; payload.offline = true; }
+  else {
+    payload.frente = S.front; payload.reverso = S.back;            // las fotos se guardan en Drive al enviar
+    if (d) payload.motorLectura = d.motorLectura; else payload.offline = true;
+  }
   if (denied) payload.denegado = true;
+  S.savedId = payload.id;
   try { await DB.add({ type: 'guardar', payload, created: ts }); }
   catch (e) { return toast('No hay espacio en el teléfono para guardar: ' + e.message, true); }
 
@@ -679,6 +737,7 @@ const TOURS = {
   ],
   form: () => [
     { el: '#d_dest', title: 'Elige el destino', text: 'Pregunta a dónde va y selecciónalo. Es lo único obligatorio.' },
+    { el: '#d_motSel', title: 'Motivo', text: 'Elige el motivo de la lista. Si no está, elige "Otro" y escríbelo.' },
     { el: '#readInfo', title: 'Revisa los datos', text: 'Si algo está mal leído, corrígelo. Si la persona está en la lista de <b>no gratos</b> verás una alerta roja aquí.' },
     { el: '#bSave', title: 'Registrar', text: 'Listo: queda guardado con tu nombre y la hora exacta.' }
   ],
