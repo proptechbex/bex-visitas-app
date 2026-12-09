@@ -491,6 +491,7 @@ async function refresh(){
   fillSelect('f_edif', D.edificios.map(e=>[e.id,e.nombre]), 'Todos');
   if (isAdmin()) { renderEdificios(); renderOficiales(); renderNoGratos(); renderUsuarios(); fillSettings(); }
   fillProfile(); renderChecklist();
+  if (isAdmin() && !S.dirSynced) { S.dirSynced = true; call('syncDir').catch(()=>{}); }   // registra códigos de oficiales en segundo plano
 }
 function fillSelect(id, pairs, all){ const el=$(id), cur=el.value; el.innerHTML=(all?'<option value="">'+all+'</option>':'')+pairs.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join(''); if(cur) el.value=cur; }
 
@@ -809,7 +810,7 @@ function fillProfile(){ const p = S.data.yo; $('p_nombre').value=p.nombre||''; $
 function fillSettings(){
   const a = S.data.ajustes;
   paintLogoPrev('a_logoPrev', S.data.logo, S.data.logoFondo); $('a_logoBg').checked = !!S.data.logoFondo; $('a_logoDel').classList.toggle('hide', !S.data.logo);
-  $('a_key').value=a.geminiKey||''; $('a_model').value=a.geminiModel||'gemini-2.5-flash'; $('a_perm').value=a.permisoDefault||'crear'; $('a_motivos').value=(a.motivos||[]).join('\n');
+  $('a_key').value=a.geminiKey||''; $('a_model').value=a.geminiModel||'gemini-3.5-flash-lite'; $('a_perm').value=a.permisoDefault||'crear'; $('a_motivos').value=(a.motivos||[]).join('\n');
   $('a_pwa').value=a.pwaUrl||''; $('a_api').value=S.data.apiUrl||''; $('a_panel').textContent=S.data.links.panel||'';
   $('n_activo').checked=a.notif.activo; $('n_ingreso').checked=a.notif.ingreso; $('n_salida').checked=a.notif.salida; $('n_copia').checked=a.notif.copiaAdmin; $('n_ng').checked=a.notif.alertaNoGrato;
 }

@@ -11,6 +11,8 @@ const TZ = Session.getScriptTimeZone() || 'America/Guatemala';
 const PWA_URL = 'https://registro.bexrentals.com/';
 // Directorio de BEX: traduce el código de 6 letras de un oficial a la dirección de este servidor
 const DIRECTORIO_URL = 'https://script.google.com/macros/s/AKfycbyvThN8quCBY1LqOGqGuwsqoyzjjMP6NgrzmUC3LnooRFoq_6sFgBvYxGK0-PRX38gh/exec';
+// Modelos de IA en orden de preferencia: si Google retira uno, se usa el siguiente automáticamente
+const GEMINI_MODELOS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
 const MOTIVOS_DEFAULT = ['Reunión', 'Entrega / paquetería', 'Proveedor', 'Mantenimiento / técnico', 'Entrevista', 'Visita personal', 'Cliente'];   // App instalable (oficial y panel) publicada por BEX. Se puede cambiar en Ajustes.
 
 const SCHEMA = {
@@ -155,7 +157,7 @@ function setup(d) {
     });
     saveCfg_({
       org: d.org || '', sheetId: ss.getId(), folderId: root.getId(), fotosFolderId: fotos.getId(),
-      geminiKey: d.geminiKey || '', geminiModel: 'gemini-2.5-flash', pwaUrl: d.pwaUrl || PWA_URL,
+      geminiKey: d.geminiKey || '', geminiModel: GEMINI_MODELOS[0], pwaUrl: d.pwaUrl || PWA_URL,
       notif: { activo: true, ingreso: true, salida: false, copiaAdmin: false, alertaNoGrato: true },
       permisoDefault: 'crear', creado: now_()
     });
@@ -323,7 +325,6 @@ function api(tok, action, p) {
   switch (action) {
     case 'getAll': {
       const admin = ROLES[u.rol] >= ROLES.Administrador;
-      if (admin) sincronizarDirectorio_();
       const oficiales = admin ? readAll_('Oficiales').map(o => Object.assign(o, { link: officerLink_(o), permiso: o.permiso || c.permisoDefault || 'crear' })) : [];
       return {
         yo: Object.assign(publicUser_(u), { tours: safeJson_(u.tours) }),
@@ -375,6 +376,7 @@ function api(tok, action, p) {
     }
     case 'emailOficial': emailOficial_(p.id); flag_('accesoEnviado'); audit_(A, 'enviar acceso', 'Oficial', p.id, 'correo', 'panel'); return true;
     case 'flag': flag_(p.key); return true;
+    case 'syncDir': sincronizarDirectorio_(); return true;
 
     case 'getVisitas': {
       const desde = p.desde || '0000-00-00', hasta = p.hasta || '9999-99-99';
@@ -717,7 +719,7 @@ function notificar_(c, ofi, v, tipo) {
 function extraer_(frente, reverso, c) {
   if (c.geminiKey) {
     try { const r = callGemini_(docParts_(frente, reverso), c); r.motorLectura = 'IA'; return r; }
-    catch (e) { console.warn('Gemini falló, uso OCR de Drive: ' + e); }
+    catch (e) { console.error('Gemini falló, uso OCR de Drive: ' + e); }
   }
   const d = extraerOCR_(frente, reverso); d.motorLectura = 'OCR'; return d;
 }
@@ -739,14 +741,23 @@ function docParts_(frente, reverso) {
 }
 
 function callGemini_(parts, c) {
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + (c.geminiModel || 'gemini-2.5-flash') + ':generateContent';
-  const res = UrlFetchApp.fetch(url, {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': c.geminiKey },
-    payload: JSON.stringify({ contents: [{ role: 'user', parts: parts }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } })
-  });
-  if (res.getResponseCode() !== 200) throw new Error('Gemini ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 300));
-  const j = JSON.parse(res.getContentText());
-  return JSON.parse(j.candidates[0].content.parts.map(p => p.text || '').join('').replace(/```json|```/g, '').trim());
+  const pref = c.geminiModel ? [c.geminiModel] : [];
+  const modelos = pref.concat(GEMINI_MODELOS.filter(m => pref.indexOf(m) < 0));
+  let ultimo = '';
+  for (const modelo of modelos) {
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + modelo + ':generateContent';
+    const res = UrlFetchApp.fetch(url, {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': c.geminiKey },
+      payload: JSON.stringify({ contents: [{ role: 'user', parts: parts }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } })
+    });
+    const code = res.getResponseCode();
+    if (code === 404 || (code === 400 && /model/i.test(res.getContentText()))) { ultimo = modelo + ': no disponible'; continue; }   // modelo retirado: probar el siguiente
+    if (code !== 200) throw new Error('Gemini ' + code + ': ' + res.getContentText().slice(0, 300));
+    if (modelo !== c.geminiModel) { const cc = cfg_(); cc.geminiModel = modelo; saveCfg_(cc); }   // recordar el que funcionó
+    const j = JSON.parse(res.getContentText());
+    return JSON.parse(j.candidates[0].content.parts.map(p => p.text || '').join('').replace(/```json|```/g, '').trim());
+  }
+  throw new Error('Ningún modelo de Gemini disponible (' + ultimo + ')');
 }
 
 function extraerOCR_(frente, reverso) {
