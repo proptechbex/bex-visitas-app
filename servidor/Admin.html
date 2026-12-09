@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>BEX Visitas — Panel</title>
+<!--PWA_HEAD-->
+<?!= include('Styles') ?>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  .center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .auth{width:100%;max-width:440px;position:relative} .auth .theme-btn{position:absolute;top:16px;right:16px}
+  .steps{display:flex;gap:6px;margin:14px 0 4px} .steps i{flex:1;height:4px;border-radius:4px;background:var(--line)} .steps i.on{background:var(--gold)}
+  .layout{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+  .side{background:var(--panel);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:3px;position:sticky;top:0;height:100vh;overflow:auto}
+  .nav{padding:10px 12px;border-radius:10px;cursor:pointer;font-weight:600;color:var(--muted);display:flex;gap:10px;align-items:center}
+  .nav:hover{color:var(--text)} .nav.on{background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--gold)}
+  .navsep{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:14px 12px 4px;font-weight:700}
+  main{padding:26px;max-width:1300px;width:100%}
+  .sechead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px} .sechead h1{margin:0} .sechead .right{display:flex;gap:8px;align-items:center}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:14px 0}
+  .kpi .v{font-size:30px;font-weight:800} .kpi .l{color:var(--muted);font-size:13px;font-weight:600}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px} .grid3{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+  .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end} .filters label{margin-top:0}
+  .chartbox{height:260px;position:relative}
+  .bld{cursor:pointer} .bld.on{border-color:var(--gold)}
+  .lvl{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--panel2)}
+  .ofi{display:flex;align-items:center;gap:8px;padding:8px 6px;border-top:1px dashed var(--line)}
+  .tblwrap{overflow:auto}
+  .topbar,.bnav{display:none}
+  .icon-btn{background:none;border:1px solid var(--line);color:var(--text);border-radius:99px;padding:6px 11px;cursor:pointer;font-size:15px}
+  .switch{display:flex;gap:12px;align-items:flex-start;padding:12px 0;margin:0;border-top:1px solid var(--line);cursor:pointer;text-transform:none;letter-spacing:0;font-size:15px;font-weight:500;color:var(--text)}
+  .switch input{width:22px;min-height:22px;height:22px;accent-color:var(--gold);flex:none;margin-top:2px}
+  .switch b{display:block} .switch span{color:var(--muted);font-size:13px}
+  .code{font:800 17px monospace;letter-spacing:3px;color:var(--gold)}
+  .help{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.35}
+  .check{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+  .check .dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;font-weight:800;font-size:13px}
+  .check.done .dot{background:var(--gold);border-color:var(--gold);color:#111} .check.done b{color:var(--muted);text-decoration:line-through}
+  .check .opt{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:1px 7px;margin-left:6px}
+  .progress{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:10px 0 4px} .progress i{display:block;height:100%;background:var(--gold);transition:width .4s}
+  .pill.deny{background:#3a1312;color:#ff8a80} [data-theme=light] .pill.deny{background:#fde3e0;color:#b3261e}
+  .more-sheet{position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:10px 12px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.4)}
+  .more-sheet .nav{padding:14px 12px;font-size:16px}
+  .logo img{max-height:40px;max-width:180px;object-fit:contain;display:block}
+  .logo.bg img{background:#fff;padding:5px 9px;border-radius:9px}
+  .logo .org{font-size:12px;color:var(--muted);font-weight:600;margin-top:4px;letter-spacing:0}
+  .logoprev{height:90px;border:1px dashed var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--panel2);margin-top:10px;overflow:hidden}
+  .logoprev img{max-height:70px;max-width:80%;object-fit:contain} .logoprev.bg img{background:#fff;padding:6px 10px;border-radius:9px}
+  .empty{text-align:center;padding:26px 10px;color:var(--muted)} .empty .ic{font-size:38px;display:block;margin-bottom:6px}
+  @media(max-width:860px){
+    .layout{grid-template-columns:1fr} .side{display:none!important}
+    .topbar{display:flex;align-items:center;gap:8px;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top));border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:30}
+    .topbar .theme-btn{margin-left:auto}
+    .bnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+    .bnav div{flex:1;text-align:center;padding:9px 2px 8px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer}
+    .bnav div i{display:block;font-style:normal;font-size:21px;margin-bottom:2px} .bnav div.on{color:var(--gold)}
+    .grid2,.grid3{grid-template-columns:1fr!important} main{padding:14px 14px 96px}
+    h1{font-size:24px} .kpi .v{font-size:24px} .kpis{grid-template-columns:repeat(2,1fr)}
+    .filters{grid-template-columns:1fr 1fr} .chartbox{height:220px}
+    table.cards tr:first-child{display:none}
+    table.cards tr{display:block;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px;background:var(--panel2)}
+    table.cards td{display:flex;justify-content:space-between;gap:12px;border:0;padding:6px 0;text-align:right}
+    table.cards td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;text-align:left}
+    table.cards td.full{display:block;text-align:left}
+  }
+  @media(min-width:861px) and (max-width:1100px){ .layout{grid-template-columns:200px 1fr} .filters{grid-template-columns:repeat(3,1fr)} }
+</style>
+</head>
+<body>
+
+<div id="vLoading" class="center"><div class="spinner"></div></div>
+
+<!-- ======== ASISTENTE PRIMERA VEZ ======== -->
+<div id="vSetup" class="center hide">
+  <div class="card auth">
+    <button class="theme-btn" onclick="toggleTheme()">☀️</button>
+    <div class="logo">BEX <b>Visitas</b></div>
+    <div class="steps" id="stepBar"></div>
+    <div data-step="0">
+      <h2 style="margin-top:14px">Bienvenido 👋</h2>
+      <p class="muted">Te guío en 4 pasos (1 minuto). Todo se guardará en el Google Drive de <b id="ownerEmail" class="gold"></b>.</p>
+      <label>Nombre de tu empresa o administración</label><input id="s_org" placeholder="Ej. Administración Edificio Prospere">
+      <div class="help">Aparece en los correos y en la app de los oficiales.</div>
+      <label>Tu logo (opcional)</label>
+      <div class="logoprev" id="s_logoPrev" onclick="$('s_logoFile').click()" style="cursor:pointer"><span class="muted">Toca para subir tu logo</span></div>
+      <input type="file" id="s_logoFile" accept="image/*" class="hide">
+      <div class="help">PNG con fondo transparente se ve mejor. Puedes cambiarlo luego en Ajustes.</div>
+    </div>
+    <div data-step="1" class="hide">
+      <h2 style="margin-top:14px">Tu usuario</h2>
+      <p class="muted">Serás el <b>propietario</b>. Luego puedes invitar a más administradores.</p>
+      <label>Nombre completo</label><input id="s_nombre">
+      <label>Correo (para recuperar tu contraseña)</label><input id="s_email" type="email">
+      <label>Teléfono</label><input id="s_tel" type="tel">
+      <label>Usuario</label><input id="s_user" autocomplete="username">
+      <label>Contraseña (mínimo 6)</label><input id="s_pass" type="password" autocomplete="new-password">
+    </div>
+    <div data-step="2" class="hide">
+      <h2 style="margin-top:14px">Tu primer edificio</h2>
+      <p class="muted">Después agregas sus niveles y oficinas (te lo muestro).</p>
+      <label>Nombre del edificio</label><input id="s_ed" placeholder="Ej. Edificio Prospere">
+      <label>Dirección</label><input id="s_dir" placeholder="Zona 14, Ciudad de Guatemala">
+    </div>
+    <div data-step="3" class="hide">
+      <h2 style="margin-top:14px">Lectura de documentos con IA</h2>
+      <p class="muted">Opcional y gratuita: con una clave de Gemini el sistema reconoce DPI, pasaporte, licencia, etc. y llena los datos solo. Sin ella usa el lector de texto de Google Drive.</p>
+      <p><a href="https://aistudio.google.com/apikey" target="_blank">Obtener mi clave en Google AI Studio →</a></p>
+      <label>Clave de Gemini (opcional)</label><input id="s_gem" placeholder="AIza...">
+    </div>
+    <div id="setupPwaNote" class="hide note" style="margin-top:14px;border:1px solid var(--gold);border-radius:12px;padding:12px">
+      La configuración inicial se hace desde el enlace de Google (lo encuentras en <b>MIS ENLACES.txt</b>). Después ya puedes entrar desde aquí.
+    </div>
+    <div class="row" style="margin-top:20px" id="setupBtns">
+      <button class="btn ghost" id="bBack" onclick="setupStep(-1)">Atrás</button>
+      <button class="btn primary right" id="bNext" onclick="setupStep(1)">Continuar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== LOGIN / RECUPERAR / INVITACIÓN ======== -->
+<div id="vLogin" class="center hide">
+  <div class="card auth">
+    <button class="theme-btn" onclick="toggleTheme()">☀️</button>
+    <div class="logo">BEX <b>Visitas</b></div>
+    <p class="muted" id="loginOrg"></p>
+    <div id="loginForm">
+      <label>Usuario o correo</label><input id="l_user" autocomplete="username">
+      <label>Contraseña</label><input id="l_pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+      <button class="btn primary" style="width:100%;justify-content:center;margin-top:18px" onclick="doLogin()" id="bLogin">Ingresar</button>
+      <p style="text-align:center;margin-top:14px"><a href="#" onclick="forgot1();return false">¿Olvidaste tu contraseña?</a></p>
+    </div>
+    <div id="resetForm1" class="hide">
+      <h3>Recuperar contraseña</h3>
+      <p class="muted">Escribe tu usuario o correo. Te enviaremos un código.</p>
+      <label>Usuario o correo</label><input id="r_user">
+      <button class="btn primary" style="width:100%;justify-content:center;margin-top:18px" onclick="forgot2(this)">Enviar código</button>
+      <p style="text-align:center;margin-top:14px"><a href="#" onclick="showLogin();return false">Volver</a></p>
+    </div>
+    <div id="resetForm2" class="hide">
+      <p class="muted" id="resetMsg"></p>
+      <label>Código</label><input id="r_code" inputmode="numeric" maxlength="6">
+      <label>Nueva contraseña</label><input id="r_pass" type="password">
+      <button class="btn primary" style="width:100%;justify-content:center;margin-top:18px" onclick="doReset(this)">Cambiar contraseña</button>
+      <p style="text-align:center;margin-top:14px"><a href="#" onclick="showLogin();return false">Volver</a></p>
+    </div>
+    <div id="inviteForm" class="hide">
+      <h3>Crea tu contraseña</h3>
+      <p class="muted">Te invitaron al panel de registro de visitantes. Elige una contraseña para entrar.</p>
+      <label>Nueva contraseña (mínimo 6)</label><input id="i_pass" type="password" autocomplete="new-password">
+      <label>Repetir contraseña</label><input id="i_pass2" type="password" autocomplete="new-password">
+      <button class="btn primary" style="width:100%;justify-content:center;margin-top:18px" onclick="doInvite(this)">Crear contraseña y entrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== APP ======== -->
+<div id="vApp" class="hide">
+  <div class="topbar"><div class="logo">BEX <b>Visitas</b></div><button class="theme-btn" onclick="toggleTheme()">☀️</button><button class="help-btn" onclick="helpTour()" title="Ayuda">?</button></div>
+  <div class="layout">
+    <aside class="side">
+      <div class="logo" style="padding:0 10px 16px">BEX <b>Visitas</b></div>
+      <div class="nav on" data-v="dash" onclick="go('dash')">📊 Dashboard</div>
+      <div class="nav adm" data-v="edif" onclick="go('edif')">🏢 Edificios</div>
+      <div class="nav adm" data-v="ofic" onclick="go('ofic')">👮 Oficiales</div>
+      <div class="nav adm" data-v="nogr" onclick="go('nogr')">⛔ No gratos</div>
+      <div class="navsep adm">Administración</div>
+      <div class="nav adm" data-v="usua" onclick="go('usua')">👥 Usuarios</div>
+      <div class="nav adm" data-v="audi" onclick="go('audi')">🧾 Auditoría</div>
+      <div class="nav adm" data-v="ajus" onclick="go('ajus')">⚙️ Ajustes</div>
+      <div class="nav" data-v="perf" onclick="go('perf')">👤 Mi perfil</div>
+      <div style="margin-top:auto;padding:10px" class="muted">
+        <div id="sideName" style="color:var(--text);font-weight:700"></div>
+        <div id="sideRole" style="font-size:13px"></div>
+        <div class="row" style="margin-top:8px;gap:6px"><button class="theme-btn" onclick="toggleTheme()">☀️</button><button class="help-btn" onclick="helpTour()" title="Ayuda">?</button><a href="#" onclick="doLogout();return false" style="font-size:13px">Salir</a></div>
+      </div>
+    </aside>
+
+    <main>
+      <!-- DASHBOARD -->
+      <section id="s_dash">
+        <div class="sechead"><h1>Dashboard</h1>
+          <div class="right"><a class="btn sm" id="lnkSheet" target="_blank">📄 Sheet</a><a class="btn sm" id="lnkDrive" target="_blank">📁 Fotos</a></div>
+        </div>
+        <div id="checklist"></div>
+        <div class="card filters" id="t_filters">
+          <div><label>Desde</label><input type="date" id="f_desde"></div>
+          <div><label>Hasta</label><input type="date" id="f_hasta"></div>
+          <div><label>Edificio</label><select id="f_edif"></select></div>
+          <div><label>Oficial</label><select id="f_ofic"></select></div>
+          <div><label>Turno</label><select id="f_turno"></select></div>
+          <div><label>Hora desde</label><input type="time" id="f_h1"></div>
+          <div><label>Hora hasta</label><input type="time" id="f_h2"></div>
+          <div><label>Documento</label><select id="f_doc"></select></div>
+          <div><label>Estado</label><select id="f_est"><option value="">Todos</option><option value="ACTIVO">Ingresaron</option><option value="DENEGADO">Acceso denegado</option></select></div>
+          <div><button class="btn primary" style="width:100%;justify-content:center" onclick="loadVisitas()">Aplicar</button></div>
+        </div>
+        <div class="kpis" id="t_kpis">
+          <div class="card kpi"><div class="l">Visitas en el periodo</div><div class="v" id="k_total">–</div></div>
+          <div class="card kpi"><div class="l">Visitas hoy</div><div class="v" id="k_hoy">–</div></div>
+          <div class="card kpi"><div class="l">Dentro del edificio ahora</div><div class="v gold" id="k_dentro">–</div></div>
+          <div class="card kpi"><div class="l">Visitantes únicos</div><div class="v" id="k_unicos">–</div></div>
+          <div class="card kpi"><div class="l">Accesos denegados</div><div class="v" id="k_deny" style="color:var(--bad)">–</div></div>
+        </div>
+        <div class="grid3" id="t_charts">
+          <div class="card"><h3>Visitas por día</h3><div class="chartbox"><canvas id="c_dia"></canvas></div></div>
+          <div class="card"><h3>Tipo de documento</h3><div class="chartbox"><canvas id="c_doc"></canvas></div></div>
+        </div>
+        <div class="grid2" style="margin-top:12px">
+          <div class="card"><h3>Horas de mayor afluencia</h3><div class="chartbox"><canvas id="c_hora"></canvas></div></div>
+          <div class="card"><h3>Registros por oficial</h3><div class="chartbox"><canvas id="c_ofi"></canvas></div></div>
+          <div class="card"><h3>Por edificio</h3><div class="chartbox"><canvas id="c_edi"></canvas></div></div>
+          <div class="card"><h3>Oficinas más visitadas</h3><div class="chartbox"><canvas id="c_dest"></canvas></div></div>
+        </div>
+        <div class="card" style="margin-top:12px" id="t_table">
+          <div class="row"><h3 style="margin:0">Registros</h3><input id="f_q" placeholder="Buscar nombre, documento, oficina…" style="max-width:300px" class="right" oninput="renderTable()"><button class="btn sm" onclick="exportCSV()">⬇ CSV</button></div>
+          <div class="tblwrap"><table id="tblVis" class="cards"></table></div>
+        </div>
+      </section>
+
+      <!-- EDIFICIOS -->
+      <section id="s_edif" class="hide">
+        <div class="sechead"><h1>Edificios</h1><div class="right"><button class="btn primary" id="t_newBld" onclick="formEdificio()">+ Nuevo edificio</button></div></div>
+        <p class="muted">Crea el edificio, luego sus <b>niveles</b> y dentro de cada nivel sus <b>oficinas</b> (con responsable opcional para avisos).</p>
+        <div class="grid3" style="grid-template-columns:1fr 2fr">
+          <div id="bldList" style="display:flex;flex-direction:column;gap:10px"></div>
+          <div class="card" id="bldDetail"></div>
+        </div>
+      </section>
+
+      <!-- OFICIALES -->
+      <section id="s_ofic" class="hide">
+        <div class="sechead"><h1>Oficiales</h1><div class="right"><button class="btn primary" id="t_newOfi" onclick="formOficial()">+ Nuevo oficial</button></div></div>
+        <p class="muted">Envía a cada oficial su enlace por WhatsApp o correo. Al abrirlo instala la app en su celular (funciona sin internet) y todo lo que registre queda a su nombre. Define qué puede hacer con sus registros en <b>Permisos</b>.</p>
+        <div class="card tblwrap"><table id="tblOfi" class="cards"></table></div>
+      </section>
+
+      <!-- NO GRATOS -->
+      <section id="s_nogr" class="hide">
+        <div class="sechead"><h1>Personas no gratas</h1><div class="right"><button class="btn primary" id="t_newNg" onclick="formNoGrato()">+ Agregar persona</button></div></div>
+        <p class="muted">Cuando alguien de esta lista intente ingresar, la app del oficial lo detecta por número de documento o nombre (también sin internet) y <b>bloquea el acceso</b> o solo <b>alerta</b>, según lo que elijas. Los administradores reciben un correo.</p>
+        <div class="card tblwrap"><table id="tblNg" class="cards"></table></div>
+      </section>
+
+      <!-- USUARIOS -->
+      <section id="s_usua" class="hide">
+        <div class="sechead"><h1>Usuarios del panel</h1><div class="right"><button class="btn primary" id="t_newUsr" onclick="formUsuario()">+ Invitar usuario</button></div></div>
+        <p class="muted">Cada usuario recibe un correo con su acceso, un enlace para crear su contraseña y cómo recuperarla. Puede entrar desde computadora, tablet o celular.</p>
+        <div class="card tblwrap"><table id="tblUsr" class="cards"></table></div>
+        <div class="card" style="margin-top:12px"><h3>Roles</h3>
+          <p class="muted" style="margin:0"><b>Propietario</b>: dueño de la instalación, no se puede eliminar.<br><b>Administrador</b>: todo (edificios, oficiales, usuarios, no gratos, ajustes, auditoría).<br><b>Supervisor</b>: solo ve el dashboard y los registros.</p></div>
+      </section>
+
+      <!-- AUDITORÍA -->
+      <section id="s_audi" class="hide">
+        <div class="sechead"><h1>Auditoría</h1><div class="right"><button class="btn sm" onclick="exportAudit()">⬇ CSV</button></div></div>
+        <p class="muted">Cada creación, edición, eliminación, salida, acceso denegado y cambio de configuración queda aquí con quién, cuándo y qué cambió. No se puede borrar desde la app.</p>
+        <div class="card filters" id="t_auFilters">
+          <div><label>Desde</label><input type="date" id="au_desde"></div>
+          <div><label>Hasta</label><input type="date" id="au_hasta"></div>
+          <div><label>Quién</label><select id="au_tipo"><option value="">Todos</option><option value="oficial">Oficiales</option><option value="usuario">Usuarios del panel</option></select></div>
+          <div><label>Acción</label><select id="au_acc"><option value="">Todas</option><option>crear</option><option>editar</option><option>eliminar</option><option>salida</option><option>acceso denegado</option></select></div>
+          <div><label>Buscar</label><input id="au_q" placeholder="nombre, detalle…" oninput="renderAudit()"></div>
+          <div><button class="btn primary" style="width:100%;justify-content:center" onclick="loadAudit()">Aplicar</button></div>
+        </div>
+        <div class="card tblwrap" style="margin-top:12px"><table id="tblAu" class="cards"></table></div>
+      </section>
+
+      <!-- PERFIL -->
+      <section id="s_perf" class="hide">
+        <h1>Mi perfil</h1>
+        <div class="grid2">
+          <div class="card">
+            <h3>Datos</h3>
+            <label>Nombre</label><input id="p_nombre">
+            <label>Correo (recuperación de contraseña)</label><input id="p_email" type="email">
+            <label>Teléfono</label><input id="p_tel">
+            <div class="adm"><label>Empresa / administración</label><input id="p_org"></div>
+            <label>Usuario</label><input id="p_user">
+            <button class="btn primary" style="margin-top:16px" onclick="saveProfile()">Guardar</button>
+          </div>
+          <div class="card">
+            <h3>Cambiar contraseña</h3>
+            <label>Contraseña actual</label><input id="p_a" type="password">
+            <label>Nueva contraseña</label><input id="p_n" type="password">
+            <label>Repetir nueva</label><input id="p_n2" type="password">
+            <button class="btn primary" style="margin-top:16px" onclick="changePass()">Actualizar contraseña</button>
+            <h3 style="margin-top:22px">Guías</h3>
+            <p class="muted">Vuelve a ver los recorridos guiados o la lista de primeros pasos.</p>
+            <div class="row"><button class="btn" onclick="go('dash');startTour('general')">▶ Recorrido general</button><button class="btn adm" onclick="resetChecklist()">Mostrar primeros pasos</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AJUSTES -->
+      <section id="s_ajus" class="hide">
+        <h1>Ajustes</h1>
+        <div class="grid2">
+          <div>
+            <div class="card" id="t_logo" style="margin-bottom:12px">
+              <h3>Logo</h3>
+              <p class="muted">Aparece en el panel, en la app de los oficiales y en todos los correos.</p>
+              <div class="logoprev" id="a_logoPrev"><span class="muted">Sin logo (se usa "BEX Visitas")</span></div>
+              <label class="switch" style="border:0"><input type="checkbox" id="a_logoBg" onchange="saveLogoBg()"><div><b>Mostrar sobre fondo blanco</b><span>Útil si tu logo es oscuro y usas el tema oscuro.</span></div></label>
+              <div class="row"><button class="btn primary" onclick="$('a_logoFile').click()">⬆ Subir logo</button><button class="btn ghost danger" id="a_logoDel" onclick="removeLogo(this)">Quitar</button></div>
+              <input type="file" id="a_logoFile" accept="image/*" class="hide">
+            </div>
+            <div class="card" id="t_ia">
+              <h3>Lectura de documentos con IA</h3>
+              <p class="muted">Con clave de Gemini identifica DPI, pasaporte, licencia u otro y extrae los datos. Sin ella usa el lector de texto de Drive.</p>
+              <label>Clave de Gemini</label><input id="a_key" placeholder="AIza...">
+              <div class="help"><a href="https://aistudio.google.com/apikey" target="_blank">Obtener clave gratis →</a></div>
+              <label>Modelo</label><input id="a_model">
+              <div class="row" style="margin-top:12px"><button class="btn" onclick="testGemini(this)">Probar conexión IA</button></div>
+            </div>
+            <div class="card" style="margin-top:12px" id="t_perm">
+              <h3>Permiso por defecto de nuevos oficiales</h3>
+              <select id="a_perm"><option value="crear">Solo crear y ver registros</option><option value="editar">Crear, ver y editar</option><option value="eliminar">Crear, ver, editar y eliminar</option></select>
+              <div class="help">Se puede cambiar para cada oficial. Todo cambio y eliminación queda en Auditoría.</div>
+            </div>
+            <div class="card" style="margin-top:12px">
+              <h3>App instalable</h3>
+              <label>URL de la app</label><input id="a_pwa" placeholder="https://usuario.github.io/bex-visitas-app/">
+              <div class="help">El instalador la llena solo. Panel en la app: <span id="a_panel" class="gold"></span></div>
+              <label>URL del servidor (API)</label><input id="a_api" readonly onclick="this.select()">
+            </div>
+          </div>
+          <div class="card" id="t_notif">
+            <h3>Notificaciones</h3>
+            <p class="muted">Reglas generales. En cada oficina (Edificios) también puedes encender o apagar sus avisos.</p>
+            <label class="switch"><input type="checkbox" id="n_activo"><div><b>Enviar avisos a oficinas</b><span>Interruptor general. Apagado: ninguna oficina recibe correos.</span></div></label>
+            <label class="switch"><input type="checkbox" id="n_ingreso"><div><b>Avisar cuando llega una visita</b><span>Al responsable de la oficina destino.</span></div></label>
+            <label class="switch"><input type="checkbox" id="n_salida"><div><b>Avisar cuando la visita sale</b><span>Solo a oficinas con "Avisar salida" activado.</span></div></label>
+            <label class="switch"><input type="checkbox" id="n_copia"><div><b>Copia a administradores</b><span>Los administradores reciben copia de cada aviso.</span></div></label>
+            <label class="switch"><input type="checkbox" id="n_ng"><div><b>Alertar intentos de personas no gratas</b><span>Correo inmediato a todos los administradores.</span></div></label>
+          </div>
+        </div>
+        <button class="btn primary" style="margin-top:14px" onclick="saveSettings(this)">Guardar ajustes</button>
+      </section>
+    </main>
+  </div>
+  <nav class="bnav">
+    <div class="on" data-v="dash" onclick="go('dash')"><i>📊</i>Dashboard</div>
+    <div class="adm" data-v="edif" onclick="go('edif')"><i>🏢</i>Edificios</div>
+    <div class="adm" data-v="ofic" onclick="go('ofic')"><i>👮</i>Oficiales</div>
+    <div data-v="more" onclick="moreSheet()" id="t_more"><i>☰</i>Más</div>
+  </nav>
+</div>
+
+<script>
+/* ================== Transporte: Google (google.script.run) o app instalable (fetch) ================== */
+const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+const INVITE = new URLSearchParams(location.search).get('invite') || '<?= invite ?>';
+(function(){ const qs = new URLSearchParams(location.search); if (qs.get('api')) { try{ localStorage.setItem('bexv_api', JSON.stringify(qs.get('api'))); }catch(e){} } const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && navigator.standalone !== true; if (ios && qs.get('api')) { const m = document.querySelector('link[rel=manifest]'); if (m) m.remove(); } else if (qs.get('api') || qs.get('invite')) try{ history.replaceState(null,'',location.pathname); }catch(e){} })();
+function apiUrl(){ try{ return JSON.parse(localStorage.getItem('bexv_api')) || (window.BEXV_CONFIG||{}).apiUrl || ''; }catch(e){ return (window.BEXV_CONFIG||{}).apiUrl || ''; } }
+
+const S = { token:null, data:null, visitas:[], filtered:[], audit:[], charts:{}, bld:null, step:0, view:'dash' };
+const TURNOS = ['Mañana (06:00–14:00)','Tarde (14:00–22:00)','Noche (22:00–06:00)','Día (07:00–19:00)','Noche (19:00–07:00)','24 horas','Administrativo'];
+const PERMISO_TXT = { crear:'Crear y ver', editar:'Crear, ver y editar', eliminar:'Crear, ver, editar y eliminar' };
+const $ = id => document.getElementById(id);
+const show = id => $(id).classList.remove('hide'), hide = id => $(id).classList.add('hide');
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function store(k,v){ try{ v===undefined? localStorage.removeItem(k) : localStorage.setItem(k,v);}catch(e){} }
+function load(k){ try{ return localStorage.getItem(k);}catch(e){ return null; } }
+
+/* ================== LOGO ================== */
+function applyLogo(logo, fondo, org){
+  document.querySelectorAll('.logo').forEach(el => {
+    if (el.dataset.def === undefined) el.dataset.def = el.innerHTML;
+    el.classList.toggle('bg', !!(logo && fondo));
+    el.innerHTML = logo ? '<img src="' + logo + '" alt="' + esc(org || 'Logo') + '">' : el.dataset.def;
+  });
+  let fav = document.querySelector('link[rel=icon]'); if (!fav) { fav = document.createElement('link'); fav.rel = 'icon'; document.head.appendChild(fav); }
+  if (logo) fav.href = logo;
+}
+function paintLogoPrev(id, logo, fondo){ const b = $(id); if (!b) return; b.classList.toggle('bg', !!fondo); b.innerHTML = logo ? '<img src="' + logo + '">' : '<span class="muted">' + (id==='s_logoPrev' ? 'Toca para subir tu logo' : 'Sin logo (se usa "BEX Visitas")') + '</span>'; }
+/** Ajusta el logo a máx. 320 px y lo comprime (WEBP, o PNG si el navegador no soporta WEBP) */
+function resizeLogo(file){
+  return new Promise((ok, ko) => {
+    if (!/^image\//.test(file.type)) return ko(new Error('Elige una imagen (PNG, JPG o WEBP).'));
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const enc = max => { const s = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        let d = c.toDataURL('image/webp', 0.9); if (d.indexOf('data:image/webp') !== 0) d = c.toDataURL('image/png'); return d; };
+      let d = enc(320); if (d.length > 140000) d = enc(200); if (d.length > 140000) d = enc(140);
+      URL.revokeObjectURL(url); d.length > 150000 ? ko(new Error('El logo es muy pesado. Usa una imagen más simple.')) : ok(d);
+    };
+    img.onerror = () => ko(new Error('No se pudo leer la imagen.')); img.src = url;
+  });
+}
+$('s_logoFile').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { S.setupLogo = await resizeLogo(f); paintLogoPrev('s_logoPrev', S.setupLogo); } catch (err) { fail(err); } });
+$('a_logoFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return; e.target.value = '';
+  try { const d = await resizeLogo(f); paintLogoPrev('a_logoPrev', d, $('a_logoBg').checked); await call('saveLogo', { logo: d, logoFondo: $('a_logoBg').checked }); await refresh(); toast('Logo actualizado ✓ Los oficiales lo verán al sincronizar.'); }
+  catch (err) { fail(err); }
+});
+async function removeLogo(btn){ if (!confirmar('¿Quitar el logo?')) return; busy(btn, async () => { await call('saveLogo', { logo: '' }); await refresh(); toast('Logo quitado'); }); }
+async function saveLogoBg(){ try { await call('saveLogo', { logo: S.data.logo, logoFondo: $('a_logoBg').checked }); await refresh(); } catch (e) { fail(e); } }
+
+function expired(e){ if (String(e && e.message).includes('SESION_EXPIRADA')) { store('bexv_tok'); location.reload(); } }
+function run(fn, ...args){
+  if (HAS_GAS) return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => { expired(e); rej(e); })[fn](...args));
+  const url = apiUrl(); if (!url) return Promise.reject(new Error('Falta la URL del servidor. Abre el panel desde el enlace del correo.'));
+  return fetch(url, { method:'POST', body: JSON.stringify({ action:'rpc', fn, args }), redirect:'follow' })
+    .catch(() => { throw new Error('Sin conexión a internet'); })
+    .then(r => r.json()).then(j => { if (!j.ok) { const e = new Error(j.error); expired(e); throw e; } return j.data; });
+}
+const call = (action, p) => run('api', S.token, action, p);
+const isAdmin = () => S.data && ['Propietario','Administrador'].includes(S.data.yo.rol);
+
+function toast(msg, err){ const t=document.createElement('div'); t.className='toast'+(err?' err':''); t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 3800); }
+const fail = e => toast((e && e.message) || String(e), true);
+async function busy(btn, fn){ const txt=btn && btn.innerHTML; if(btn){btn.disabled=true;btn.innerHTML='<span class="spinner"></span>';} try{ return await fn(); } catch(e){ fail(e); } finally{ if(btn){btn.disabled=false;btn.innerHTML=txt;} } }
+
+/* ================== ARRANQUE ================== */
+(async function init(){
+  try{
+    const b = await run('getBootstrap');
+    applyLogo(b.logo, b.logoFondo, b.org);
+    hide('vLoading');
+    if (!b.configured){
+      $('ownerEmail').textContent=b.ownerEmail; $('s_email').value=b.ownerEmail; show('vSetup');
+      if (!HAS_GAS){ document.querySelectorAll('[data-step]').forEach(x=>x.classList.add('hide')); hide('setupBtns'); show('setupPwaNote'); }
+      else setupStep(0);
+      return;
+    }
+    $('loginOrg').textContent = b.org || 'Panel de administración';
+    if (INVITE){ show('vLogin'); hide('loginForm'); show('inviteForm'); return; }
+    const tok = load('bexv_tok');
+    if (tok){ S.token = tok; try { await enterApp(); return; } catch(e){ S.token=null; store('bexv_tok'); } }
+    show('vLogin');
+  }catch(e){ hide('vLoading'); document.body.innerHTML='<div class="center"><div class="card">'+esc(e.message)+'</div></div>'; }
+})();
+
+/* ================== ASISTENTE ================== */
+function setupStep(d){
+  if (d===1 && S.step===1 && (!$('s_user').value.trim() || $('s_pass').value.length<6)) return toast('Usuario y contraseña (mín. 6) son obligatorios', true);
+  if (d===1 && S.step===3) return finishSetup();
+  S.step = Math.max(0, Math.min(3, S.step + d));
+  document.querySelectorAll('[data-step]').forEach(el => el.classList.toggle('hide', Number(el.dataset.step)!==S.step));
+  $('stepBar').innerHTML = [0,1,2,3].map(i=>'<i class="'+(i<=S.step?'on':'')+'"></i>').join('');
+  $('bBack').style.visibility = S.step? 'visible':'hidden';
+  $('bNext').textContent = S.step===3 ? 'Crear mi sistema' : 'Continuar';
+}
+function finishSetup(){
+  busy($('bNext'), async () => {
+    const r = await run('setup', { org:$('s_org').value, nombre:$('s_nombre').value, email:$('s_email').value, telefono:$('s_tel').value,
+      usuario:$('s_user').value, password:$('s_pass').value, edificio:$('s_ed').value, direccion:$('s_dir').value, geminiKey:$('s_gem').value, logo: S.setupLogo || '' });
+    S.token = r.token; store('bexv_tok', r.token); hide('vSetup');
+    await enterApp();
+  });
+}
+
+/* ================== LOGIN ================== */
+function showLogin(){ ['resetForm1','resetForm2','inviteForm'].forEach(hide); show('loginForm'); }
+function doLogin(){ busy($('bLogin'), async () => { const r = await run('login', $('l_user').value, $('l_pass').value); S.token=r.token; store('bexv_tok', r.token); hide('vLogin'); await enterApp(); }); }
+function forgot1(){ $('r_user').value = $('l_user').value; hide('loginForm'); show('resetForm1'); }
+function forgot2(btn){ busy(btn, async () => { const m = await run('solicitarReset', $('r_user').value); $('resetMsg').textContent = m; hide('resetForm1'); show('resetForm2'); }); }
+function doReset(btn){ busy(btn, async () => { await run('confirmarReset', $('r_user').value, $('r_code').value, $('r_pass').value); toast('Contraseña actualizada. Ya puedes ingresar.'); $('l_user').value=$('r_user').value; showLogin(); }); }
+function doInvite(btn){
+  if ($('i_pass').value !== $('i_pass2').value) return toast('Las contraseñas no coinciden', true);
+  busy(btn, async () => { const r = await run('aceptarInvitacion', INVITE, $('i_pass').value); S.token=r.token; store('bexv_tok', r.token); hide('vLogin'); await enterApp(); });
+}
+async function doLogout(){ try{ await run('logout', S.token);}catch(e){} store('bexv_tok'); location.reload(); }
+
+/* ================== APP ================== */
+async function enterApp(){
+  await refresh();
+  show('vApp');
+  document.querySelectorAll('.adm').forEach(x => x.classList.toggle('hide', !isAdmin()));
+  const today = new Date(); $('f_hasta').value = isoDate(today); $('f_desde').value = isoDate(new Date(Date.now()-29*864e5));
+  $('au_hasta').value = isoDate(today); $('au_desde').value = isoDate(new Date(Date.now()-6*864e5));
+  await loadVisitas();
+  welcome();
+}
+function isoDate(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
+async function refresh(){
+  S.data = await call('getAll');
+  const D = S.data, y = D.yo;
+  $('sideName').textContent = y.nombre || y.usuario; $('sideRole').textContent = y.rol + (D.org ? ' · ' + D.org : '');
+  $('lnkSheet').href = D.links.sheet; $('lnkDrive').href = D.links.drive;
+  applyLogo(D.logo, D.logoFondo, D.org);
+  fillSelect('f_edif', D.edificios.map(e=>[e.id,e.nombre]), 'Todos');
+  if (isAdmin()) { renderEdificios(); renderOficiales(); renderNoGratos(); renderUsuarios(); fillSettings(); }
+  fillProfile(); renderChecklist();
+}
+function fillSelect(id, pairs, all){ const el=$(id), cur=el.value; el.innerHTML=(all?'<option value="">'+all+'</option>':'')+pairs.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join(''); if(cur) el.value=cur; }
+
+function go(v){
+  S.view = v;
+  document.querySelectorAll('.nav,.bnav div').forEach(n=>n.classList.toggle('on', n.dataset.v===v || (n.dataset.v==='more' && !['dash','edif','ofic'].includes(v))));
+  ['dash','edif','ofic','nogr','usua','audi','perf','ajus'].forEach(s=>$('s_'+s).classList.toggle('hide', s!==v));
+  const m = document.querySelector('.more-bg'); if (m) m.remove();
+  window.scrollTo(0,0);
+  if (v==='audi' && !S.audit.length) loadAudit();
+  autoTour(v);
+}
+function moreSheet(){
+  const bg = document.createElement('div'); bg.className='modal-bg more-bg'; bg.style.alignItems='flex-end'; bg.style.padding='0';
+  const items = (isAdmin() ? [['nogr','⛔ No gratos'],['usua','👥 Usuarios'],['audi','🧾 Auditoría'],['ajus','⚙️ Ajustes']] : []).concat([['perf','👤 Mi perfil']]);
+  bg.innerHTML = '<div class="more-sheet">' + items.map(([v,t])=>'<div class="nav" onclick="go(\''+v+'\')">'+t+'</div>').join('') +
+    '<div class="nav" onclick="this.closest(\'.more-bg\').remove();helpTour()">❓ Ayuda de esta pantalla</div><div class="nav" onclick="doLogout()">⎋ Cerrar sesión</div></div>';
+  bg.onclick = e => { if (e.target===bg) bg.remove(); };
+  document.body.appendChild(bg);
+}
+
+/* ================== MODAL GENÉRICO ================== */
+function openForm(title, fields, values, onSave, intro){
+  values = values || {};
+  const bg = document.createElement('div'); bg.className='modal-bg';
+  bg.innerHTML = '<div class="modal"><h2>'+esc(title)+'</h2>' + (intro ? '<p class="muted">'+intro+'</p>' : '') + fields.filter(Boolean).map(f => {
+    const v = values[f.k] != null && values[f.k] !== '' ? values[f.k] : (f.def!=null?f.def:'');
+    const help = f.help ? '<div class="help">'+f.help+'</div>' : '';
+    if (f.type==='select') return '<label>'+f.label+'</label><select data-k="'+f.k+'">'+f.options.map(o=>{const [ov,ot]=Array.isArray(o)?o:[o,o]; return '<option value="'+esc(ov)+'"'+(String(ov)===String(v)?' selected':'')+'>'+esc(ot)+'</option>';}).join('')+'</select>'+help;
+    if (f.type==='check') return '<label class="switch" style="margin-top:12px"><input type="checkbox" data-k="'+f.k+'"'+(v?' checked':'')+'><div><b>'+f.label+'</b><span>'+(f.help||'')+'</span></div></label>';
+    if (f.type==='textarea') return '<label>'+f.label+'</label><textarea data-k="'+f.k+'" rows="3">'+esc(v)+'</textarea>'+help;
+    return '<label>'+f.label+'</label><input data-k="'+f.k+'" type="'+(f.type||'text')+'" value="'+esc(v)+'" placeholder="'+esc(f.ph||'')+'">'+help;
+  }).join('') + '<div class="row" style="margin-top:20px"><button class="btn ghost" data-x>Cancelar</button><button class="btn primary right" data-ok>Guardar</button></div></div>';
+  document.body.appendChild(bg);
+  bg.querySelector('[data-x]').onclick = () => bg.remove();
+  bg.onclick = e => { if (e.target===bg) bg.remove(); };
+  const okBtn = bg.querySelector('[data-ok]');
+  okBtn.onclick = () => busy(okBtn, async () => {
+    const out = Object.assign({}, values);
+    bg.querySelectorAll('[data-k]').forEach(el => out[el.dataset.k] = el.type==='checkbox' ? el.checked : el.value.trim());
+    const req = fields.filter(Boolean).find(f => f.req && !out[f.k]); if (req) throw new Error(req.label+' es obligatorio');
+    await onSave(out); bg.remove();
+  });
+  setTimeout(()=>{ const f=bg.querySelector('input,select,textarea'); f&&f.focus(); },50);
+}
+const confirmar = msg => window.confirm(msg);
+
+/* ================== PRIMEROS PASOS ================== */
+function checklistItems(){
+  const D = S.data;
+  return [
+    { k:'edif', t:'Crea tu edificio', d:'El lugar donde se registran las visitas.', ok: D.edificios.length>0, go:()=>{ go('edif'); startTour('edif'); } },
+    { k:'ofis', t:'Agrega niveles y oficinas', d:'Los destinos que el oficial elegirá.', ok: D.oficinas.length>0, go:()=>{ go('edif'); startTour('edif'); } },
+    { k:'ofic', t:'Registra a tu primer oficial', d:'Con su WhatsApp, edificio, turno y permisos.', ok: D.oficiales.length>0, go:()=>{ go('ofic'); startTour('ofic'); } },
+    { k:'acce', t:'Envíale su acceso', d:'Por WhatsApp o correo: instala la app y listo.', ok: !!D.flags.accesoEnviado, go:()=>{ go('ofic'); startTour('ofic'); } },
+    { k:'logo', t:'Sube tu logo', d:'Para que el panel, la app y los correos lleven tu marca.', ok: !!D.logo, opt:true, go:()=>{ go('ajus'); startTour('ajus'); } },
+    { k:'ia', t:'Activa la lectura con IA', d:'Llena los datos del documento solo.', ok: !!(D.ajustes && D.ajustes.geminiKey), opt:true, go:()=>{ go('ajus'); startTour('ajus'); } },
+    { k:'notif', t:'Revisa las notificaciones', d:'Qué avisos reciben las oficinas.', ok: !!D.yo.tours.ajus, opt:true, go:()=>{ go('ajus'); startTour('ajus'); } },
+    { k:'usr', t:'Invita a otro administrador', d:'Para que te ayude a controlar.', ok: D.usuarios.length>1, opt:true, go:()=>{ go('usua'); startTour('usua'); } }
+  ];
+}
+function renderChecklist(){
+  const box = $('checklist');
+  if (!isAdmin() || S.data.yo.tours.checklistOculto) { box.innerHTML=''; return; }
+  const it = checklistItems(), req = it.filter(x=>!x.opt), done = it.filter(x=>x.ok).length;
+  if (it.every(x=>x.ok)) { box.innerHTML=''; return; }
+  box.innerHTML = '<div class="card" style="margin-bottom:12px" id="t_check"><div class="row"><h3 style="margin:0">🚀 Primeros pasos</h3><span class="muted right" style="font-size:13px">'+done+' de '+it.length+'</span>'+
+    '<button class="btn sm ghost" onclick="hideChecklist()">Ocultar</button></div><div class="progress"><i style="width:'+Math.round(done/it.length*100)+'%"></i></div>' +
+    (req.every(x=>x.ok) ? '<p class="gold" style="margin:6px 0">✅ ¡Lo esencial está listo! Ya pueden registrar visitas.</p>' : '') +
+    it.map((x,i) => '<div class="check '+(x.ok?'done':'')+'"><span class="dot">'+(x.ok?'✓':i+1)+'</span><div class="grow"><b>'+x.t+'</b>'+(x.opt?'<span class="opt">opcional</span>':'')+'<div class="help" style="margin:0">'+x.d+'</div></div>'+
+      (x.ok?'':'<button class="btn sm '+(it.findIndex(y=>!y.ok)===i?'primary':'')+'" onclick="checklistGo('+i+')">Hacerlo</button>')+'</div>').join('') + '</div>';
+}
+function checklistGo(i){ checklistItems()[i].go(); }
+async function hideChecklist(){ S.data.yo.tours.checklistOculto = true; renderChecklist(); try{ await call('setTour',{key:'checklistOculto'}); }catch(e){} toast('Puedes volver a mostrarla en Mi perfil'); }
+async function resetChecklist(){ S.data.yo.tours.checklistOculto = false; try{ await call('setTour',{key:'checklistOculto',value:false}); }catch(e){} go('dash'); renderChecklist(); }
+
+/* ================== RECORRIDOS GUIADOS ================== */
+const mobile = () => matchMedia('(max-width:860px)').matches;
+const navEl = v => () => document.querySelector((mobile() ? '.bnav div[data-v="'+(['dash','edif','ofic'].includes(v)?v:'more')+'"]' : '.side .nav[data-v="'+v+'"]'));
+const TOURS = {
+  general: () => [
+    { title:'¡Bienvenido a tu panel! 👋', text:'Te muestro en 1 minuto dónde está todo. Puedes salir cuando quieras con "Saltar" y volver a verlo con el botón <b>?</b>.' },
+    { el:navEl('dash'), title:'Dashboard', text:'Todo lo que registran tus oficiales: visitas por día, horas pico, quién está dentro ahora, accesos denegados y la tabla con fotos.' },
+    isAdmin() && { el:navEl('edif'), title:'Edificios', text:'Aquí creas tus edificios, sus niveles y las oficinas a donde van los visitantes.' },
+    isAdmin() && { el:navEl('ofic'), title:'Oficiales', text:'Registra a tu personal de seguridad, asígnales edificio, turno y permisos, y envíales su acceso por WhatsApp.' },
+    isAdmin() && { el: mobile()? '#t_more' : '.side .nav[data-v="nogr"]', title: mobile()? 'Más opciones' : 'No gratos', text: mobile()? 'Aquí están <b>No gratos</b>, <b>Usuarios</b>, <b>Auditoría</b>, <b>Ajustes</b> y tu perfil.' : 'Personas que no deben entrar. El sistema las detecta solo cuando vuelven.' },
+    isAdmin() && !mobile() && { el:'.side .nav[data-v="usua"]', title:'Usuarios', text:'Invita a más administradores o supervisores. Reciben un correo con su acceso.' },
+    isAdmin() && !mobile() && { el:'.side .nav[data-v="audi"]', title:'Auditoría', text:'Quién hizo qué y cuándo: cada creación, edición o eliminación queda guardada.' },
+    { el: mobile()? '.topbar .help-btn' : '.side .help-btn', title:'Ayuda en cada pantalla', text:'Toca <b>?</b> en cualquier sección y te explico esa pantalla paso a paso.' },
+    isAdmin() && { el:'#t_check', before:()=>go('dash'), title:'Tus primeros pasos', text:'Sigue esta lista. Cada botón <b>Hacerlo</b> te lleva al lugar exacto y te guía. ¡Empieza por el primero!' }
+  ],
+  dash: () => [
+    { el:'#t_filters', title:'Filtros', text:'Elige fechas, edificio, oficial, turno, rango de horas, tipo de documento o estado, y toca <b>Aplicar</b>.' },
+    { el:'#t_kpis', title:'Resumen', text:'Total del periodo, visitas de hoy, cuántas personas siguen dentro y accesos denegados.' },
+    { el:'#t_charts', title:'Gráficas', text:'Ve los días y horas de más movimiento y qué documentos se usan.' },
+    { el:'#t_table', title:'Registros', text:'Busca cualquier visita, abre sus fotos y exporta a Excel (CSV). Como administrador puedes <b>editar</b>, <b>eliminar</b> (queda en auditoría) o marcar a la persona como <b>no grata</b>.' }
+  ],
+  edif: () => [
+    { el:'#t_newBld', title:'1. Crea el edificio', text:'Toca aquí, escribe el nombre y la dirección.' },
+    { el:'#bldList .bld', title:'2. Selecciónalo', text:'Toca el edificio para ver y armar su estructura.' },
+    { el:'#t_newLvl', title:'3. Agrega niveles', text:'Ej. Sótano 1, Lobby, Nivel 1… El orden define cómo aparecen en la app del oficial.' },
+    { el:'.t_newOf', title:'4. Agrega oficinas', text:'Dentro de cada nivel: la oficina o empresa, su responsable y su correo si quieres que reciba avisos.' }
+  ],
+  ofic: () => [
+    { el:'#t_newOfi', title:'1. Registra al oficial', text:'Nombre, WhatsApp, edificio, turno y <b>permisos</b>: solo crear y ver, también editar, o también eliminar.' },
+    { el:'.t_share', title:'2. Envíale su acceso', text:'Con <b>WhatsApp</b> o <b>Correo</b> le llega su enlace. Lo abre, toca Instalar y la app le enseña a usarla.' },
+    { el:'.t_code', title:'Código de activación', text:'Si la app le pide código (por ejemplo en iPhone), usa este.' },
+    { el:'.t_regen', title:'Si pierde el teléfono', text:'Toca ↻ para generar un enlace nuevo: el anterior deja de funcionar al instante. O ponlo Inactivo.' }
+  ],
+  nogr: () => [
+    { el:'#t_newNg', title:'Agregar persona', text:'Su número de documento (lo más seguro) o nombres y apellidos, el motivo y qué hacer: <b>Denegar acceso</b> o <b>Solo alertar</b>.' },
+    { title:'Cómo funciona', text:'Cuando el oficial registra a esa persona, la app muestra la alerta en rojo, también sin internet. Si es Denegar, no puede registrar el ingreso: queda como intento denegado y recibes un correo.' },
+    { title:'Desde el dashboard', text:'También puedes marcar a alguien como no grato desde su registro de visita, con el botón ⛔.' }
+  ],
+  usua: () => [
+    { el:'#t_newUsr', title:'Invitar usuario', text:'Escribe su nombre, correo, usuario y rol. Le llega un correo para crear su contraseña.' },
+    { el:'.t_resend', title:'Reenviar acceso', text:'Si no encuentra el correo o venció el enlace (72 h), reenvíalo aquí.' },
+    { title:'Recuperar contraseña', text:'Cualquier usuario puede tocar "¿Olvidaste tu contraseña?" en la pantalla de ingreso y recibir un código en su correo.' }
+  ],
+  audi: () => [
+    { el:'#t_auFilters', title:'Filtra la auditoría', text:'Por fechas, por oficiales o usuarios del panel, o por acción.' },
+    { el:'#tblAu', title:'Qué cambió', text:'Cada línea dice quién, cuándo, qué acción y el detalle: en ediciones verás el valor anterior y el nuevo.' }
+  ],
+  ajus: () => [
+    { el:'#t_logo', title:'Tu logo', text:'Toca <b>Subir logo</b> y elige la imagen: se ajusta sola y aparece en el panel, la app del oficial y los correos.' },
+    { el:'#t_ia', title:'Lectura con IA', text:'Pega tu clave gratuita de Gemini y toca <b>Probar conexión IA</b>. Sin clave el sistema igual funciona.' },
+    { el:'#t_perm', title:'Permisos por defecto', text:'Lo que podrán hacer los oficiales nuevos con sus registros.' },
+    { el:'#t_notif', title:'Notificaciones', text:'Decide qué avisos se envían. No olvides tocar <b>Guardar ajustes</b>.' }
+  ],
+  perf: () => [ { el:'#p_email', title:'Tu correo', text:'Mantenlo al día: ahí llega el código si olvidas tu contraseña.' } ]
+};
+function startTour(name){
+  const st = (TOURS[name] || (()=>[]))();
+  Tour.start(st, { onEnd: () => { if (S.data && !S.data.yo.tours[name]) { S.data.yo.tours[name] = true; call('setTour',{key:name}).catch(()=>{}); renderChecklist(); } } });
+}
+function helpTour(){ startTour(S.view); }
+function autoTour(v){ const t = S.data && S.data.yo.tours; if (t && t.guiado && !t[v] && TOURS[v] && !Tour.active()) setTimeout(()=>startTour(v), 350); }
+function welcome(){
+  const t = S.data.yo.tours; if (t.bienvenida) return;
+  const bg = document.createElement('div'); bg.className='modal-bg';
+  bg.innerHTML = '<div class="modal" style="text-align:center"><div style="font-size:52px">👋</div><h2>¡Hola'+(S.data.yo.nombre?', '+esc(S.data.yo.nombre.split(' ')[0]):'')+'!</h2>'+
+    '<p class="muted">¿Es tu primera vez aquí? Te guío paso a paso: te muestro cada pantalla la primera vez que entres y te dejo una lista de primeros pasos.</p>'+
+    '<button class="btn primary" style="width:100%;justify-content:center;margin-top:10px" data-a="si">Sí, guíame</button>'+
+    '<button class="btn ghost" style="width:100%;justify-content:center;margin-top:8px" data-a="no">Ya sé usarlo</button></div>';
+  document.body.appendChild(bg);
+  const setT = (k,v) => { t[k]=v; return call('setTour',{key:k,value:v}).catch(()=>{}); };
+  bg.querySelector('[data-a=si]').onclick = async () => { bg.remove(); setT('bienvenida',true); await setT('guiado',true); startTour('general'); t.dash = true; };
+  bg.querySelector('[data-a=no]').onclick = () => { bg.remove(); setT('bienvenida',true); setT('guiado',false); };
+}
+
+/* ================== EDIFICIOS ================== */
+function renderEdificios(){
+  const D = S.data;
+  if (!S.bld && D.edificios.length) S.bld = D.edificios[0].id;
+  $('bldList').innerHTML = D.edificios.length ? D.edificios.map(e => {
+    const nN = D.niveles.filter(n=>n.edificioId===e.id).length, nO = D.oficinas.filter(o=>o.edificioId===e.id).length, nP = D.oficiales.filter(o=>o.edificioId===e.id).length;
+    return '<div class="card bld '+(S.bld===e.id?'on':'')+'" onclick="S.bld=\''+e.id+'\';renderEdificios()"><h3>'+esc(e.nombre)+'</h3><div class="muted" style="font-size:13px">'+esc(e.direccion||'')+'</div><div class="row" style="margin-top:8px"><span class="pill">'+nN+' niveles</span><span class="pill">'+nO+' oficinas</span><span class="pill">'+nP+' oficiales</span></div></div>';
+  }).join('') : '<div class="card empty"><span class="ic">🏢</span>Aún no hay edificios.<br><button class="btn primary" style="margin-top:10px" onclick="formEdificio()">Crear el primero</button></div>';
+  const e = D.edificios.find(x=>x.id===S.bld);
+  if (!e){ $('bldDetail').innerHTML='<p class="muted">Selecciona o crea un edificio.</p>'; return; }
+  const niveles = D.niveles.filter(n=>n.edificioId===e.id).sort((a,b)=>Number(a.orden||0)-Number(b.orden||0));
+  $('bldDetail').innerHTML =
+    '<div class="row"><h2 style="margin:0">'+esc(e.nombre)+'</h2><div class="right row">'+
+    '<button class="btn sm" onclick="formEdificio(\''+e.id+'\')">Editar</button><button class="btn sm danger" onclick="delEdificio(\''+e.id+'\')">Eliminar</button>'+
+    '<button class="btn sm primary" id="t_newLvl" onclick="formNivel(null,\''+e.id+'\')">+ Nivel</button></div></div>'+
+    (niveles.length ? niveles.map(n => {
+      const ofs = D.oficinas.filter(o=>o.nivelId===n.id);
+      return '<div class="lvl"><div class="row"><b>'+esc(n.nombre)+'</b><span class="muted" style="font-size:13px">'+ofs.length+' oficinas</span><div class="right row">'+
+        '<button class="btn sm t_newOf" onclick="formOficina(null,\''+n.id+'\')">+ Oficina</button><button class="btn sm ghost" onclick="formNivel(\''+n.id+'\')">✎</button><button class="btn sm ghost danger" onclick="delNivel(\''+n.id+'\')">🗑</button></div></div>'+
+        ofs.map(o => '<div class="ofi"><div class="grow"><b>'+esc(o.nombre)+'</b><div class="muted" style="font-size:13px">'+esc(o.responsable||'Sin responsable')+(o.email?' · '+esc(o.email):'')+(o.telefono?' · '+esc(o.telefono):'')+'</div>'+
+          (o.email ? '<div style="font-size:12px;margin-top:3px">'+(String(o.notificar).toUpperCase()!=='NO'?'🔔':'🔕')+' Ingreso · '+(String(o.notificarSalida).toUpperCase()==='SI'?'🔔':'🔕')+' Salida</div>' : '')+'</div>'+
+          '<button class="btn sm ghost" onclick="formOficina(\''+o.id+'\')">✎</button><button class="btn sm ghost danger" onclick="delOficina(\''+o.id+'\')">🗑</button></div>').join('') + '</div>';
+    }).join('') : '<div class="empty"><span class="ic">🧱</span>Agrega niveles (ej. Lobby, Nivel 1…) y dentro de cada uno sus oficinas.</div>');
+}
+function formEdificio(id){
+  const e = id ? S.data.edificios.find(x=>x.id===id) : {};
+  openForm(id?'Editar edificio':'Nuevo edificio', [{k:'nombre',label:'Nombre',req:1,ph:'Ej. Edificio Prospere'},{k:'direccion',label:'Dirección'}], e,
+    async v => { const r = await call('saveEdificio', v); S.bld = r.id || id; await refresh(); toast('Edificio guardado'); if (!id) setTimeout(()=>autoNext('edif'),300); });
+}
+async function delEdificio(id){ if(!confirmar('¿Eliminar el edificio con sus niveles y oficinas? Las visitas registradas se conservan.')) return; try{ await call('deleteEdificio',{id}); S.bld=null; await refresh(); }catch(e){fail(e);} }
+function formNivel(id, edificioId){
+  const n = id ? S.data.niveles.find(x=>x.id===id) : { edificioId, orden: S.data.niveles.filter(x=>x.edificioId===edificioId).length+1 };
+  openForm(id?'Editar nivel':'Nuevo nivel', [{k:'nombre',label:'Nombre del nivel',req:1,ph:'Ej. Nivel 5'},{k:'orden',label:'Orden',type:'number',help:'1 aparece primero en la lista del oficial.'}], n, async v => { await call('saveNivel', v); await refresh(); });
+}
+async function delNivel(id){ if(!confirmar('¿Eliminar el nivel y sus oficinas?')) return; try{ await call('deleteNivel',{id}); await refresh(); }catch(e){fail(e);} }
+function formOficina(id, nivelId){
+  let o = id ? S.data.oficinas.find(x=>x.id===id) : null;
+  if (!o){ const n = S.data.niveles.find(x=>x.id===nivelId); o = { nivelId, edificioId:n.edificioId }; }
+  openForm(id?'Editar oficina':'Nueva oficina', [
+    {k:'nombre',label:'Oficina / empresa',req:1,ph:'Ej. Oficina 501 – BEX Proptech'},
+    {k:'responsable',label:'Responsable (opcional)'},{k:'email',label:'Correo del responsable',type:'email',help:'Para enviarle avisos cuando llegue su visita.'},{k:'telefono',label:'Teléfono',type:'tel'},
+    {k:'notificar',label:'Avisar cuando llega una visita',type:'select',def:'SI',options:[['SI','Sí'],['NO','No']]},
+    {k:'notificarSalida',label:'Avisar cuando la visita sale',type:'select',def:'NO',options:[['SI','Sí'],['NO','No']]}], o,
+    async v => { await call('saveOficina', v); await refresh(); });
+}
+async function delOficina(id){ if(!confirmar('¿Eliminar la oficina?')) return; try{ await call('deleteOficina',{id}); await refresh(); }catch(e){fail(e);} }
+function autoNext(sec){ const t = S.data.yo.tours; if (t.guiado) toast(sec==='edif' ? 'Ahora agrega sus niveles con “+ Nivel”' : 'Listo'); }
+
+/* ================== OFICIALES ================== */
+function waPhone(t){ let d=String(t||'').replace(/\D/g,''); if(d.length===8) d='502'+d; return d; }
+function renderOficiales(){
+  const D = S.data, ed = id => (D.edificios.find(e=>e.id===id)||{}).nombre || '—';
+  $('tblOfi').innerHTML = '<tr><th>Oficial</th><th>Edificio</th><th>Turno</th><th>Permisos</th><th>Código</th><th>Estado</th><th>Acceso</th><th></th></tr>' +
+    (D.oficiales.length ? D.oficiales.map(o => {
+      const activo = String(o.activo).toUpperCase()==='SI';
+      return '<tr><td class="full"><b>'+esc(o.nombre)+'</b><div class="muted" style="font-size:13px">'+esc(o.telefono||'')+(o.email?' · '+esc(o.email):'')+'</div></td>'+
+        '<td data-l="Edificio">'+esc(ed(o.edificioId))+'</td><td data-l="Turno">'+esc(o.turno||'')+'</td>'+
+        '<td data-l="Permisos"><span class="pill">'+esc(PERMISO_TXT[o.permiso]||o.permiso)+'</span></td>'+
+        '<td data-l="Código"><span class="code t_code">'+esc(o.codigo||'')+'</span></td>'+
+        '<td data-l="Estado"><span class="pill '+(activo?'ok':'bad')+'">'+(activo?'Activo':'Inactivo')+'</span></td>'+
+        '<td class="full"><div class="row t_share" style="gap:6px"><button class="btn sm" onclick="shareWA(\''+o.id+'\')">🟢 WhatsApp</button>'+
+          '<button class="btn sm" onclick="shareMail(\''+o.id+'\',this)">✉ Correo</button><button class="btn sm ghost" onclick="copyLink(\''+o.id+'\')">🔗 Copiar</button></div></td>'+
+        '<td class="full" style="white-space:nowrap"><button class="btn sm ghost" onclick="formOficial(\''+o.id+'\')">✎</button>'+
+          '<button class="btn sm ghost t_regen" title="Nuevo enlace y código (el anterior deja de funcionar)" onclick="regen(\''+o.id+'\')">↻</button>'+
+          '<button class="btn sm ghost danger" onclick="delOficial(\''+o.id+'\')">🗑</button></td></tr>';
+    }).join('') : '<tr><td colspan="8"><div class="empty"><span class="ic">👮</span>Aún no hay oficiales.<br><button class="btn primary" style="margin-top:10px" onclick="formOficial()">Registrar el primero</button></div></td></tr>');
+}
+function formOficial(id){
+  const D = S.data;
+  if (!D.edificios.length) return toast('Primero crea un edificio', true);
+  const o = id ? D.oficiales.find(x=>x.id===id) : { activo:'SI', edificioId: D.edificios[0].id, permiso: (D.ajustes||{}).permisoDefault || 'crear', enviarCorreo: true };
+  openForm(id?'Editar oficial':'Nuevo oficial', [
+    {k:'nombre',label:'Nombre completo',req:1},{k:'telefono',label:'WhatsApp / teléfono',type:'tel',ph:'5555 5555'},{k:'email',label:'Correo',type:'email',help:'Opcional. Si lo pones, le enviamos su acceso por correo.'},
+    {k:'edificioId',label:'Edificio asignado',type:'select',options:D.edificios.map(e=>[e.id,e.nombre])},
+    {k:'turno',label:'Turno',type:'select',options:TURNOS},
+    {k:'permiso',label:'Permisos sobre los registros',type:'select',options:Object.entries(PERMISO_TXT),help:'Toda edición o eliminación queda en Auditoría con el valor anterior.'},
+    {k:'activo',label:'Estado',type:'select',options:[['SI','Activo'],['NO','Inactivo (bloquea su app)']]},
+    !id && {k:'enviarCorreo',label:'Enviar su acceso por correo al guardar',type:'check',help:'Si tiene correo. También puedes enviarlo por WhatsApp desde la lista.'}], o,
+    async v => { await call('saveOficial', v); await refresh(); toast(id ? 'Oficial actualizado' : (v.enviarCorreo && v.email ? 'Oficial creado y acceso enviado ✓' : 'Oficial creado. Envíale su acceso por WhatsApp.')); });
+}
+function shareWA(id){
+  const o = S.data.oficiales.find(x=>x.id===id), ed = (S.data.edificios.find(e=>e.id===o.edificioId)||{}).nombre||'';
+  const msg = 'Hola '+o.nombre+', esta es tu app de registro de visitantes de '+ed+(o.turno?' (turno '+o.turno+')':'')+':\n'+o.link+'\n\n1. Ábrela y toca *Instalar* (funciona sin internet). La primera vez te guía paso a paso.\n2. Si te pide código de activación: *'+o.codigo+'*\n\nEs personal: todo lo que registres queda a tu nombre.';
+  window.open('https://wa.me/'+waPhone(o.telefono)+'?text='+encodeURIComponent(msg), '_blank');
+  call('flag',{key:'accesoEnviado'}).then(()=>{ S.data.flags.accesoEnviado=true; renderChecklist(); }).catch(()=>{});
+}
+function shareMail(id, btn){ busy(btn, async()=>{ await call('emailOficial',{id}); S.data.flags.accesoEnviado=true; renderChecklist(); toast('Acceso enviado por correo ✓'); }); }
+function copyLink(id){
+  const o = S.data.oficiales.find(x=>x.id===id);
+  if (navigator.clipboard) navigator.clipboard.writeText(o.link).then(()=>toast('Enlace copiado')).catch(()=>prompt('Copia el enlace:', o.link)); else prompt('Copia el enlace:', o.link);
+}
+async function regen(id){ if(!confirmar('Se generará un enlace y código nuevos; el celular con el anterior dejará de funcionar. ¿Continuar?')) return; try{ await call('regenToken',{id}); await refresh(); toast('Nuevo acceso generado. Compártelo de nuevo.'); }catch(e){fail(e);} }
+async function delOficial(id){ if(!confirmar('¿Eliminar este oficial? Sus registros se conservan.')) return; try{ await call('deleteOficial',{id}); await refresh(); }catch(e){fail(e);} }
+
+/* ================== NO GRATOS ================== */
+function renderNoGratos(){
+  const L = S.data.noGratos;
+  $('tblNg').innerHTML = '<tr><th>Persona</th><th>Documento</th><th>Motivo</th><th>Acción</th><th>Agregado por</th><th></th></tr>' +
+    (L.length ? L.map(n => '<tr><td class="full"><b>'+esc(((n.nombres||'')+' '+(n.apellidos||'')).trim()||'—')+'</b></td>'+
+      '<td data-l="Documento">'+esc(n.tipoDocumento)+' '+esc(n.numeroDocumento)+'</td><td data-l="Motivo">'+esc(n.motivo)+'</td>'+
+      '<td data-l="Acción">'+(n.accion==='ALERTAR'?'<span class="pill">Solo alertar</span>':'<span class="pill deny">Denegar acceso</span>')+'</td>'+
+      '<td data-l="Agregado">'+esc(n.creadoPor)+'<div class="muted" style="font-size:12px">'+esc(n.creado)+'</div></td>'+
+      '<td class="full" style="white-space:nowrap"><button class="btn sm ghost" onclick="formNoGrato(\''+n.id+'\')">✎</button><button class="btn sm ghost danger" onclick="delNoGrato(\''+n.id+'\')">Quitar</button></td></tr>').join('')
+      : '<tr><td colspan="6"><div class="empty"><span class="ic">✅</span>La lista está vacía.</div></td></tr>');
+}
+function formNoGrato(id, pre){
+  const n = id ? S.data.noGratos.find(x=>x.id===id) : (pre || { accion:'DENEGAR' });
+  openForm(id?'Editar persona no grata':'Agregar persona no grata', [
+    {k:'tipoDocumento',label:'Tipo de documento',type:'select',options:['','DPI','Pasaporte','Licencia de conducir','Carné de residencia','Cédula extranjera','Otro']},
+    {k:'numeroDocumento',label:'Número de documento',help:'Lo más confiable para detectarla.'},
+    {k:'nombres',label:'Nombres'},{k:'apellidos',label:'Apellidos'},
+    {k:'motivo',label:'Motivo',type:'textarea',req:1,ph:'Qué pasó y cuándo'},
+    {k:'accion',label:'Qué hacer cuando vuelva',type:'select',options:[['DENEGAR','Denegar acceso (no se puede registrar el ingreso)'],['ALERTAR','Solo alertar (se permite con aviso)']]}], n,
+    async v => { await call('saveNoGrato', v); await refresh(); toast('Lista actualizada. Los oficiales la reciben al sincronizar.'); },
+    pre ? 'Datos tomados del registro de visita.' : '');
+}
+function delNoGrato(id){ openForm('Quitar de la lista', [{k:'razon',label:'Razón',req:1,type:'textarea'}], {}, async v => { await call('deleteNoGrato',{id, razon:v.razon}); await refresh(); toast('Quitado de la lista'); }); }
+
+/* ================== USUARIOS ================== */
+function renderUsuarios(){
+  const L = S.data.usuarios, me = S.data.yo.id;
+  $('tblUsr').innerHTML = '<tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Último acceso</th><th></th></tr>' +
+    L.map(u => '<tr><td class="full"><b>'+esc(u.nombre||u.usuario)+'</b>'+(u.id===me?' <span class="pill">tú</span>':'')+'<div class="muted" style="font-size:13px">@'+esc(u.usuario)+'</div></td>'+
+      '<td data-l="Correo">'+esc(u.email)+'</td><td data-l="Rol"><span class="pill">'+esc(u.rol)+'</span></td>'+
+      '<td data-l="Estado">'+(String(u.activo).toUpperCase()!=='SI'?'<span class="pill bad">Inactivo</span>':u.pendiente?'<span class="pill">Pendiente de activar</span>':'<span class="pill ok">Activo</span>')+'</td>'+
+      '<td data-l="Último acceso">'+esc(u.ultimoAcceso||'—')+'</td>'+
+      '<td class="full" style="white-space:nowrap"><button class="btn sm t_resend" onclick="resendUser(\''+u.id+'\',this)">✉ Reenviar acceso</button>'+
+      '<button class="btn sm ghost" onclick="formUsuario(\''+u.id+'\')">✎</button>'+(u.rol==='Propietario'||u.id===me?'':'<button class="btn sm ghost danger" onclick="delUser(\''+u.id+'\')">🗑</button>')+'</td></tr>').join('');
+}
+function formUsuario(id){
+  const u = id ? S.data.usuarios.find(x=>x.id===id) : { rol:'Administrador', activo:'SI' };
+  const owner = u.rol === 'Propietario';
+  openForm(id?'Editar usuario':'Invitar usuario', [
+    {k:'nombre',label:'Nombre completo',req:1},{k:'email',label:'Correo',type:'email',req:1,help:'Aquí recibe su acceso y la recuperación de contraseña.'},
+    {k:'telefono',label:'Teléfono',type:'tel'},{k:'usuario',label:'Usuario',req:1,ph:'ej. maria.lopez'},
+    !owner && {k:'rol',label:'Rol',type:'select',options:[['Administrador','Administrador — todo'],['Supervisor','Supervisor — solo dashboard y registros']]},
+    !owner && id && {k:'activo',label:'Estado',type:'select',options:[['SI','Activo'],['NO','Inactivo (no puede entrar)']]}], u,
+    async v => { await call('saveUser', v); await refresh(); toast(id ? 'Usuario actualizado' : 'Invitación enviada a '+v.email+' ✓'); },
+    id ? '' : 'Le enviaremos un correo con su usuario, un enlace para crear su contraseña (vence en 72 h) y cómo recuperarla.');
+}
+function resendUser(id, btn){ busy(btn, async()=>{ await call('resendUser',{id}); toast('Acceso reenviado ✓'); }); }
+async function delUser(id){ if(!confirmar('¿Eliminar este usuario? Ya no podrá entrar.')) return; try{ await call('deleteUser',{id}); await refresh(); }catch(e){fail(e);} }
+
+/* ================== AUDITORÍA ================== */
+async function loadAudit(){ try{ S.audit = await call('getAudit',{desde:$('au_desde').value, hasta:$('au_hasta').value}); renderAudit(); }catch(e){fail(e);} }
+function auDetail(d){
+  try { const j = JSON.parse(d);
+    if (j && typeof j === 'object') return Object.entries(j).map(([k,v]) => v && typeof v==='object' && 'antes' in v ? '<b>'+esc(k)+'</b>: '+esc(v.antes||'∅')+' → '+esc(v.despues) : (k==='registro' ? '' : '<b>'+esc(k)+'</b>: '+esc(typeof v==='object'?JSON.stringify(v):v))).filter(Boolean).join('<br>');
+  } catch(e){}
+  return esc(d);
+}
+function renderAudit(){
+  const t=$('au_tipo').value, a=$('au_acc').value, q=$('au_q').value.toLowerCase();
+  const rows = S.audit.filter(x => (!t||x.actorTipo===t) && (!a||x.accion===a) && (!q || (x.actor+' '+x.detalle+' '+x.entidad).toLowerCase().includes(q)));
+  $('tblAu').innerHTML = '<tr><th>Fecha</th><th>Quién</th><th>Acción</th><th>Sobre</th><th>Detalle</th><th>Desde</th></tr>' +
+    (rows.length ? rows.map(x => '<tr><td data-l="Fecha">'+esc(x.fechaHora)+'</td><td data-l="Quién">'+(x.actorTipo==='oficial'?'👮 ':'👤 ')+esc(x.actor)+'</td>'+
+      '<td data-l="Acción"><span class="pill '+(x.accion==='eliminar'||x.accion==='acceso denegado'?'deny':'')+'">'+esc(x.accion)+'</span></td><td data-l="Sobre">'+esc(x.entidad)+'</td>'+
+      '<td class="full" style="font-size:13px">'+auDetail(x.detalle)+'</td><td data-l="Desde">'+esc(x.origen==='app'?'App oficial':'Panel')+'</td></tr>').join('')
+      : '<tr><td colspan="6" class="muted">Sin movimientos en este periodo.</td></tr>');
+}
+function exportAudit(){ csv(S.audit, ['fechaHora','actorTipo','actor','accion','entidad','entidadId','detalle','origen'], 'auditoria'); }
+
+/* ================== PERFIL Y AJUSTES ================== */
+function fillProfile(){ const p = S.data.yo; $('p_nombre').value=p.nombre||''; $('p_email').value=p.email||''; $('p_tel').value=p.telefono||''; $('p_org').value=S.data.org||''; $('p_user').value=p.usuario||''; }
+function fillSettings(){
+  const a = S.data.ajustes;
+  paintLogoPrev('a_logoPrev', S.data.logo, S.data.logoFondo); $('a_logoBg').checked = !!S.data.logoFondo; $('a_logoDel').classList.toggle('hide', !S.data.logo);
+  $('a_key').value=a.geminiKey||''; $('a_model').value=a.geminiModel||'gemini-2.5-flash'; $('a_perm').value=a.permisoDefault||'crear';
+  $('a_pwa').value=a.pwaUrl||''; $('a_api').value=S.data.apiUrl||''; $('a_panel').textContent=S.data.links.panel||'';
+  $('n_activo').checked=a.notif.activo; $('n_ingreso').checked=a.notif.ingreso; $('n_salida').checked=a.notif.salida; $('n_copia').checked=a.notif.copiaAdmin; $('n_ng').checked=a.notif.alertaNoGrato;
+}
+async function saveProfile(){ try{ await call('saveProfile',{nombre:$('p_nombre').value,email:$('p_email').value,telefono:$('p_tel').value,org:isAdmin()?$('p_org').value:undefined,usuario:$('p_user').value}); await refresh(); toast('Perfil actualizado'); }catch(e){fail(e);} }
+async function changePass(){
+  if ($('p_n').value !== $('p_n2').value) return toast('Las contraseñas no coinciden', true);
+  try{ await call('changePassword',{actual:$('p_a').value,nueva:$('p_n').value}); ['p_a','p_n','p_n2'].forEach(i=>$(i).value=''); toast('Contraseña actualizada'); }catch(e){fail(e);}
+}
+function saveSettings(btn){ busy(btn, async()=>{ await call('saveSettings',{geminiKey:$('a_key').value,geminiModel:$('a_model').value,pwaUrl:$('a_pwa').value,permisoDefault:$('a_perm').value,
+  notif:{activo:$('n_activo').checked,ingreso:$('n_ingreso').checked,salida:$('n_salida').checked,copiaAdmin:$('n_copia').checked,alertaNoGrato:$('n_ng').checked}}); await refresh(); toast('Ajustes guardados'); }); }
+function testGemini(btn){ busy(btn, async()=>{ await call('testGemini'); toast('✅ Conexión con Gemini correcta'); }); }
+
+/* ================== DASHBOARD ================== */
+async function loadVisitas(){
+  try{
+    S.visitas = await call('getVisitas', { desde:$('f_desde').value, hasta:$('f_hasta').value });
+    const uniq = k => [...new Set(S.visitas.map(v=>v[k]).filter(Boolean))].sort();
+    const ofs = {}; S.visitas.forEach(v => { if (v.oficialId) ofs[v.oficialId] = v.oficial; }); (S.data.oficiales||[]).forEach(o => ofs[o.id] = o.nombre);
+    fillSelect('f_ofic', Object.entries(ofs).sort((a,b)=>a[1].localeCompare(b[1])), 'Todos');
+    fillSelect('f_turno', uniq('turno').map(t=>[t,t]), 'Todos');
+    fillSelect('f_doc', uniq('tipoDocumento').map(t=>[t,t]), 'Todos');
+    applyFilters();
+  }catch(e){ fail(e); }
+}
+function applyFilters(){
+  const ed=$('f_edif').value, of=$('f_ofic').value, tu=$('f_turno').value, dc=$('f_doc').value, h1=$('f_h1').value, h2=$('f_h2').value, es=$('f_est').value;
+  S.filtered = S.visitas.filter(v => (!ed || v.edificioId===ed) && (!of || v.oficialId===of) && (!tu || v.turno===tu) && (!dc || v.tipoDocumento===dc) &&
+    (!h1 || v.hora>=h1) && (!h2 || v.hora<=h2) && (!es || (es==='DENEGADO' ? v.estado==='DENEGADO' : v.estado!=='DENEGADO')));
+  renderKPIs(); renderCharts(); renderTable();
+}
+['f_edif','f_ofic','f_turno','f_doc','f_h1','f_h2','f_est'].forEach(id => $(id).addEventListener('change', applyFilters));
+['au_tipo','au_acc'].forEach(id => $(id).addEventListener('change', renderAudit));
+
+function countBy(arr, fn){ const m={}; arr.forEach(v=>{ const k=fn(v)||'Sin dato'; m[k]=(m[k]||0)+1; }); return m; }
+function renderKPIs(){
+  const F = S.filtered, ok = F.filter(v=>v.estado!=='DENEGADO'), hoy = isoDate(new Date());
+  $('k_total').textContent = ok.length; $('k_hoy').textContent = ok.filter(v=>v.fecha===hoy).length;
+  $('k_dentro').textContent = ok.filter(v=>v.fecha===hoy && !v.salida).length;
+  $('k_unicos').textContent = new Set(ok.map(v=>String(v.numeroDocumento).replace(/\s/g,'') || v.nombres+v.apellidos)).size;
+  $('k_deny').textContent = F.length - ok.length;
+}
+let GOLD = '#D6B764'; const PALETTE = ['#D6B764','#8c7a4a','#f0e2b6','#5fbf8a','#6d8fd6','#c4776b','#a58fd6','#7fb8b0'];
+function cssv(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function chartTheme(){ if (!window.Chart) return; GOLD = cssv('--gold'); Chart.defaults.color = cssv('--muted'); Chart.defaults.borderColor = cssv('--line'); Chart.defaults.font.family = 'Manrope'; }
+chartTheme();
+window.onThemeChange = () => { chartTheme(); if (S.visitas.length) renderCharts(); };
+function chart(id, type, labels, data, opts){
+  if (!window.Chart) return;
+  if (S.charts[id]) S.charts[id].destroy();
+  const ds = { data, backgroundColor: type==='doughnut'?PALETTE:GOLD, borderColor: type==='line'?GOLD:(type==='doughnut'?cssv('--panel'):GOLD), borderRadius:6, tension:.3, fill:type==='line', pointRadius:type==='line'?2:0 };
+  if (type==='line') ds.backgroundColor = 'rgba(214,183,100,.15)';
+  S.charts[id] = new Chart($(id), { type, data:{ labels, datasets:[ds] }, options: Object.assign({ maintainAspectRatio:false, plugins:{ legend:{ display:type==='doughnut', position:'bottom' } }, scales: type==='doughnut'?{}:{ y:{ beginAtZero:true, ticks:{ precision:0 } } } }, opts||{}) });
+}
+function topN(m, n){ return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,n); }
+function renderCharts(){
+  const F = S.filtered.filter(v=>v.estado!=='DENEGADO');
+  const byDay = countBy(F, v=>v.fecha), labels=[], vals=[];
+  for (let d=new Date($('f_desde').value+'T00:00'); d<=new Date($('f_hasta').value+'T00:00'); d=new Date(d.getTime()+864e5)){ const k=isoDate(d); labels.push(k.slice(5)); vals.push(byDay[k]||0); }
+  chart('c_dia','line',labels,vals);
+  const byH = countBy(F, v=>String(v.hora).slice(0,2)), hrs=[...Array(24).keys()].map(h=>String(h).padStart(2,'0'));
+  chart('c_hora','bar',hrs.map(h=>h+'h'),hrs.map(h=>byH[h]||0));
+  const doc = topN(countBy(F,v=>v.tipoDocumento),8); chart('c_doc','doughnut',doc.map(x=>x[0]),doc.map(x=>x[1]));
+  const hbar = {indexAxis:'y',scales:{x:{beginAtZero:true,ticks:{precision:0}}}};
+  const ofi = topN(countBy(F,v=>v.oficial),10); chart('c_ofi','bar',ofi.map(x=>x[0]),ofi.map(x=>x[1]),hbar);
+  const edi = topN(countBy(F,v=>v.edificio),10); chart('c_edi','bar',edi.map(x=>x[0]),edi.map(x=>x[1]));
+  const des = topN(countBy(F,v=>v.oficina? v.oficina+' ('+v.nivel+')':''),10); chart('c_dest','bar',des.map(x=>x[0]),des.map(x=>x[1]),hbar);
+}
+function renderTable(){
+  const q = ($('f_q').value||'').toLowerCase(), adm = isAdmin();
+  const rows = S.filtered.filter(v => !q || [v.nombres,v.apellidos,v.numeroDocumento,v.oficina,v.oficial,v.edificio].join(' ').toLowerCase().includes(q)).slice().reverse().slice(0,300);
+  $('tblVis').innerHTML = '<tr><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Visitante</th><th>Documento</th><th>Destino</th><th>Oficial</th><th>Fotos</th>'+(adm?'<th></th>':'')+'</tr>' +
+    (rows.length ? rows.map(v => '<tr><td data-l="Fecha">'+esc(v.fecha)+'</td><td data-l="Entrada">'+esc(v.hora)+(v.registroOffline==='SI'?' <span title="Registrado sin internet">📴</span>':'')+(v.modificado?' <span title="Editado: '+esc(v.modificado)+'">✎</span>':'')+'</td>'+
+      '<td data-l="Salida">'+(v.estado==='DENEGADO'?'<span class="pill deny">Denegado</span>':v.salida?esc(v.salida):'<span class="pill">Dentro</span>')+'</td>'+
+      '<td data-l="Visitante"><div><b>'+esc((v.nombres+' '+v.apellidos).trim()||'—')+'</b>'+(v.alerta?'<div style="color:var(--bad);font-size:12px">⛔ '+esc(v.alerta)+'</div>':'')+'</div></td>'+
+      '<td data-l="Documento"><div>'+esc(v.tipoDocumento)+'<div class="muted" style="font-size:12px">'+esc(v.numeroDocumento)+'</div></div></td>'+
+      '<td data-l="Destino"><div>'+esc(v.oficina)+'<div class="muted" style="font-size:12px">'+esc(v.nivel)+' · '+esc(v.edificio)+'</div></div></td><td data-l="Oficial">'+esc(v.oficial)+'</td>'+
+      '<td data-l="Fotos">'+(v.fotoFrente?'<a href="'+esc(v.fotoFrente)+'" target="_blank">Frente</a>':'')+(v.fotoReverso?' · <a href="'+esc(v.fotoReverso)+'" target="_blank">Reverso</a>':'')+(v.fotoFrente||v.fotoReverso?'':'<span class="muted">manual</span>')+'</td>'+
+      (adm?'<td class="full" style="white-space:nowrap"><button class="btn sm ghost" title="Editar" onclick="editVisit(\''+v.id+'\')">✎</button><button class="btn sm ghost" title="Marcar no grato" onclick="ngFromVisit(\''+v.id+'\')">⛔</button><button class="btn sm ghost danger" title="Eliminar" onclick="delVisit(\''+v.id+'\')">🗑</button></td>':'')+'</tr>').join('')
+      : '<tr><td colspan="9"><div class="empty"><span class="ic">🗂️</span>Sin registros para estos filtros.</div></td></tr>');
+}
+function editVisit(id){
+  const v = S.visitas.find(x=>x.id===id), D = S.data;
+  const ofis = D.oficinas.filter(o=>o.edificioId===v.edificioId).map(o=>{ const n=D.niveles.find(l=>l.id===o.nivelId); return [o.id, o.nombre+(n?' ('+n.nombre+')':'')]; });
+  const cur = D.oficinas.find(o=>o.edificioId===v.edificioId && o.nombre===v.oficina);
+  openForm('Editar registro', [
+    {k:'tipoDocumento',label:'Tipo de documento',type:'select',options:['','DPI','Pasaporte','Licencia de conducir','Carné de residencia','Cédula extranjera','Otro']},
+    {k:'numeroDocumento',label:'Número de documento'},{k:'nombres',label:'Nombres'},{k:'apellidos',label:'Apellidos'},
+    {k:'oficinaId',label:'Destino',type:'select',options:[['','(sin cambio)']].concat(ofis)},
+    {k:'motivo',label:'Motivo'},{k:'salida',label:'Hora de salida',type:'time'}], Object.assign({}, v, {oficinaId: cur?cur.id:''}),
+    async x => { const c={}; ['tipoDocumento','numeroDocumento','nombres','apellidos','oficinaId','motivo','salida'].forEach(k=>c[k]=x[k]); await call('editVisita',{id, cambios:c}); await loadVisitas(); toast('Registro actualizado (queda en auditoría)'); },
+    'Los cambios quedan en Auditoría con el valor anterior.');
+}
+function delVisit(id){ openForm('Eliminar registro', [{k:'razon',label:'Razón',req:1,type:'textarea'}], {}, async v => { await call('deleteVisita',{id, razon:v.razon}); await loadVisitas(); toast('Registro eliminado (se conserva en auditoría)'); }, 'El registro deja de verse, pero queda completo en Auditoría.'); }
+function ngFromVisit(id){ const v = S.visitas.find(x=>x.id===id); formNoGrato(null, { tipoDocumento:v.tipoDocumento, numeroDocumento:v.numeroDocumento, nombres:v.nombres, apellidos:v.apellidos, accion:'DENEGAR', visitaId:v.id }); }
+function csv(rows, cols, name){
+  const out = [cols.join(',')].concat(rows.map(v => cols.map(c => '"'+String(v[c]==null?'':v[c]).replace(/"/g,'""')+'"').join(','))).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿'+out],{type:'text/csv'})); a.download = name+'_'+isoDate(new Date())+'.csv'; a.click();
+}
+function exportCSV(){ csv(S.filtered, ['fecha','hora','salida','estado','nombres','apellidos','tipoDocumento','numeroDocumento','nacionalidad','edificio','nivel','oficina','responsable','oficial','turno','alerta','modificado','fotoFrente','fotoReverso'], 'visitas'); }
+</script>
+</body>
+</html>

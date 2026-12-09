@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_blank">
+<style>
+  body{font-family:Arial,sans-serif;margin:0;padding:16px;color:#1d1d1f;font-size:14px;line-height:1.45}
+  h2{margin:0 0 4px;font-size:19px} .muted{color:#666;font-size:13px}
+  .step{border:1px solid #e3ddcc;border-radius:12px;padding:14px;margin-top:12px;background:#fff}
+  .step.done{background:#f6f2e6} .step.off{opacity:.45}
+  .step h3{margin:0 0 6px;font-size:15px;display:flex;gap:8px;align-items:center}
+  .n{width:24px;height:24px;border-radius:50%;background:#D6B764;color:#111;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+  .done .n{background:#2f8a5a;color:#fff}
+  button{background:#D6B764;color:#111;border:0;border-radius:9px;padding:11px 14px;font-weight:700;font-size:14px;cursor:pointer;width:100%;margin-top:8px}
+  button.sec{background:#eee} button:disabled{opacity:.6;cursor:wait}
+  a{color:#9c7d2c;font-weight:700} input{width:100%;box-sizing:border-box;padding:9px;border:1px solid #ccc;border-radius:8px;margin-top:6px}
+  .warn{background:#fff6dc;border:1px solid #D6B764;border-radius:9px;padding:10px;margin-top:8px}
+  .err{color:#b3261e;font-size:13px;margin-top:6px} ol{padding-left:18px;margin:6px 0} details summary{cursor:pointer;color:#666;margin-top:10px}
+  .url{word-break:break-all;font-size:12px;background:#f3f3f3;padding:6px;border-radius:6px;margin-top:6px}
+</style>
+</head>
+<body>
+  <h2>Instalar BEX Visitas</h2>
+  <div class="muted">Cuenta: <b id="email">…</b></div>
+
+  <div class="step done"><h3><span class="n">✓</span> Permisos aceptados</h3>
+    <div class="muted">Los datos y fotos quedarán en el Drive de esta cuenta.</div></div>
+
+  <div class="step" id="s2"><h3><span class="n">2</span> Publicar la app</h3>
+    <div class="muted">Activa tu servidor para que los oficiales y el panel puedan conectarse.</div>
+    <button id="bPub" onclick="publicar()">Publicar ahora</button>
+    <div id="pubMsg"></div>
+    <details><summary>Prefiero publicarla a mano</summary>
+      <ol class="muted">
+        <li>Menú <b>Extensiones → Apps Script</b>.</li>
+        <li>Arriba a la derecha: <b>Implementar → Nueva implementación</b>.</li>
+        <li>En el engranaje elige <b>Aplicación web</b>. Ejecutar como: <b>Yo</b>. Acceso: <b>Cualquier persona</b>.</li>
+        <li><b>Implementar</b>, copia la URL que termina en <b>/exec</b> y pégala aquí:</li>
+      </ol>
+      <input id="manual" placeholder="https://script.google.com/macros/s/.../exec">
+      <button class="sec" onclick="manual()">Guardar URL</button>
+    </details>
+  </div>
+
+  <div class="step off" id="s3"><h3><span class="n">3</span> Configurar tu cuenta</h3>
+    <div class="muted">Se abre el asistente: tu empresa, tu logo, tu usuario y contraseña, y tu edificio. Luego te guía paso a paso.</div>
+    <button id="bCfg" onclick="abrir()">Abrir el asistente</button>
+    <button class="sec" onclick="refrescar()">Ya terminé</button>
+  </div>
+
+  <div class="step off" id="s4"><h3><span class="n">✓</span> ¡Listo!</h3>
+    <div class="muted">Entra a tu panel desde la computadora o el celular (puedes instalarlo):</div>
+    <div class="url" id="panel"></div>
+    <button onclick="window.open(document.getElementById('panel').textContent)">Abrir mi panel</button>
+    <div class="muted" style="margin-top:8px">Para volver aquí: menú <b>BEX Visitas → Instalar / abrir panel</b>.</div>
+  </div>
+
+<script>
+let ST = {};
+const $ = id => document.getElementById(id);
+function run(fn, ...a){ return new Promise((ok, ko) => google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fn](...a)); }
+function paint(){
+  $('email').textContent = ST.email || '';
+  const pub = !!ST.deployUrl, cfg = !!ST.configurado;
+  $('s2').classList.toggle('done', pub); $('s2').querySelector('.n').textContent = pub ? '✓' : '2';
+  if (pub) { $('bPub').textContent = 'Publicada ✓ (volver a publicar)'; $('pubMsg').innerHTML = '<div class="url">' + ST.deployUrl + '</div>'; }
+  $('s3').classList.toggle('off', !pub); $('s3').classList.toggle('done', cfg); $('s3').querySelector('.n').textContent = cfg ? '✓' : '3';
+  $('s4').classList.toggle('off', !cfg); $('panel').textContent = ST.panel || '';
+}
+async function refrescar(){ ST = await run('estadoInstalacion'); paint(); }
+async function publicar(){
+  const b = $('bPub'); b.disabled = true; b.textContent = 'Publicando…'; $('pubMsg').innerHTML = '';
+  try {
+    const r = await run('publicarApp');
+    if (r.apiApagada) {
+      $('pubMsg').innerHTML = '<div class="warn">Google pide activar una opción <b>una sola vez</b>:<ol><li>Abre <a href="' + r.link + '">esta página</a>.</li><li>Pon <b>"API de Google Apps Script"</b> en <b>Activado</b>.</li><li>Vuelve aquí y toca <b>Publicar ahora</b> otra vez.</li></ol></div>';
+      b.textContent = 'Publicar ahora';
+    } else { await refrescar(); }
+  } catch (e) { $('pubMsg').innerHTML = '<div class="err">' + (e.message || e) + '<br>Usa la opción "publicarla a mano".</div>'; b.textContent = 'Publicar ahora'; }
+  b.disabled = false;
+}
+async function manual(){ try { await run('guardarUrlManual', $('manual').value); await refrescar(); } catch (e) { alert(e.message || e); } }
+function abrir(){ window.open(ST.deployUrl); }
+refrescar();
+setInterval(() => { if (ST.deployUrl && !ST.configurado) refrescar(); }, 8000);
+</script>
+</body>
+</html>

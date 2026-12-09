@@ -1,0 +1,126 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0b0c; --panel:#141416; --panel2:#1b1b1e; --line:#2a2a2e; --text:#f3f1ea; --muted:#9b978c;
+    --gold:#D6B764; --gold2:#b89a48; --ok:#5fbf8a; --bad:#e0685f; --r:14px;
+  }
+  [data-theme=light]{
+    --bg:#f6f3ea; --panel:#ffffff; --panel2:#faf7ef; --line:#e6e0cf; --text:#18171a; --muted:#77715f;
+    --gold:#b8963a; --gold2:#9c7d2c; --ok:#2f8a5a; --bad:#c2453b;
+  }
+  [data-theme=light] input,[data-theme=light] select,[data-theme=light] textarea{background:#fff}
+  [data-theme=light] .btn.primary{color:#fff} [data-theme=light] .pill{background:#f3ead0;color:#7d6420}
+  [data-theme=light] .pill.ok{background:#dff1e6} [data-theme=light] .pill.bad{background:#f8e0dd}
+  [data-theme=light] .toast{background:#fff;color:var(--text)}
+  .theme-btn{background:none;border:1px solid var(--line);color:var(--text);border-radius:99px;padding:6px 10px;cursor:pointer;font-size:15px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent} html,body{margin:0;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;font-size:15px}
+  a{color:var(--gold)} h1,h2,h3{margin:0 0 .4em;font-weight:800;letter-spacing:-.01em}
+  .muted{color:var(--muted)} .gold{color:var(--gold)} .hide{display:none!important} .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .grow{flex:1} .right{margin-left:auto}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 16px;border-radius:10px;font:600 14px Manrope,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+  .btn:hover{border-color:var(--gold)} .btn:disabled{opacity:.5;cursor:wait}
+  .btn.primary{background:var(--gold);color:#111;border-color:var(--gold)} 
+  .btn.ghost{background:transparent} .btn.sm{padding:6px 10px;font-size:13px} .btn.danger:hover{border-color:var(--bad);color:var(--bad)}
+  label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  input,select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font:500 16px Manrope,sans-serif;outline:none;min-height:46px}
+  input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+  table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+  th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+  .pill{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:700;background:#26231a;color:var(--gold)}
+  .pill.ok{background:#16281e;color:var(--ok)} .pill.bad{background:#2c1716;color:var(--bad)}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f1f22;border:1px solid var(--gold);padding:12px 18px;border-radius:12px;z-index:99;font-weight:600;max-width:90vw}
+  .toast.err{border-color:var(--bad)}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;width:100%;max-width:480px;max-height:90vh;overflow:auto}
+  .logo{font-weight:800;font-size:20px;letter-spacing:.02em} .logo b{color:var(--gold)}
+  .spinner{width:18px;height:18px;border:2px solid #444;border-top-color:var(--gold);border-radius:50%;animation:sp .8s linear infinite;display:inline-block}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  /* ===== Recorridos guiados ===== */
+  .tour-mask{position:fixed;inset:0;z-index:90}
+  .tour-hole{position:fixed;z-index:91;border-radius:14px;box-shadow:0 0 0 3px var(--gold),0 0 0 9999px rgba(0,0,0,.68);transition:all .28s ease;pointer-events:none}
+  .tour-hole.none{box-shadow:0 0 0 9999px rgba(0,0,0,.68);width:0!important;height:0!important;left:50%!important;top:40%!important}
+  .tour-tip{position:fixed;z-index:92;background:var(--panel);color:var(--text);border:1px solid var(--gold);border-radius:16px;padding:16px 16px 12px;width:min(360px,calc(100vw - 24px));box-shadow:0 18px 50px rgba(0,0,0,.45);transition:top .28s ease,left .28s ease}
+  .tour-tip h4{margin:0 0 6px;font-size:17px;font-weight:800} .tour-tip p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.45}
+  .tour-tip .tour-nav{display:flex;align-items:center;gap:8px;margin-top:14px}
+  .tour-tip .tour-dots{display:flex;gap:4px;margin-right:auto} .tour-tip .tour-dots i{width:6px;height:6px;border-radius:50%;background:var(--line)} .tour-tip .tour-dots i.on{background:var(--gold);width:16px;border-radius:4px}
+  .tour-tip .tour-skip{background:none;border:0;color:var(--muted);font:600 13px Manrope,sans-serif;cursor:pointer;padding:6px}
+  @media(max-width:600px){ .tour-tip{left:12px!important;right:12px;width:auto} }
+  .help-btn{background:none;border:1px solid var(--line);color:var(--gold);border-radius:99px;width:34px;height:34px;cursor:pointer;font:800 15px Manrope,sans-serif}
+  .btn.primary:hover{filter:brightness(1.07)}
+</style>
+<script>
+  (function(){ var t; try{ t = localStorage.getItem('bexv_theme'); }catch(e){}
+    if(!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t); })();
+  function toggleTheme(){ var t = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t); try{ localStorage.setItem('bexv_theme', t); }catch(e){}
+    document.querySelectorAll('.theme-btn').forEach(function(b){ b.textContent = t === 'light' ? '🌙' : '☀️'; });
+    if (window.onThemeChange) window.onThemeChange(t); }
+  document.addEventListener('DOMContentLoaded', function(){ var t = document.documentElement.getAttribute('data-theme');
+    document.querySelectorAll('.theme-btn').forEach(function(b){ b.textContent = t === 'light' ? '🌙' : '☀️'; }); });
+</script>
+
+<script>
+/* Recorridos guiados: Tour.start([{el, title, text, before}], {onEnd}) */
+window.Tour = (function(){
+  let steps = [], i = 0, opts = {}, mask, hole, tip, onRe;
+  function q(el){ return typeof el === 'function' ? el() : (el ? document.querySelector(el) : null); }
+  function visible(e){ if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
+  function build(){
+    mask = document.createElement('div'); mask.className = 'tour-mask';
+    hole = document.createElement('div'); hole.className = 'tour-hole';
+    tip = document.createElement('div'); tip.className = 'tour-tip';
+    document.body.append(mask, hole, tip);
+    mask.onclick = () => next();
+    onRe = () => place(); window.addEventListener('resize', onRe); window.addEventListener('scroll', onRe, true);
+    document.addEventListener('keydown', key);
+  }
+  function key(e){ if (e.key === 'Escape') end(true); if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') prev(); }
+  function place(){
+    const s = steps[i]; if (!s) return;
+    const e = q(s.el), pad = 6;
+    if (visible(e)) {
+      const r = e.getBoundingClientRect();
+      hole.classList.remove('none');
+      Object.assign(hole.style, { left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px' });
+      const th = tip.offsetHeight, tw = tip.offsetWidth, vh = innerHeight, vw = innerWidth;
+      let top = r.bottom + 14; if (top + th > vh - 10) top = r.top - th - 14; if (top < 10) top = Math.max(10, vh - th - 10);
+      let left = Math.min(Math.max(12, r.left + r.width / 2 - tw / 2), vw - tw - 12);
+      tip.style.top = top + 'px'; tip.style.left = left + 'px';
+    } else {
+      hole.classList.add('none');
+      tip.style.top = Math.max(20, innerHeight / 2 - tip.offsetHeight / 2) + 'px'; tip.style.left = Math.max(12, innerWidth / 2 - tip.offsetWidth / 2) + 'px';
+    }
+  }
+  async function show(){
+    const s = steps[i];
+    if (s.before) { try { await s.before(); } catch (e) {} }
+    await new Promise(r => setTimeout(r, s.before ? 260 : 30));
+    const e = q(s.el);
+    if (visible(e)) { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); await new Promise(r => setTimeout(r, 320)); }
+    tip.innerHTML = '<h4>' + s.title + '</h4><p>' + s.text + '</p><div class="tour-nav"><div class="tour-dots">' +
+      steps.map((_, k) => '<i class="' + (k === i ? 'on' : '') + '"></i>').join('') + '</div>' +
+      (i < steps.length - 1 ? '<button class="tour-skip" data-a="skip">Saltar</button>' : '') +
+      (i > 0 ? '<button class="btn sm" data-a="prev">Atrás</button>' : '') +
+      '<button class="btn sm primary" data-a="next">' + (i === steps.length - 1 ? (opts.doneText || '¡Listo!') : 'Siguiente') + '</button></div>';
+    tip.querySelector('[data-a=next]').onclick = next;
+    const p = tip.querySelector('[data-a=prev]'); if (p) p.onclick = prev;
+    const k = tip.querySelector('[data-a=skip]'); if (k) k.onclick = () => end(true);
+    place();
+  }
+  function next(){ if (i < steps.length - 1) { i++; show(); } else end(false); }
+  function prev(){ if (i > 0) { i--; show(); } }
+  function end(skipped){
+    [mask, hole, tip].forEach(x => x && x.remove()); mask = hole = tip = null;
+    window.removeEventListener('resize', onRe); window.removeEventListener('scroll', onRe, true); document.removeEventListener('keydown', key);
+    const cb = opts.onEnd; steps = []; if (cb) cb(!!skipped);
+  }
+  return {
+    start(st, o){ if (mask) end(true); steps = st.filter(Boolean); i = 0; opts = o || {}; if (!steps.length) return; build(); show(); },
+    active(){ return !!mask; },
+    stop(){ if (mask) end(true); }
+  };
+})();
+</script>
