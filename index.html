@@ -301,8 +301,32 @@ const LS = {
   // iPhone: "Agregar a inicio" guarda la dirección actual; sin manifest conserva el enlace personal dentro de la app instalada
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && navigator.standalone !== true;
   if (ios) { const m = document.querySelector('link[rel=manifest]'); if (m) m.remove(); }
-  else if (qs.get('o') || qs.get('api')) history.replaceState(null, '', location.pathname);
 })();
+/* La activación se guarda en varios lugares del teléfono y en la dirección de la página: si el teléfono borra uno,
+   o la app se agrega a la pantalla de inicio (que en iPhone empieza con almacenamiento vacío), se recupera sola. */
+const Device = {
+  standalone: () => navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches),
+  idb(mode, fn){ return new Promise(res => { try { const rq = indexedDB.open('bexv_dev', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+    rq.onsuccess = () => { try { const tx = rq.result.transaction('kv', mode), r = fn(tx.objectStore('kv')); tx.oncomplete = () => res(r && r.result); tx.onerror = () => res(null); } catch (e) { res(null); } }; rq.onerror = () => res(null); } catch (e) { res(null); } }); },
+  save(){
+    const tok = LS.get('token'), api = LS.get('api'); if (!tok) return;
+    const v = JSON.stringify({ t: tok, a: api || '' });
+    try { document.cookie = 'bexv_dev=' + encodeURIComponent(v) + ';max-age=315360000;path=/;SameSite=Lax;Secure'; } catch (e) {}
+    this.idb('readwrite', st => st.put(v, 'dev'));
+    if (!this.standalone()) {   // así "Agregar a inicio" o un marcador abren ya activados
+      const u = '?o=' + encodeURIComponent(tok) + (api ? '&api=' + encodeURIComponent(api) : '');
+      if (location.search !== u) try { history.replaceState(null, '', location.pathname + u); } catch (e) {}
+    }
+  },
+  async restore(){
+    let v = null;
+    try { const m = document.cookie.match(/(?:^|; )bexv_dev=([^;]+)/); if (m) v = decodeURIComponent(m[1]); } catch (e) {}
+    if (!v) v = await this.idb('readonly', st => st.get('dev'));
+    try { const d = v && JSON.parse(v); if (d && d.t) { LS.set('token', d.t); if (d.a && !LS.get('api')) LS.set('api', d.a); return true; } } catch (e) {}
+    return false;
+  },
+  forget(){ try { document.cookie = 'bexv_dev=;max-age=0;path=/'; } catch (e) {} this.idb('readwrite', st => st.delete('dev')); try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+};
 const S = { info: LS.get('info'), online: navigator.onLine, syncing: false, pending: 0, front: null, back: null, target: null, read: null, skip: null };
 const api_ = () => LS.get('api') || CONF.apiUrl || '';
 const token_ = () => LS.get('token') || '';
@@ -403,6 +427,8 @@ async function boot(){
   }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   await refreshPending();
+  if (!token_()) await Device.restore();
+  if (token_()) Device.save();
   if (!token_()) {
     try { if (localStorage.getItem('bexv_tok')) return location.replace('admin.html'); } catch (e) {}
     const lg = LS.get('logo'); if (lg) paintLogo(lg.logo, lg.fondo);
@@ -452,7 +478,7 @@ async function activate(){
       LS.set('api', d.api);
     }
     const r = await api('activar', { codigo: code }, 15000);
-    LS.set('token', r.token); LS.set('info'); await refreshInfo(true); view('vHome'); firstTour();
+    LS.set('token', r.token); LS.set('info'); Device.save(); await refreshInfo(true); view('vHome'); firstTour();
     toast('Dispositivo activado ✓ No volverá a pedir el código.');
   }
   catch (e) { toast(e instanceof NetError ? 'Necesitas internet para activar' : e.message, true); }
@@ -475,7 +501,7 @@ function changeDevice(){
   if (!confirm('¿Cambiar de oficial en este teléfono? Se pedirá un código o enlace nuevo.' + (S.pending ? '\n\nOJO: hay ' + S.pending + ' registro(s) sin enviar. Conéctate a internet antes.' : ''))) return;
   resetDevice();
 }
-function resetDevice(){ LS.set('token'); LS.set('info'); LS.set('hoy'); $('actApi').value = api_(); view('vActivate'); }
+function resetDevice(){ LS.set('token'); LS.set('info'); LS.set('hoy'); Device.forget(); $('actApi').value = api_(); view('vActivate'); }
 function home(){ if (S.updateReady) { location.reload(); return; } view('vHome'); }
 function curView(){ return VIEWS.find(v => !$(v).classList.contains('hide')); }
 
@@ -589,7 +615,7 @@ function showForm(d){
 }
 
 /* =================== Personas no gratas (funciona sin internet) =================== */
-const normU = s => String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]/g, '');
+const normU = s => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9]/g, '');
 function ngMatch(num, nom, ape){
   const L = (S.info && S.info.noGratos) || [], n = normU(num), f = normU((nom || '') + (ape || ''));
   return L.find(x => (n && n.length >= 5 && x.doc === n) || (f && f.length >= 6 && x.nom === f)) || null;
