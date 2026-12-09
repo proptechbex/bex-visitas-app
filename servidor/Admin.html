@@ -314,6 +314,11 @@
               <label>Modelo</label><input id="a_model">
               <div class="row" style="margin-top:12px"><button class="btn" onclick="testGemini(this)">Probar conexión IA</button></div>
             </div>
+            <div class="card" style="margin-top:12px" id="t_motivos">
+              <h3>Motivos de visita</h3>
+              <p class="muted">Aparecen en una lista desplegable en la app del oficial. Uno por línea. El oficial siempre puede elegir "Otro" y escribirlo.</p>
+              <textarea id="a_motivos" rows="7"></textarea>
+            </div>
             <div class="card" style="margin-top:12px" id="t_perm">
               <h3>Permiso por defecto de nuevos oficiales</h3>
               <select id="a_perm"><option value="crear">Solo crear y ver registros</option><option value="editar">Crear, ver y editar</option><option value="eliminar">Crear, ver, editar y eliminar</option></select>
@@ -612,6 +617,7 @@ const TOURS = {
   ajus: () => [
     { el:'#t_logo', title:'Tu logo', text:'Toca <b>Subir logo</b> y elige la imagen: se ajusta sola y aparece en el panel, la app del oficial y los correos.' },
     { el:'#t_ia', title:'Lectura con IA', text:'Pega tu clave gratuita de Gemini y toca <b>Probar conexión IA</b>. Sin clave el sistema igual funciona.' },
+    { el:'#t_motivos', title:'Motivos de visita', text:'Escribe los motivos que usan en tu edificio, uno por línea. El oficial los elige de una lista.' },
     { el:'#t_perm', title:'Permisos por defecto', text:'Lo que podrán hacer los oficiales nuevos con sus registros.' },
     { el:'#t_notif', title:'Notificaciones', text:'Decide qué avisos se envían. No olvides tocar <b>Guardar ajustes</b>.' }
   ],
@@ -803,7 +809,7 @@ function fillProfile(){ const p = S.data.yo; $('p_nombre').value=p.nombre||''; $
 function fillSettings(){
   const a = S.data.ajustes;
   paintLogoPrev('a_logoPrev', S.data.logo, S.data.logoFondo); $('a_logoBg').checked = !!S.data.logoFondo; $('a_logoDel').classList.toggle('hide', !S.data.logo);
-  $('a_key').value=a.geminiKey||''; $('a_model').value=a.geminiModel||'gemini-2.5-flash'; $('a_perm').value=a.permisoDefault||'crear';
+  $('a_key').value=a.geminiKey||''; $('a_model').value=a.geminiModel||'gemini-2.5-flash'; $('a_perm').value=a.permisoDefault||'crear'; $('a_motivos').value=(a.motivos||[]).join('\n');
   $('a_pwa').value=a.pwaUrl||''; $('a_api').value=S.data.apiUrl||''; $('a_panel').textContent=S.data.links.panel||'';
   $('n_activo').checked=a.notif.activo; $('n_ingreso').checked=a.notif.ingreso; $('n_salida').checked=a.notif.salida; $('n_copia').checked=a.notif.copiaAdmin; $('n_ng').checked=a.notif.alertaNoGrato;
 }
@@ -812,7 +818,7 @@ async function changePass(){
   if ($('p_n').value !== $('p_n2').value) return toast('Las contraseñas no coinciden', true);
   try{ await call('changePassword',{actual:$('p_a').value,nueva:$('p_n').value}); ['p_a','p_n','p_n2'].forEach(i=>$(i).value=''); toast('Contraseña actualizada'); }catch(e){fail(e);}
 }
-function saveSettings(btn){ busy(btn, async()=>{ await call('saveSettings',{geminiKey:$('a_key').value,geminiModel:$('a_model').value,pwaUrl:$('a_pwa').value,permisoDefault:$('a_perm').value,
+function saveSettings(btn){ busy(btn, async()=>{ await call('saveSettings',{geminiKey:$('a_key').value,geminiModel:$('a_model').value,pwaUrl:$('a_pwa').value,permisoDefault:$('a_perm').value, motivos:$('a_motivos').value.split('\n').map(x=>x.trim()).filter(Boolean),
   notif:{activo:$('n_activo').checked,ingreso:$('n_ingreso').checked,salida:$('n_salida').checked,copiaAdmin:$('n_copia').checked,alertaNoGrato:$('n_ng').checked}}); await refresh(); toast('Ajustes guardados'); }); }
 function testGemini(btn){ busy(btn, async()=>{ await call('testGemini'); toast('✅ Conexión con Gemini correcta'); }); }
 

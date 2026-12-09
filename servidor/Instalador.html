@@ -25,19 +25,20 @@
   <div class="step done"><h3><span class="n">✓</span> Permisos aceptados</h3>
     <div class="muted">Los datos y fotos quedarán en el Drive de esta cuenta.</div></div>
 
-  <div class="step" id="s2"><h3><span class="n">2</span> Publicar la app</h3>
-    <div class="muted">Activa tu servidor para que los oficiales y el panel puedan conectarse.</div>
-    <button id="bPub" onclick="publicar()">Publicar ahora</button>
+  <div class="step" id="s2"><h3><span class="n">2</span> Publicar la app (1 minuto)</h3>
+    <div class="muted">Activa tu servidor para que los oficiales y el panel puedan conectarse:</div>
+    <ol class="muted">
+      <li>Menú <b>Extensiones → Apps Script</b>.</li>
+      <li>Botón azul <b>Implementar → Nueva implementación</b>.</li>
+      <li>Deja <b>Ejecutar como: Yo</b> y <b>Quién tiene acceso: Cualquier usuario</b>. Toca <b>Implementar</b> (si pide autorizar, acepta).</li>
+      <li>Copia la <b>URL de la aplicación web</b> (termina en <b>/exec</b>) y pégala aquí:</li>
+    </ol>
+    <input id="manual" placeholder="https://script.google.com/macros/s/.../exec">
+    <button onclick="manual()">Guardar y continuar</button>
     <div id="pubMsg"></div>
-    <details><summary>Prefiero publicarla a mano</summary>
-      <ol class="muted">
-        <li>Menú <b>Extensiones → Apps Script</b>.</li>
-        <li>Arriba a la derecha: <b>Implementar → Nueva implementación</b>.</li>
-        <li>En el engranaje elige <b>Aplicación web</b>. Ejecutar como: <b>Yo</b>. Acceso: <b>Cualquier persona</b>.</li>
-        <li><b>Implementar</b>, copia la URL que termina en <b>/exec</b> y pégala aquí:</li>
-      </ol>
-      <input id="manual" placeholder="https://script.google.com/macros/s/.../exec">
-      <button class="sec" onclick="manual()">Guardar URL</button>
+    <details><summary>Intentar publicar automáticamente</summary>
+      <div class="muted">Requiere tener activada la "API de Google Apps Script" en script.google.com/home/usersettings.</div>
+      <button class="sec" id="bPub" onclick="publicar()">Publicar automáticamente</button>
     </details>
   </div>
 
@@ -62,7 +63,7 @@ function paint(){
   $('email').textContent = ST.email || '';
   const pub = !!ST.deployUrl, cfg = !!ST.configurado;
   $('s2').classList.toggle('done', pub); $('s2').querySelector('.n').textContent = pub ? '✓' : '2';
-  if (pub) { $('bPub').textContent = 'Publicada ✓ (volver a publicar)'; $('pubMsg').innerHTML = '<div class="url">' + ST.deployUrl + '</div>'; }
+  if (pub) { $('pubMsg').innerHTML = '<div class="url">✓ ' + ST.deployUrl + '</div>'; $('manual').value = ST.deployUrl; }
   $('s3').classList.toggle('off', !pub); $('s3').classList.toggle('done', cfg); $('s3').querySelector('.n').textContent = cfg ? '✓' : '3';
   $('s4').classList.toggle('off', !cfg); $('panel').textContent = ST.panel || '';
 }
@@ -72,10 +73,10 @@ async function publicar(){
   try {
     const r = await run('publicarApp');
     if (r.apiApagada) {
-      $('pubMsg').innerHTML = '<div class="warn">Google pide activar una opción <b>una sola vez</b>:<ol><li>Abre <a href="' + r.link + '">esta página</a>.</li><li>Pon <b>"API de Google Apps Script"</b> en <b>Activado</b>.</li><li>Vuelve aquí y toca <b>Publicar ahora</b> otra vez.</li></ol></div>';
-      b.textContent = 'Publicar ahora';
+      $('pubMsg').innerHTML = '<div class="warn">Google pide activar una opción <b>una sola vez</b>:<ol><li>Abre <a href="' + r.link + '">esta página</a>.</li><li>Pon <b>"API de Google Apps Script"</b> en <b>Activado</b>.</li><li>Vuelve aquí e inténtalo otra vez, o sigue los 4 pasos de arriba.</li></ol></div>';
+      b.textContent = 'Publicar automáticamente';
     } else { await refrescar(); }
-  } catch (e) { $('pubMsg').innerHTML = '<div class="err">' + (e.message || e) + '<br>Usa la opción "publicarla a mano".</div>'; b.textContent = 'Publicar ahora'; }
+  } catch (e) { $('pubMsg').innerHTML = '<div class="err">No se pudo publicar automáticamente. Sigue los 4 pasos de arriba.</div>'; b.textContent = 'Publicar automáticamente'; }
   b.disabled = false;
 }
 async function manual(){ try { await run('guardarUrlManual', $('manual').value); await refrescar(); } catch (e) { alert(e.message || e); } }

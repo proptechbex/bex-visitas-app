@@ -8,7 +8,10 @@
 
 const APP_NAME = 'BEX Visitas';
 const TZ = Session.getScriptTimeZone() || 'America/Guatemala';
-const PWA_URL = 'https://registro.bexrentals.com/';   // App instalable (oficial y panel) publicada por BEX. Se puede cambiar en Ajustes.
+const PWA_URL = 'https://registro.bexrentals.com/';
+// Directorio de BEX: traduce el código de 6 letras de un oficial a la dirección de este servidor
+const DIRECTORIO_URL = 'https://script.google.com/macros/s/AKfycbyvThN8quCBY1LqOGqGuwsqoyzjjMP6NgrzmUC3LnooRFoq_6sFgBvYxGK0-PRX38gh/exec';
+const MOTIVOS_DEFAULT = ['Reunión', 'Entrega / paquetería', 'Proveedor', 'Mantenimiento / técnico', 'Entrevista', 'Visita personal', 'Cliente'];   // App instalable (oficial y panel) publicada por BEX. Se puede cambiar en Ajustes.
 
 const SCHEMA = {
   Edificios: ['id', 'nombre', 'direccion', 'creado'],
@@ -320,6 +323,7 @@ function api(tok, action, p) {
   switch (action) {
     case 'getAll': {
       const admin = ROLES[u.rol] >= ROLES.Administrador;
+      if (admin) sincronizarDirectorio_();
       const oficiales = admin ? readAll_('Oficiales').map(o => Object.assign(o, { link: officerLink_(o), permiso: o.permiso || c.permisoDefault || 'crear' })) : [];
       return {
         yo: Object.assign(publicUser_(u), { tours: safeJson_(u.tours) }),
@@ -327,7 +331,7 @@ function api(tok, action, p) {
         usuarios: admin ? readAll_('Usuarios').map(publicUser_) : [],
         noGratos: admin ? readAll_('NoGratos').filter(n => yes_(n.activo)) : [],
         org: c.org || '', logo: getLogo_(), logoFondo: !!c.logoFondo,
-        ajustes: admin ? { geminiKey: c.geminiKey ? '••••' + c.geminiKey.slice(-4) : '', geminiModel: c.geminiModel, pwaUrl: pwaUrl_(), notif: notifCfg_(c), permisoDefault: c.permisoDefault || 'crear' } : null,
+        ajustes: admin ? { geminiKey: c.geminiKey ? '••••' + c.geminiKey.slice(-4) : '', geminiModel: c.geminiModel, pwaUrl: pwaUrl_(), notif: notifCfg_(c), permisoDefault: c.permisoDefault || 'crear', motivos: motivos_(c) } : null,
         flags: c.flags || {},
         links: { sheet: 'https://docs.google.com/spreadsheets/d/' + c.sheetId, drive: 'https://drive.google.com/drive/folders/' + c.folderId, panel: panelUrl_(), app: pwaUrl_() },
         apiUrl: apiUrl_()
@@ -355,11 +359,20 @@ function api(tok, action, p) {
       const before = p.id ? readAll_('Oficiales').find(x => x.id === p.id) || {} : {};
       const r = upsert_('Oficiales', p, { token: token_(), codigo: code_(), activo: 'SI', creado: now_(), permiso: c.permisoDefault || 'crear' });
       audit_(A, p.id ? 'editar' : 'crear', 'Oficial', r.id, p.id ? diff_(before, p, ['nombre', 'telefono', 'email', 'edificioId', 'turno', 'activo', 'permiso']) : p.nombre, 'panel');
+      if (!p.id) registrarCodigo_(readAll_('Oficiales').find(x => x.id === r.id));
       if (enviar && r.email) { emailOficial_(r.id); flag_('accesoEnviado'); }
       return r;
     }
-    case 'deleteOficial': audit_(A, 'eliminar', 'Oficial', p.id, '', 'panel'); return remove_('Oficiales', p.id);
-    case 'regenToken': update_('Oficiales', p.id, { token: token_(), codigo: code_() }); audit_(A, 'nuevo enlace', 'Oficial', p.id, '', 'panel'); return true;
+    case 'deleteOficial': {
+      const o = readAll_('Oficiales').find(x => x.id === p.id); if (o) quitarCodigo_(o.codigo);
+      audit_(A, 'eliminar', 'Oficial', p.id, '', 'panel'); return remove_('Oficiales', p.id);
+    }
+    case 'regenToken': {
+      const o = readAll_('Oficiales').find(x => x.id === p.id); if (o) quitarCodigo_(o.codigo);
+      update_('Oficiales', p.id, { token: token_(), codigo: code_() });
+      registrarCodigo_(readAll_('Oficiales').find(x => x.id === p.id));
+      audit_(A, 'nuevo enlace', 'Oficial', p.id, '', 'panel'); return true;
+    }
     case 'emailOficial': emailOficial_(p.id); flag_('accesoEnviado'); audit_(A, 'enviar acceso', 'Oficial', p.id, 'correo', 'panel'); return true;
     case 'flag': flag_(p.key); return true;
 
@@ -433,6 +446,7 @@ function api(tok, action, p) {
       if (p.geminiModel) c.geminiModel = String(p.geminiModel).trim();
       if (p.pwaUrl !== undefined) c.pwaUrl = String(p.pwaUrl).trim();
       if (p.permisoDefault && PERMISOS[p.permisoDefault]) c.permisoDefault = p.permisoDefault;
+      if (Array.isArray(p.motivos)) c.motivos = p.motivos.map(x => String(x).trim()).filter(Boolean).slice(0, 40);
       if (p.notif) c.notif = { activo: !!p.notif.activo, ingreso: !!p.notif.ingreso, salida: !!p.notif.salida, copiaAdmin: !!p.notif.copiaAdmin, alertaNoGrato: !!p.notif.alertaNoGrato };
       saveCfg_(c); audit_(A, 'editar ajustes', 'Ajustes', '', '', 'panel'); return true;
     case 'saveLogo':
@@ -551,7 +565,7 @@ function officerInit_(tok) {
   return {
     oficial: { id: o.id, nombre: o.nombre, turno: o.turno, permiso: o.permiso, puede: PERMISOS[o.permiso] },
     edificio: { id: ed.id, nombre: ed.nombre },
-    org: cfg_().org, logo: getLogo_(), logoFondo: !!cfg_().logoFondo,
+    org: cfg_().org, logo: getLogo_(), logoFondo: !!cfg_().logoFondo, motivos: motivos_(cfg_()),
     destinos: niveles.map(n => ({ nivel: n.nombre, oficinas: oficinas.filter(f => f.nivelId === n.id).map(f => ({ id: f.id, nombre: f.nombre, responsable: f.responsable })) })),
     hoy: readAll_('Visitas').filter(v => v.edificioId === o.edificioId && v.fecha === hoy && v.estado !== 'ELIMINADO').reverse().slice(0, 150),
     // Lista para detectar no gratos también sin internet
@@ -565,9 +579,8 @@ function procesarDocumento_(tok, frente, reverso) {
   const o = officer_(tok);
   const c = cfg_();
   let datos = {};
+  // Solo lee: las fotos se guardan en Drive al registrar el ingreso (así no se duplican si el oficial avanza sin esperar)
   try { datos = extraer_(frente, reverso, c); } catch (err) { console.error(err); datos = { motorLectura: 'manual' }; }
-  const f = savePhotos_(c, frente, reverso, datos.numeroDocumento, o.nombre);
-  datos.fotoFrente = f.frente; datos.fotoReverso = f.reverso;
   const ng = matchNoGrato_(datos);
   if (ng) datos.noGrato = { motivo: ng.motivo, accion: ng.accion || 'DENEGAR', nombre: (ng.nombres + ' ' + ng.apellidos).trim() };
   return datos;
@@ -939,4 +952,48 @@ function guardarUrlManual(url) {
   if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) throw new Error('Pega la URL que termina en /exec.');
   PropertiesService.getScriptProperties().setProperty('DEPLOY_URL', url);
   return { url: url };
+}
+
+
+/* ============================ MOTIVOS Y DIRECTORIO DE CÓDIGOS ============================ */
+
+function motivos_(c) { return (c.motivos && c.motivos.length) ? c.motivos : MOTIVOS_DEFAULT; }
+
+function dir_(body) {
+  if (!DIRECTORIO_URL) return { ok: false };
+  try {
+    const r = UrlFetchApp.fetch(DIRECTORIO_URL, { method: 'post', contentType: 'text/plain', payload: JSON.stringify(body), muteHttpExceptions: true, followRedirects: true });
+    return JSON.parse(r.getContentText());
+  } catch (e) { console.warn('Directorio: ' + e); return { ok: false, error: String(e) }; }
+}
+
+/** Registra el código del oficial en el directorio; si otro cliente ya lo usa, genera uno nuevo */
+function registrarCodigo_(o) {
+  const api = apiUrl_();
+  if (!o || !o.codigo || !api) return false;
+  let codigo = o.codigo;
+  for (let i = 0; i < 4; i++) {
+    const r = dir_({ action: 'register', codigo: codigo, api: api });
+    if (r.ok) {
+      if (codigo !== o.codigo) update_('Oficiales', o.id, { codigo: codigo });
+      const c = cfg_(); c.dir = c.dir || {}; c.dir[codigo] = api; saveCfg_(c);
+      return true;
+    }
+    if (r.error !== 'OCUPADO') return false;
+    codigo = code_();
+  }
+  return false;
+}
+
+function quitarCodigo_(codigo) {
+  const api = apiUrl_(); if (!codigo || !api) return;
+  dir_({ action: 'unregister', codigo: codigo, api: api });
+  const c = cfg_(); if (c.dir) { delete c.dir[codigo]; saveCfg_(c); }
+}
+
+/** Registra los códigos que aún no estén en el directorio (oficiales creados antes de esta versión) */
+function sincronizarDirectorio_() {
+  const api = apiUrl_(); if (!api || !DIRECTORIO_URL) return;
+  const c = cfg_(), dir = c.dir || {};
+  readAll_('Oficiales').filter(o => yes_(o.activo) && o.codigo && dir[o.codigo] !== api).slice(0, 15).forEach(registrarCodigo_);
 }
