@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Visitas">
+<title>Registro de visitantes</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script src="config.js"></script>
+<!--SHARED_STYLES_START-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0b0c; --panel:#141416; --panel2:#1b1b1e; --line:#2a2a2e; --text:#f3f1ea; --muted:#9b978c;
+    --gold:#D6B764; --gold2:#b89a48; --ok:#5fbf8a; --bad:#e0685f; --r:14px;
+  }
+  [data-theme=light]{
+    --bg:#f6f3ea; --panel:#ffffff; --panel2:#faf7ef; --line:#e6e0cf; --text:#18171a; --muted:#77715f;
+    --gold:#b8963a; --gold2:#9c7d2c; --ok:#2f8a5a; --bad:#c2453b;
+  }
+  [data-theme=light] input,[data-theme=light] select,[data-theme=light] textarea{background:#fff}
+  [data-theme=light] .btn.primary{color:#fff} [data-theme=light] .pill{background:#f3ead0;color:#7d6420}
+  [data-theme=light] .pill.ok{background:#dff1e6} [data-theme=light] .pill.bad{background:#f8e0dd}
+  [data-theme=light] .toast{background:#fff;color:var(--text)}
+  .theme-btn{background:none;border:1px solid var(--line);color:var(--text);border-radius:99px;padding:6px 10px;cursor:pointer;font-size:15px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent} html,body{margin:0;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;font-size:15px}
+  a{color:var(--gold)} h1,h2,h3{margin:0 0 .4em;font-weight:800;letter-spacing:-.01em}
+  .muted{color:var(--muted)} .gold{color:var(--gold)} .hide{display:none!important} .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .grow{flex:1} .right{margin-left:auto}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 16px;border-radius:10px;font:600 14px Manrope,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+  .btn:hover{border-color:var(--gold)} .btn:disabled{opacity:.5;cursor:wait}
+  .btn.primary{background:var(--gold);color:#111;border-color:var(--gold)} 
+  .btn.ghost{background:transparent} .btn.sm{padding:6px 10px;font-size:13px} .btn.danger:hover{border-color:var(--bad);color:var(--bad)}
+  label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  input,select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font:500 16px Manrope,sans-serif;outline:none;min-height:46px}
+  input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+  table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+  th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+  .pill{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:700;background:#26231a;color:var(--gold)}
+  .pill.ok{background:#16281e;color:var(--ok)} .pill.bad{background:#2c1716;color:var(--bad)}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f1f22;border:1px solid var(--gold);padding:12px 18px;border-radius:12px;z-index:99;font-weight:600;max-width:90vw}
+  .toast.err{border-color:var(--bad)}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;width:100%;max-width:480px;max-height:90vh;overflow:auto}
+  .logo{font-weight:800;font-size:20px;letter-spacing:.02em} .logo b{color:var(--gold)}
+  .spinner{width:18px;height:18px;border:2px solid #444;border-top-color:var(--gold);border-radius:50%;animation:sp .8s linear infinite;display:inline-block}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  /* ===== Recorridos guiados ===== */
+  .tour-mask{position:fixed;inset:0;z-index:90}
+  .tour-hole{position:fixed;z-index:91;border-radius:14px;box-shadow:0 0 0 3px var(--gold),0 0 0 9999px rgba(0,0,0,.68);transition:all .28s ease;pointer-events:none}
+  .tour-hole.none{box-shadow:0 0 0 9999px rgba(0,0,0,.68);width:0!important;height:0!important;left:50%!important;top:40%!important}
+  .tour-tip{position:fixed;z-index:92;background:var(--panel);color:var(--text);border:1px solid var(--gold);border-radius:16px;padding:16px 16px 12px;width:min(360px,calc(100vw - 24px));box-shadow:0 18px 50px rgba(0,0,0,.45);transition:top .28s ease,left .28s ease}
+  .tour-tip h4{margin:0 0 6px;font-size:17px;font-weight:800} .tour-tip p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.45}
+  .tour-tip .tour-nav{display:flex;align-items:center;gap:8px;margin-top:14px}
+  .tour-tip .tour-dots{display:flex;gap:4px;margin-right:auto} .tour-tip .tour-dots i{width:6px;height:6px;border-radius:50%;background:var(--line)} .tour-tip .tour-dots i.on{background:var(--gold);width:16px;border-radius:4px}
+  .tour-tip .tour-skip{background:none;border:0;color:var(--muted);font:600 13px Manrope,sans-serif;cursor:pointer;padding:6px}
+  @media(max-width:600px){ .tour-tip{left:12px!important;right:12px;width:auto} }
+  .help-btn{background:none;border:1px solid var(--line);color:var(--gold);border-radius:99px;width:34px;height:34px;cursor:pointer;font:800 15px Manrope,sans-serif}
+  .btn.primary:hover{filter:brightness(1.07)}
+</style>
+<script>
+  (function(){ var t; try{ t = localStorage.getItem('bexv_theme'); }catch(e){}
+    if(!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t); })();
+  function toggleTheme(){ var t = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t); try{ localStorage.setItem('bexv_theme', t); }catch(e){}
+    document.querySelectorAll('.theme-btn').forEach(function(b){ b.textContent = t === 'light' ? '🌙' : '☀️'; });
+    if (window.onThemeChange) window.onThemeChange(t); }
+  document.addEventListener('DOMContentLoaded', function(){ var t = document.documentElement.getAttribute('data-theme');
+    document.querySelectorAll('.theme-btn').forEach(function(b){ b.textContent = t === 'light' ? '🌙' : '☀️'; }); });
+</script>
+
+<script>
+/* Recorridos guiados: Tour.start([{el, title, text, before}], {onEnd}) */
+window.Tour = (function(){
+  let steps = [], i = 0, opts = {}, mask, hole, tip, onRe;
+  function q(el){ return typeof el === 'function' ? el() : (el ? document.querySelector(el) : null); }
+  function visible(e){ if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
+  function build(){
+    mask = document.createElement('div'); mask.className = 'tour-mask';
+    hole = document.createElement('div'); hole.className = 'tour-hole';
+    tip = document.createElement('div'); tip.className = 'tour-tip';
+    document.body.append(mask, hole, tip);
+    mask.onclick = () => next();
+    onRe = () => place(); window.addEventListener('resize', onRe); window.addEventListener('scroll', onRe, true);
+    document.addEventListener('keydown', key);
+  }
+  function key(e){ if (e.key === 'Escape') end(true); if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') prev(); }
+  function place(){
+    const s = steps[i]; if (!s) return;
+    const e = q(s.el), pad = 6;
+    if (visible(e)) {
+      const r = e.getBoundingClientRect();
+      hole.classList.remove('none');
+      Object.assign(hole.style, { left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px' });
+      const th = tip.offsetHeight, tw = tip.offsetWidth, vh = innerHeight, vw = innerWidth;
+      let top = r.bottom + 14; if (top + th > vh - 10) top = r.top - th - 14; if (top < 10) top = Math.max(10, vh - th - 10);
+      let left = Math.min(Math.max(12, r.left + r.width / 2 - tw / 2), vw - tw - 12);
+      tip.style.top = top + 'px'; tip.style.left = left + 'px';
+    } else {
+      hole.classList.add('none');
+      tip.style.top = Math.max(20, innerHeight / 2 - tip.offsetHeight / 2) + 'px'; tip.style.left = Math.max(12, innerWidth / 2 - tip.offsetWidth / 2) + 'px';
+    }
+  }
+  async function show(){
+    const s = steps[i];
+    if (s.before) { try { await s.before(); } catch (e) {} }
+    await new Promise(r => setTimeout(r, s.before ? 260 : 30));
+    const e = q(s.el);
+    if (visible(e)) { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); await new Promise(r => setTimeout(r, 320)); }
+    tip.innerHTML = '<h4>' + s.title + '</h4><p>' + s.text + '</p><div class="tour-nav"><div class="tour-dots">' +
+      steps.map((_, k) => '<i class="' + (k === i ? 'on' : '') + '"></i>').join('') + '</div>' +
+      (i < steps.length - 1 ? '<button class="tour-skip" data-a="skip">Saltar</button>' : '') +
+      (i > 0 ? '<button class="btn sm" data-a="prev">Atrás</button>' : '') +
+      '<button class="btn sm primary" data-a="next">' + (i === steps.length - 1 ? (opts.doneText || '¡Listo!') : 'Siguiente') + '</button></div>';
+    tip.querySelector('[data-a=next]').onclick = next;
+    const p = tip.querySelector('[data-a=prev]'); if (p) p.onclick = prev;
+    const k = tip.querySelector('[data-a=skip]'); if (k) k.onclick = () => end(true);
+    place();
+  }
+  function next(){ if (i < steps.length - 1) { i++; show(); } else end(false); }
+  function prev(){ if (i > 0) { i--; show(); } }
+  function end(skipped){
+    [mask, hole, tip].forEach(x => x && x.remove()); mask = hole = tip = null;
+    window.removeEventListener('resize', onRe); window.removeEventListener('scroll', onRe, true); document.removeEventListener('keydown', key);
+    const cb = opts.onEnd; steps = []; if (cb) cb(!!skipped);
+  }
+  return {
+    start(st, o){ if (mask) end(true); steps = st.filter(Boolean); i = 0; opts = o || {}; if (!steps.length) return; build(); show(); },
+    active(){ return !!mask; },
+    stop(){ if (mask) end(true); }
+  };
+})();
+</script>
+<!--SHARED_STYLES_END-->
+
+<style>
+  html,body{min-height:100%;overscroll-behavior-y:none}
+  .wrap{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));min-height:100vh;display:flex;flex-direction:column}
+  .bar{display:flex;align-items:center;gap:8px}
+  .net{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;background:var(--panel);border:1px solid var(--line);cursor:pointer}
+  .net i{width:8px;height:8px;border-radius:50%;background:var(--ok)} .net.off i{background:var(--bad)} .net.wait i{background:var(--gold)}
+  .head{text-align:center;padding:16px 0 4px}
+  .head h1{font-size:25px} .head .bld{color:var(--gold);font-weight:800;font-size:18px}
+  .big{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;padding:30px 16px;border-radius:22px;font:800 22px Manrope,sans-serif;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--text);margin-top:14px}
+  .big .ic{font-size:42px} .big.primary{background:var(--gold);color:#111;border-color:var(--gold)}
+  [data-theme=light] .big.primary{color:#fff}
+  .big:active{transform:scale(.98)}
+  .install{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:12px 14px;margin-top:14px;font-size:14px}
+  .shot{border:2px dashed var(--line);border-radius:18px;aspect-ratio:1.58;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;overflow:hidden;background:var(--panel2);cursor:pointer;margin-top:12px;position:relative}
+  .shot img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+  .shot .ic{font-size:44px}
+  .stepTitle{display:flex;align-items:center;gap:10px;margin-top:6px} .stepTitle .n{width:30px;height:30px;border-radius:50%;background:var(--gold);color:#111;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+  .actions{display:flex;gap:10px;margin-top:18px;position:sticky;bottom:calc(10px + env(safe-area-inset-bottom))} .actions .btn{flex:1;justify-content:center;padding:16px;font-size:17px;border-radius:14px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .res{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px;background:var(--panel)}
+  .back{background:none;border:0;color:var(--muted);font:600 15px Manrope,system-ui,sans-serif;cursor:pointer;padding:6px 0}
+  .ok-big{font-size:66px;text-align:center;margin-top:24px}
+  .note{border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px;background:var(--panel2);border:1px solid var(--line)}
+  .note.warn{border-color:var(--gold)}
+  details summary{cursor:pointer;color:var(--muted);font-weight:700;margin-top:14px}
+  .loading{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;z-index:60;font-weight:700;color:#fff;padding:24px;text-align:center}
+  .loading .spinner{width:44px;height:44px;border-width:4px}
+  .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top))}
+  #homeLogo img,#actLogo img{max-height:64px;max-width:70%;object-fit:contain;display:block;margin:0 auto 10px}
+  #homeLogo.bg img,#actLogo.bg img{background:#fff;padding:6px 12px;border-radius:12px}
+  .ng{border-radius:14px;padding:14px;margin-top:12px;font-size:15px;border:2px solid var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--panel))}
+  .ng.warn{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--panel))}
+  .ng .ngt{display:block;font-size:20px;font-weight:800;margin-bottom:4px}
+  .btn.deny{background:var(--bad);border-color:var(--bad);color:#fff}
+  .linkbtn{background:none;border:0;color:var(--gold);font:700 15px Manrope,system-ui,sans-serif;cursor:pointer;padding:12px 0;width:100%}
+  .pill.deny{background:#3a1312;color:#ff8a80} [data-theme=light] .pill.deny{background:#fde3e0;color:#b3261e}
+  .res .acts{display:flex;gap:8px;margin-top:10px} .res .acts .btn{flex:1;justify-content:center}
+  @media(min-width:700px){ .wrap{padding-top:40px} .big{padding:40px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <span class="net" id="net" onclick="syncNow(true)"><i></i><span id="netTxt">En línea</span></span>
+    <button class="theme-btn" style="margin-left:auto" onclick="toggleTheme()">☀️</button>
+    <button class="help-btn" id="helpBtn" onclick="helpTour()" title="Ayuda">?</button>
+  </div>
+
+  <!-- ACTIVAR -->
+  <section id="vActivate" class="hide">
+    <div class="head"><div id="actLogo"></div><h1>Activar este dispositivo</h1><p class="muted">Escribe el código de 6 letras que te envió el administrador, o abre tu enlace personal.</p></div>
+    <label>Código de activación</label>
+    <input id="actCode" maxlength="6" autocapitalize="characters" style="font:800 26px monospace;letter-spacing:8px;text-align:center;text-transform:uppercase">
+    <details><summary>Configuración avanzada</summary><p class="muted" style="font-size:13px">Si no la tienes, abre el enlace personal que te envió el administrador por WhatsApp o correo.</p><label>URL del servidor</label><input id="actApi" placeholder="https://script.google.com/macros/s/.../exec"></details>
+    <div class="actions"><button class="btn primary" onclick="activate()">Activar</button></div>
+    <button class="linkbtn" onclick="location.href='admin.html'">Soy administrador → Entrar al panel</button>
+  </section>
+
+  <!-- INICIO -->
+  <section id="vHome" class="hide">
+    <div class="head">
+      <div id="homeLogo"></div>
+      <div class="muted" id="org"></div>
+      <h1>Registro de visitantes</h1>
+      <div class="bld" id="bldName"></div>
+      <div class="muted" id="who" style="margin-top:4px;font-size:14px"></div>
+    </div>
+    <button class="big primary" onclick="startRegister()"><span class="ic">📷</span>Registrar visitante</button>
+    <button class="big" onclick="startSearch()"><span class="ic">🔎</span>Buscar visitante</button>
+    <div id="installBox"></div>
+    <p class="muted" style="text-align:center;margin-top:auto;padding-top:22px;font-size:12px" id="foot">BEX Visitas · <a href="admin.html">Panel de administración</a></p>
+  </section>
+
+  <!-- FOTOS -->
+  <section id="vShots" class="hide">
+    <button class="back" onclick="home()">← Inicio</button>
+    <div id="stepFront">
+      <div class="stepTitle"><span class="n">1</span><h2 style="margin:0">Frente del documento</h2></div>
+      <p class="muted">DPI, pasaporte, licencia u otro. Completo y sin reflejos.</p>
+      <div class="shot" onclick="pick('front')" id="shotFront"><span class="ic">🪪</span><b>Tocar para tomar foto</b></div>
+      <div class="actions"><button class="btn primary" id="bFrontNext" disabled onclick="goBack()">Siguiente →</button></div>
+      <button class="linkbtn" id="t_manual" onclick="manualEntry()">✍️ Ingresar los datos a mano (sin foto)</button>
+    </div>
+    <div id="stepBack" class="hide">
+      <div class="stepTitle"><span class="n">2</span><h2 style="margin:0">Reverso del documento</h2></div>
+      <p class="muted">Si es pasaporte puedes omitir este paso.</p>
+      <div class="shot" onclick="pick('back')" id="shotBack"><span class="ic">🔄</span><b>Tocar para tomar foto</b></div>
+      <div class="actions"><button class="btn" onclick="readDoc(true)">Omitir</button><button class="btn primary" id="bBackNext" disabled onclick="readDoc(false)">Continuar →</button></div>
+    </div>
+    <input type="file" id="cam" accept="image/*" capture="environment" class="hide">
+  </section>
+
+  <!-- DATOS -->
+  <section id="vForm" class="hide">
+    <button class="back" onclick="home()">← Cancelar</button>
+    <div class="stepTitle"><span class="n">3</span><h2 style="margin:0">¿A dónde se dirige?</h2></div>
+    <div id="readInfo" class="note"></div>
+    <div id="ngBox"></div>
+    <label>Destino</label>
+    <select id="d_dest" style="font-size:17px;padding:14px;border-color:var(--gold)"></select>
+    <button class="btn ghost sm hide" id="manualBtn" style="margin-top:12px" onclick="this.classList.add('hide');$('docFields').classList.remove('hide')">✎ Escribir datos del documento (opcional)</button>
+    <div id="docFields">
+      <label>Tipo de documento</label>
+      <select id="d_tipo"><option></option><option>DPI</option><option>Pasaporte</option><option>Licencia de conducir</option><option>Carné de residencia</option><option>Cédula extranjera</option><option>Otro</option></select>
+      <label>Número de documento</label><input id="d_num" inputmode="text" oninput="ngCheckForm()">
+      <div class="two"><div><label>Nombres</label><input id="d_nom" oninput="ngCheckForm()"></div><div><label>Apellidos</label><input id="d_ape" oninput="ngCheckForm()"></div></div>
+      <div class="two"><div><label>Nacimiento</label><input id="d_nac" type="date"></div><div><label>Sexo</label><select id="d_sexo"><option value=""></option><option value="M">M</option><option value="F">F</option></select></div></div>
+      <div class="two"><div><label>Nacionalidad</label><input id="d_nacio"></div><div><label>Vencimiento</label><input id="d_venc" type="date"></div></div>
+    </div>
+    <label>Motivo (opcional)</label><input id="d_mot" placeholder="Reunión, entrega, mantenimiento…">
+    <div class="actions"><button class="btn primary" id="bSave" onclick="saveVisit()">✓ Registrar ingreso</button></div>
+  </section>
+
+  <!-- LISTO -->
+  <section id="vDone" class="hide" style="text-align:center">
+    <div class="ok-big" id="doneIcon">✅</div>
+    <h1 id="doneTitle">Ingreso registrado</h1>
+    <p id="doneInfo"></p>
+    <div class="note" id="doneSync"></div>
+    <button class="big primary" onclick="startRegister()"><span class="ic">📷</span>Registrar otro</button>
+    <button class="big" onclick="home()">Inicio</button>
+  </section>
+
+  <!-- BUSCAR -->
+  <section id="vSearch" class="hide">
+    <button class="back" onclick="home()">← Inicio</button>
+    <h2>Buscar visitante</h2>
+    <input id="q" type="search" placeholder="Nombre, documento u oficina" style="font-size:17px;padding:14px" oninput="debSearch()">
+    <p class="muted" id="qInfo" style="font-size:13px"></p>
+    <div id="results"></div>
+  </section>
+
+  <!-- ERROR -->
+  <section id="vError" class="hide" style="text-align:center;margin-top:16vh">
+    <div style="font-size:60px">🔒</div><h2>Acceso desactivado</h2>
+    <p class="muted">Tu enlace fue desactivado o reemplazado. Pide uno nuevo al administrador.</p>
+    <button class="btn" onclick="resetDevice()">Activar con otro código</button>
+  </section>
+</div>
+
+<div class="loading hide" id="loading"><div class="spinner"></div><div id="loadingTxt">Cargando…</div><button class="btn hide" id="skipWait" onclick="skipRead()">Continuar sin esperar</button></div>
+
+<script>
+/* =================== Estado y utilidades =================== */
+const CONF = window.BEXV_CONFIG || {};
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem('bexv_'+k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ v === undefined ? localStorage.removeItem('bexv_'+k) : localStorage.setItem('bexv_'+k, JSON.stringify(v)); }catch(e){} }
+};
+// El enlace personal identifica al oficial: ?o=<token>&api=<servidor>
+(function readLink(){
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('o')) { if (qs.get('o') !== LS.get('token')) LS.set('info'); LS.set('token', qs.get('o')); }
+  if (qs.get('api')) LS.set('api', qs.get('api'));
+  // iPhone: "Agregar a inicio" guarda la dirección actual; sin manifest conserva el enlace personal dentro de la app instalada
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && navigator.standalone !== true;
+  if (ios) { const m = document.querySelector('link[rel=manifest]'); if (m) m.remove(); }
+  else if (qs.get('o') || qs.get('api')) history.replaceState(null, '', location.pathname);
+})();
+const S = { info: LS.get('info'), online: navigator.onLine, syncing: false, pending: 0, front: null, back: null, target: null, read: null, skip: null };
+const api_ = () => LS.get('api') || CONF.apiUrl || '';
+const token_ = () => LS.get('token') || '';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const hhmm = ts => { const d = new Date(ts); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/-/g,'').slice(0,20);
+const VIEWS = ['vActivate','vHome','vShots','vForm','vDone','vSearch','vError'];
+function view(v){ if (window.Tour && curView() !== v) Tour.stop(); VIEWS.forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); }
+function loading(on, txt){ $('loading').classList.toggle('hide', !on); if (txt) $('loadingTxt').textContent = txt; if (!on) $('skipWait').classList.add('hide'); }
+function toast(msg, err){ const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3500); }
+
+/* =================== Servidor (con tiempo límite: nunca se queda colgado) =================== */
+class NetError extends Error {}
+async function api(action, body, ms){
+  const url = api_(); if (!url) throw new Error('Falta la URL del servidor');
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 15000);
+  let res;
+  try {
+    res = await fetch(url, { method: 'POST', body: JSON.stringify(Object.assign({ action, token: token_() }, body || {})), redirect: 'follow', signal: ctl.signal });
+  } catch (e) { setOnline(false); throw new NetError('Sin conexión'); }
+  finally { clearTimeout(t); }
+  let j; try { j = await res.json(); } catch (e) { setOnline(false); throw new NetError('Respuesta inválida'); }
+  setOnline(true);
+  if (!j.ok) {
+    if (String(j.error).includes('ENLACE_INVALIDO')) { view('vError'); }
+    throw new Error(j.error);
+  }
+  return j.data;
+}
+
+/* =================== Cola sin internet (IndexedDB) =================== */
+const DB = {
+  _db: null,
+  open(){ if (this._db) return Promise.resolve(this._db);
+    return new Promise((ok, ko) => { const r = indexedDB.open('bexv', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('queue', { keyPath: 'qid', autoIncrement: true });
+      r.onsuccess = () => { this._db = r.result; ok(r.result); }; r.onerror = () => ko(r.error); }); },
+  async tx(mode, fn){ const db = await this.open(); return new Promise((ok, ko) => { const t = db.transaction('queue', mode), st = t.objectStore('queue'); const r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error); }); },
+  add(item){ return this.tx('readwrite', s => s.add(item)); },
+  put(item){ return this.tx('readwrite', s => s.put(item)); },
+  del(qid){ return this.tx('readwrite', s => s.delete(qid)); },
+  all(){ return this.tx('readonly', s => s.getAll()); }
+};
+
+async function refreshPending(){ try { S.pending = (await DB.all()).length; } catch (e) { S.pending = 0; } paintNet(); }
+function setOnline(v){ if (S.online !== v) { S.online = v; paintNet(); if (v) setTimeout(syncNow, 300); } }
+function paintNet(){
+  const n = $('net'), off = !S.online;
+  n.className = 'net' + (off ? ' off' : (S.pending ? ' wait' : ''));
+  $('netTxt').textContent = off ? 'Sin conexión' + (S.pending ? ' · ' + S.pending + ' por enviar' : '')
+    : S.syncing ? 'Enviando ' + S.pending + '…' : S.pending ? S.pending + ' por enviar' : 'En línea';
+}
+
+/** Envía todo lo guardado en el teléfono y lo borra cuando el servidor confirma */
+async function syncNow(manual){
+  if (S.syncing || !token_()) return;
+  const items = (await DB.all()).sort((a, b) => a.qid - b.qid);
+  S.pending = items.length; if (!items.length) { paintNet(); if (manual === true) toast('Todo está enviado ✓'); return; }
+  S.syncing = true; paintNet();
+  let sent = 0;
+  try {
+    for (const it of items) {
+      try {
+        if (it.type === 'guardar') await api('guardar', { visita: it.payload }, 90000);
+        else if (it.type === 'editar') await api('editar', { id: it.payload.id, cambios: it.payload.cambios }, 20000);
+        else if (it.type === 'eliminar') await api('eliminar', { id: it.payload.id, razon: it.payload.razon }, 20000);
+        else await api('salida', { id: it.payload.id, ts: it.payload.ts }, 20000);
+        await DB.del(it.qid); sent++; S.pending--; paintNet();
+      } catch (e) {
+        if (e instanceof NetError) break;                      // sin internet: se reintenta luego
+        it.tries = (it.tries || 0) + 1; it.lastError = e.message; // error del servidor: no bloquea a los demás
+        if (it.tries >= 8) { await DB.del(it.qid); S.pending--; console.warn('Descartado', it, e); } else await DB.put(it);
+      }
+    }
+  } finally {
+    S.syncing = false; await refreshPending();
+    if (sent) { toast(sent + ' registro(s) enviados ✓'); if (!$('vSearch').classList.contains('hide')) doSearch(); refreshInfo(); }
+  }
+}
+window.addEventListener('online', () => { S.online = true; paintNet(); syncNow(); });
+window.addEventListener('offline', () => setOnline(false));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
+setInterval(() => { if (S.pending || !S.online) api('ping', {}, 8000).then(() => syncNow()).catch(() => {}); }, 30000);
+
+/* =================== Arranque: abre al instante con datos guardados =================== */
+async function boot(){
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  await refreshPending();
+  if (!token_()) {
+    try { if (localStorage.getItem('bexv_tok')) return location.replace('admin.html'); } catch (e) {}
+    const lg = LS.get('logo'); if (lg) paintLogo(lg.logo, lg.fondo);
+    $('actApi').value = api_(); if (!api_()) document.querySelector('#vActivate details').open = true;
+    view('vActivate'); return;
+  }
+  if (S.info) { paintHome(); view('vHome'); refreshInfo(); syncNow(); firstTour(); return; }
+  loading(true, 'Preparando la app…');
+  try { await refreshInfo(true); view('vHome'); firstTour(); }
+  catch (e) { if (!$('vError').classList.contains('hide')) return; toast(e instanceof NetError ? 'Necesitas internet solo la primera vez' : e.message, true); view('vActivate'); }
+  finally { loading(false); }
+}
+
+async function refreshInfo(throwErr){
+  try {
+    const info = await api('init', {}, 15000);
+    S.info = info; LS.set('info', info); LS.set('hoy', { fecha: today(), rows: info.hoy || [] });
+    paintHome(); syncNow();
+  } catch (e) { if (throwErr) throw e; }
+}
+
+function paintHome(){
+  const i = S.info; if (!i) return;
+  $('org').textContent = i.org || '';
+  paintLogo(i.logo, i.logoFondo);
+  $('bldName').textContent = i.edificio.nombre;
+  $('who').textContent = i.oficial.nombre + (i.oficial.turno ? ' · ' + i.oficial.turno : '');
+  $('d_dest').innerHTML = '<option value="">Seleccionar oficina…</option>' + i.destinos.map(n =>
+    '<optgroup label="' + esc(n.nivel) + '">' + n.oficinas.map(o => '<option value="' + esc(o.id) + '">' + esc(o.nombre) + (o.responsable ? ' — ' + esc(o.responsable) : '') + '</option>').join('') + '</optgroup>').join('');
+  paintInstall();
+}
+
+async function activate(){
+  const code = $('actCode').value.trim(); if ($('actApi').value.trim()) LS.set('api', $('actApi').value.trim());
+  if (code.length !== 6) return toast('El código tiene 6 caracteres', true);
+  loading(true, 'Activando…');
+  try { const r = await api('activar', { codigo: code }, 15000); LS.set('token', r.token); LS.set('info'); await refreshInfo(true); view('vHome'); firstTour(); }
+  catch (e) { toast(e instanceof NetError ? 'Necesitas internet para activar' : e.message, true); }
+  finally { loading(false); }
+}
+function paintLogo(logo, fondo){
+  ['homeLogo', 'actLogo'].forEach(id => { const b = $(id); b.classList.toggle('bg', !!(logo && fondo)); b.innerHTML = logo ? '<img src="' + logo + '" alt="Logo">' : ''; });
+  if (logo) { LS.set('logo', { logo, fondo: !!fondo }); document.querySelectorAll('link[rel=icon]').forEach(l => l.href = logo); }
+  else LS.set('logo');
+}
+function resetDevice(){ LS.set('token'); LS.set('info'); LS.set('hoy'); $('actApi').value = api_(); view('vActivate'); }
+function home(){ view('vHome'); }
+function curView(){ return VIEWS.find(v => !$(v).classList.contains('hide')); }
+
+/* =================== Instalar en el dispositivo =================== */
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; paintInstall(); });
+window.addEventListener('appinstalled', () => { deferredPrompt = null; paintInstall(); toast('App instalada ✓'); });
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function paintInstall(){
+  const box = $('installBox'); if (!box) return;
+  if (standalone()) { box.innerHTML = ''; return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (deferredPrompt) box.innerHTML = '<div class="install"><span style="font-size:26px">📲</span><div class="grow"><b>Instala la app</b><br><span class="muted">Ícono en tu pantalla, funciona sin internet.</span></div><button class="btn primary sm" onclick="doInstall()">Instalar</button></div>';
+  else if (ios) box.innerHTML = '<div class="install"><span style="font-size:26px">📲</span><div><b>Instala la app</b><br><span class="muted">Toca <b>Compartir</b> ⬆️ y luego <b>"Agregar a pantalla de inicio"</b>. Si al abrirla te pide código, usa el que te envió el administrador.</span></div></div>';
+  else box.innerHTML = '<div class="install"><span style="font-size:26px">📲</span><div><b>Instala la app</b><br><span class="muted">Menú del navegador ⋮ → <b>"Instalar app"</b> o <b>"Agregar a pantalla de inicio"</b>.</span></div></div>';
+}
+async function doInstall(){ if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; paintInstall(); }
+
+/* =================== Registrar visitante =================== */
+function startRegister(){
+  S.front = S.back = null; S.read = null;
+  ['shotFront', 'shotBack'].forEach(id => { const im = $(id).querySelector('img'); if (im) im.remove(); });
+  $('bFrontNext').disabled = true; $('bBackNext').disabled = true;
+  $('stepFront').classList.remove('hide'); $('stepBack').classList.add('hide');
+  view('vShots'); setTimeout(() => pick('front'), 200);
+}
+function pick(which){ S.target = which; const c = $('cam'); c.value = ''; c.click(); }
+$('cam').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  try {
+    const b64 = await compress(f, 1400, 0.78);
+    const box = $(S.target === 'front' ? 'shotFront' : 'shotBack');
+    let img = box.querySelector('img'); if (!img) { img = document.createElement('img'); box.appendChild(img); }
+    img.src = 'data:image/jpeg;base64,' + b64;
+    if (S.target === 'front') { S.front = b64; $('bFrontNext').disabled = false; } else { S.back = b64; $('bBackNext').disabled = false; }
+  } catch (err) { toast('No se pudo leer la foto, intenta de nuevo', true); }
+});
+function goBack(){ $('stepFront').classList.add('hide'); $('stepBack').classList.remove('hide'); setTimeout(() => pick('back'), 200); }
+function compress(file, max, q){
+  return new Promise((ok, ko) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { let w = img.width, h = img.height; const s = Math.min(1, max / Math.max(w, h)); w = Math.round(w * s); h = Math.round(h * s);
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', q).split(',')[1]); };
+    img.onerror = ko; img.src = url;
+  });
+}
+
+/** Con internet lee el documento (máx. ~20 s). Sin internet o lento: sigue de inmediato y se lee al sincronizar. */
+async function readDoc(skipBack){
+  if (skipBack) S.back = null;
+  if (!S.online) return showForm(null);
+  loading(true, 'Leyendo documento…');
+  const skipT = setTimeout(() => $('skipWait').classList.remove('hide'), 4000);
+  const skipP = new Promise(r => S.skip = r);
+  try {
+    const r = await Promise.race([api('procesar', { frente: S.front, reverso: S.back }, 20000), skipP]);
+    showForm(r || null);
+  } catch (e) { showForm(null); }
+  finally { clearTimeout(skipT); loading(false); }
+}
+function skipRead(){ if (S.skip) S.skip(null); }
+
+function manualEntry(){ S.front = S.back = null; showForm({ manualEntry: true }); }
+
+/** d = datos leídos | null (sin conexión: se lee al sincronizar) | {manualEntry:true} */
+function showForm(d){
+  S.read = d && !d.manualEntry ? d : null; S.manual = !!(d && d.manualEntry);
+  const set = (id, v) => $(id).value = v || '';
+  set('d_tipo', d && d.tipoDocumento); set('d_num', d && d.numeroDocumento); set('d_nom', d && d.nombres); set('d_ape', d && d.apellidos);
+  set('d_nac', d && d.fechaNacimiento); set('d_sexo', d && d.sexo); set('d_nacio', d && d.nacionalidad); set('d_venc', d && d.vencimiento);
+  set('d_mot', ''); $('d_dest').value = '';
+  const info = $('readInfo');
+  if (S.manual) { info.className = 'note'; info.innerHTML = '✍️ <b>Ingreso manual.</b> Escribe al menos el nombre y el número de documento.'; }
+  else if (d && d.motorLectura === 'IA') { info.className = 'note'; info.textContent = '✨ Datos leídos con IA. Revisa que estén correctos.'; }
+  else if (d && d.motorLectura === 'OCR') { info.className = 'note'; info.textContent = 'Datos leídos automáticamente. Completa lo que falte.'; }
+  else if (d) { info.className = 'note warn'; info.textContent = 'No se pudo leer el documento. Escribe al menos el nombre.'; }
+  else { info.className = 'note warn'; info.innerHTML = '📴 <b>Sin conexión o conexión lenta.</b> Solo elige el destino: las fotos quedan guardadas y el documento se leerá solo al volver el internet. Si puedes, escribe el nombre.'; }
+  $('docFields').classList.toggle('hide', !d); $('manualBtn').classList.toggle('hide', !!d);
+  if (d && d.vencimiento && d.vencimiento < today()) toast('⚠️ El documento está vencido', true);
+  S.ngServer = d && d.noGrato ? d.noGrato : null;
+  ngCheckForm();
+  view('vForm'); setTimeout(() => $('d_dest').focus(), 150);
+  if (!LS.get('tourForm')) setTimeout(() => { if (curView() === 'vForm' && !Tour.active()) startTour('form'); }, 500);
+}
+
+/* =================== Personas no gratas (funciona sin internet) =================== */
+const normU = s => String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]/g, '');
+function ngMatch(num, nom, ape){
+  const L = (S.info && S.info.noGratos) || [], n = normU(num), f = normU((nom || '') + (ape || ''));
+  return L.find(x => (n && n.length >= 5 && x.doc === n) || (f && f.length >= 6 && x.nom === f)) || null;
+}
+function ngCheckForm(){
+  const m = ngMatch($('d_num').value, $('d_nom').value, $('d_ape').value) || S.ngServer;
+  S.ng = m || null;
+  const box = $('ngBox'), b = $('bSave');
+  if (!m) { box.innerHTML = ''; b.className = 'btn primary'; b.textContent = '✓ Registrar ingreso'; return; }
+  if ((m.accion || 'DENEGAR') === 'DENEGAR') {
+    box.innerHTML = '<div class="ng"><span class="ngt">⛔ NO PERMITIR EL ACCESO</span>Esta persona está en la lista de no gratos' + (m.nombre ? ' (' + esc(m.nombre) + ')' : '') + '.<br><b>Motivo:</b> ' + esc(m.motivo || '—') + '<br><span class="muted">Registra el intento: la administración recibirá una alerta.</span></div>';
+    b.className = 'btn deny'; b.textContent = '⛔ Registrar intento denegado';
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  } else {
+    box.innerHTML = '<div class="ng warn"><span class="ngt">⚠️ Atención</span>Persona con alerta' + (m.nombre ? ' (' + esc(m.nombre) + ')' : '') + '. <b>Motivo:</b> ' + esc(m.motivo || '—') + '<br><span class="muted">Se permite el ingreso; la administración será avisada.</span></div>';
+    b.className = 'btn primary'; b.textContent = '✓ Registrar ingreso';
+  }
+}
+
+async function saveVisit(){
+  const dest = $('d_dest'), denied = S.ng && (S.ng.accion || 'DENEGAR') === 'DENEGAR';
+  if (!denied && !dest.value && S.info.destinos.length) return toast('Selecciona a dónde se dirige', true);
+  if (S.manual && !$('d_nom').value.trim() && !$('d_num').value.trim()) return toast('Escribe el nombre o el número de documento', true);
+  const d = S.read, ts = Date.now();
+  const payload = {
+    id: uuid(), ts, oficinaId: dest.value,
+    tipoDocumento: $('d_tipo').value, numeroDocumento: $('d_num').value.trim(), nombres: $('d_nom').value.trim(), apellidos: $('d_ape').value.trim(),
+    fechaNacimiento: $('d_nac').value, sexo: $('d_sexo').value, nacionalidad: $('d_nacio').value.trim(), vencimiento: $('d_venc').value, motivo: $('d_mot').value.trim()
+  };
+  if (S.manual) { payload.manual = true; payload.motorLectura = 'manual'; }
+  else if (d && d.fotoFrente) { payload.fotoFrente = d.fotoFrente; payload.fotoReverso = d.fotoReverso; payload.motorLectura = d.motorLectura; }
+  else { payload.frente = S.front; payload.reverso = S.back; payload.offline = true; }
+  if (denied) payload.denegado = true;
+  try { await DB.add({ type: 'guardar', payload, created: ts }); }
+  catch (e) { return toast('No hay espacio en el teléfono para guardar: ' + e.message, true); }
+
+  const opt = dest.selectedOptions[0], ofi = opt && opt.value ? opt.textContent : '';
+  const nivel = opt && opt.parentElement.label || '';
+  addLocal({ id: payload.id, fecha: today(), hora: hhmm(ts), nombres: payload.nombres, apellidos: payload.apellidos, tipoDocumento: payload.tipoDocumento,
+             numeroDocumento: payload.numeroDocumento, oficina: ofi.split(' — ')[0], nivel, oficial: S.info.oficial.nombre, salida: denied ? hhmm(ts) : '', estado: denied ? 'DENEGADO' : 'ACTIVO', pendiente: true });
+  S.front = S.back = null;
+  $('doneIcon').textContent = denied ? '⛔' : '✅'; $('doneTitle').textContent = denied ? 'Acceso denegado registrado' : 'Ingreso registrado';
+  $('doneInfo').innerHTML = (denied ? '<span style="color:var(--bad)">No permitas el ingreso. Se notificó a la administración.</span><br>' : '') + '<b>' + esc((payload.nombres + ' ' + payload.apellidos).trim() || 'Visitante') + '</b><br>' + esc(ofi) + '<br>Entrada: ' + hhmm(ts) + '<br><span class="muted">Registrado por ' + esc(S.info.oficial.nombre) + '</span>';
+  $('doneSync').textContent = S.online ? 'Enviando al sistema…' : '📴 Guardado en el teléfono. Se enviará solo cuando vuelva el internet.';
+  view('vDone');
+  await refreshPending();
+  syncNow().then(async () => { await refreshPending(); if (!$('vDone').classList.contains('hide')) $('doneSync').textContent = S.pending ? '📴 Guardado en el teléfono. Se enviará solo cuando vuelva el internet.' : 'Enviado al sistema ✓'; });
+}
+
+/* =================== Buscar / salida =================== */
+function addLocal(v){ const h = LS.get('hoy', { fecha: today(), rows: [] }); if (h.fecha !== today()) { h.fecha = today(); h.rows = []; } h.rows.unshift(v); LS.set('hoy', h); }
+function localRows(){ const h = LS.get('hoy', null); return h && h.fecha === today() ? h.rows : []; }
+async function pendingMap(){ const m = {}; (await DB.all()).forEach(it => { if (it.type === 'guardar') m[it.payload.id] = it; if (it.type === 'salida') m['s_' + it.payload.id] = it; if (it.type === 'eliminar') m['x_' + it.payload.id] = it; if (it.type === 'editar') m['e_' + it.payload.id] = it; }); return m; }
+
+let tmr;
+function startSearch(){ $('q').value = ''; view('vSearch'); doSearch(); }
+function debSearch(){ clearTimeout(tmr); tmr = setTimeout(doSearch, 350); }
+async function doSearch(){
+  const q = $('q').value.trim().toLowerCase(), qn = q.replace(/\s/g, '');
+  const match = v => !q || ((v.nombres + ' ' + v.apellidos).toLowerCase().includes(q) || (qn && String(v.numeroDocumento).replace(/\s/g, '').includes(qn)) || String(v.oficina).toLowerCase().includes(q));
+  const pm = await pendingMap();
+  const local = localRows().filter(match);
+  render(local, pm, q ? 'Resultados de hoy' : 'Visitas de hoy');
+  if (!S.online) { $('qInfo').textContent += ' · sin conexión'; return; }
+  try {
+    const rows = await api('buscar', { q }, 8000);
+    const ids = new Set(rows.map(r => r.id));
+    const merged = local.filter(v => v.pendiente && !ids.has(v.id) && pm[v.id]).concat(rows);
+    render(merged, pm, (q ? 'Resultados' : 'Visitas de hoy'));
+  } catch (e) { /* se queda con lo local */ }
+}
+function render(rows, pm, title){
+  rows = rows.filter(v => !pm['x_' + v.id] && v.estado !== 'ELIMINADO').map(v => pm['e_' + v.id] ? Object.assign({}, v, pm['e_' + v.id].payload.cambios) : v);
+  const puede = (S.info && S.info.oficial.puede) || ['crear', 'ver'];
+  S.rows = {}; rows.forEach(v => S.rows[v.id] = v);
+  $('qInfo').textContent = title + ' (' + rows.length + ')';
+  $('results').innerHTML = rows.length ? rows.map(v => {
+    const pend = !!pm[v.id], salioPend = pm['s_' + v.id] || (pm[v.id] && pm[v.id].payload.salidaTs);
+    const salida = v.salida || (salioPend ? hhmm(salioPend.payload ? salioPend.payload.ts : pm[v.id].payload.salidaTs) : '');
+    return '<div class="res"><div class="row"><b style="font-size:16px">' + esc((v.nombres + ' ' + v.apellidos).trim() || (v.pendiente && !v.numeroDocumento ? 'Visitante (por leer)' : 'Visitante sin nombre')) + '</b>' +
+      (v.estado === 'DENEGADO' ? '<span class="pill deny right">Acceso denegado</span>' : salida ? '<span class="pill right">Salió ' + esc(salida) + '</span>' : '<span class="pill ok right">Dentro</span>') + '</div>' +
+      '<div class="muted" style="font-size:14px;margin-top:4px">' + [esc(v.tipoDocumento) + ' ' + esc(v.numeroDocumento), pend ? '⏳ por enviar' : ''].filter(x => x.trim()).join(' · ') + '</div>' +
+      '<div style="font-size:14px;margin-top:4px">' + esc(v.oficina) + (v.nivel ? ' · ' + esc(v.nivel) : '') + '</div>' +
+      '<div class="muted" style="font-size:13px;margin-top:4px">' + esc(v.fecha) + ' · entró ' + esc(v.hora) + ' · ' + esc(v.oficial) + '</div>' +
+      (salida || v.estado === 'DENEGADO' ? '' : '<button class="btn primary" style="margin-top:10px;width:100%;justify-content:center" onclick="salida(\'' + v.id + '\')">Marcar salida</button>') +
+      (puede.includes('editar') || puede.includes('eliminar') ? '<div class="acts">' + (puede.includes('editar') ? '<button class="btn sm" onclick="editVisit(\'' + v.id + '\')">✎ Editar</button>' : '') +
+        (puede.includes('eliminar') ? '<button class="btn sm danger" onclick="delVisit(\'' + v.id + '\')">🗑 Eliminar</button>' : '') + '</div>' : '') + '</div>';
+  }).join('') : '<p class="muted">Sin resultados.</p>';
+}
+/* =================== Editar / eliminar (según permisos; todo queda en auditoría) =================== */
+function modal(title, fields, values, onSave, intro){
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = '<div class="modal"><h2>' + esc(title) + '</h2>' + (intro ? '<p class="muted">' + intro + '</p>' : '') + fields.map(f => {
+    const v = values[f.k] || '';
+    if (f.type === 'select') return '<label>' + f.label + '</label><select data-k="' + f.k + '">' + f.options.map(o => { const [ov, ot] = Array.isArray(o) ? o : [o, o]; return '<option value="' + esc(ov) + '"' + (String(ov) === String(v) ? ' selected' : '') + '>' + esc(ot) + '</option>'; }).join('') + '</select>';
+    return '<label>' + f.label + '</label><input data-k="' + f.k + '" value="' + esc(v) + '">';
+  }).join('') + '<div class="actions"><button class="btn" data-x>Cancelar</button><button class="btn primary" data-ok>Guardar</button></div></div>';
+  document.body.appendChild(bg);
+  bg.querySelector('[data-x]').onclick = () => bg.remove();
+  bg.querySelector('[data-ok]').onclick = async () => {
+    const out = {}; bg.querySelectorAll('[data-k]').forEach(el => out[el.dataset.k] = el.value.trim());
+    const req = fields.find(f => f.req && !out[f.k]); if (req) return toast(req.label + ' es obligatorio', true);
+    bg.remove(); await onSave(out);
+  };
+}
+function oficinaOptions(){ const o = [['', '(sin cambio)']]; (S.info.destinos || []).forEach(n => n.oficinas.forEach(f => o.push([f.id, f.nombre + ' (' + n.nivel + ')']))); return o; }
+function editVisit(id){
+  const v = S.rows[id];
+  modal('Editar registro', [
+    { k: 'tipoDocumento', label: 'Tipo de documento', type: 'select', options: ['', 'DPI', 'Pasaporte', 'Licencia de conducir', 'Carné de residencia', 'Cédula extranjera', 'Otro'] },
+    { k: 'numeroDocumento', label: 'Número de documento' }, { k: 'nombres', label: 'Nombres' }, { k: 'apellidos', label: 'Apellidos' },
+    { k: 'oficinaId', label: 'Destino', type: 'select', options: oficinaOptions() }, { k: 'motivo', label: 'Motivo' }], v,
+    async c => {
+      if (!c.oficinaId) delete c.oficinaId;
+      const pm = await pendingMap();
+      if (pm[id]) { Object.assign(pm[id].payload, c); await DB.put(pm[id]); }        // aún no enviado: se corrige antes de enviarlo
+      else await DB.add({ type: 'editar', payload: { id, cambios: c }, created: Date.now() });
+      const h = LS.get('hoy', null); if (h) { h.rows.forEach(r => { if (r.id === id) Object.assign(r, c); }); LS.set('hoy', h); }
+      toast('Cambios guardados (quedan en auditoría)'); await refreshPending(); doSearch(); syncNow();
+    }, 'El cambio queda registrado con tu nombre y el valor anterior.');
+}
+function delVisit(id){
+  modal('Eliminar registro', [{ k: 'razon', label: 'Razón', req: 1 }], {}, async c => {
+    await DB.add({ type: 'eliminar', payload: { id, razon: c.razon }, created: Date.now() });
+    const h = LS.get('hoy', null); if (h) { h.rows = h.rows.filter(r => r.id !== id); LS.set('hoy', h); }
+    toast('Registro eliminado (se conserva en auditoría)'); await refreshPending(); doSearch(); syncNow();
+  }, 'Dejará de verse, pero queda guardado en la auditoría con tu nombre y la razón.');
+}
+
+async function salida(id){
+  const ts = Date.now(), pm = await pendingMap();
+  if (pm[id]) { pm[id].payload.salidaTs = ts; await DB.put(pm[id]); }   // aún no enviado: va junto con el ingreso
+  else await DB.add({ type: 'salida', payload: { id, ts }, created: ts });
+  const h = LS.get('hoy', null); if (h) { h.rows.forEach(r => { if (r.id === id) r.salida = hhmm(ts); }); LS.set('hoy', h); }
+  toast('Salida registrada ' + hhmm(ts)); await refreshPending(); doSearch(); syncNow();
+}
+
+/* =================== Recorridos guiados =================== */
+const TOURS = {
+  home: () => [
+    { title: '¡Bienvenido, ' + esc(((S.info && S.info.oficial.nombre) || '').split(' ')[0]) + '! 👋', text: 'Te enseño la app en 30 segundos. Puedes volver a verlo con el botón <b>?</b> de arriba.' },
+    { el: '#vHome .big.primary', title: 'Registrar visitante', text: 'Toma foto del frente y reverso del documento. El sistema lee los datos y tú solo eliges a dónde va. También puedes escribir los datos a mano.' },
+    { el: '#vHome .big:not(.primary)', title: 'Buscar visitante', text: 'Encuentra a cualquier persona por nombre, documento u oficina, y marca su <b>salida</b> cuando se vaya.' },
+    { el: '#net', title: 'Conexión', text: 'Verde: en línea. Rojo: sin internet. <b>Puedes seguir trabajando igual</b>: todo se guarda en el teléfono y se envía solo al volver la señal.' },
+    { el: '#installBox .install', title: 'Instala la app', text: 'Tenla en tu pantalla de inicio para abrirla al instante, aunque no haya internet.' },
+    { el: '#helpBtn', title: 'Ayuda', text: 'Toca <b>?</b> en cualquier pantalla para ver cómo se usa.' }
+  ],
+  vShots: () => [
+    { el: '#shotFront', title: 'Foto del documento', text: 'Toca aquí y fotografía el documento completo, sin reflejos.' },
+    { el: '#t_manual', title: '¿Sin foto?', text: 'Si la persona no quiere o no se puede tomar foto, escribe los datos a mano.' }
+  ],
+  form: () => [
+    { el: '#d_dest', title: 'Elige el destino', text: 'Pregunta a dónde va y selecciónalo. Es lo único obligatorio.' },
+    { el: '#readInfo', title: 'Revisa los datos', text: 'Si algo está mal leído, corrígelo. Si la persona está en la lista de <b>no gratos</b> verás una alerta roja aquí.' },
+    { el: '#bSave', title: 'Registrar', text: 'Listo: queda guardado con tu nombre y la hora exacta.' }
+  ],
+  vSearch: () => [
+    { el: '#q', title: 'Buscar', text: 'Escribe nombre, número de documento u oficina. Sin texto ves las visitas de hoy.' },
+    { el: '#results .res', title: 'Resultados', text: 'Toca <b>Marcar salida</b> cuando la persona se vaya.' + ((S.info && S.info.oficial.puede.includes('editar')) ? ' También puedes <b>editar</b>' + (S.info.oficial.puede.includes('eliminar') ? ' o <b>eliminar</b>' : '') + ' registros; todo queda en auditoría.' : '') }
+  ],
+  vActivate: () => [ { el: '#actCode', title: 'Activa tu teléfono', text: 'Escribe el código de 6 letras que te envió el administrador.' } ]
+};
+function startTour(name, key){ const st = (TOURS[name] || (() => []))(); if (!st.length) return; Tour.start(st, { onEnd: () => LS.set(key || ('tour' + name[0].toUpperCase() + name.slice(1)), true) }); }
+function helpTour(){ const v = curView(); startTour(v === 'vHome' ? 'home' : v === 'vForm' ? 'form' : v, 'tourHelp'); }
+function firstTour(){ if (!LS.get('tourHome')) setTimeout(() => { if (curView() === 'vHome' && !Tour.active()) startTour('home'); }, 600); }
+
+boot();
+</script>
+</body>
+</html>
