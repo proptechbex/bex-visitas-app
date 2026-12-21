@@ -154,9 +154,56 @@ window.Tour = (function(){
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px} .grid3{display:grid;grid-template-columns:2fr 1fr;gap:12px}
   .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end} .filters label{margin-top:0}
   .chartbox{height:260px;position:relative}
-  .bld{cursor:pointer} .bld.on{border-color:var(--gold)}
-  .lvl{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--panel2)}
-  .ofi{display:flex;align-items:center;gap:8px;padding:8px 6px;border-top:1px dashed var(--line)}
+  .bld{cursor:pointer} .bld.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+  .plano-tools{margin:16px 0 4px;gap:8px}
+  .plano{margin-top:14px;display:flex;flex-direction:column;align-items:stretch}
+  .plano .roof{height:34px;margin:0 6%;background:linear-gradient(180deg,var(--panel2),transparent);border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;display:flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  .plano .tower{border:1px solid var(--line);border-radius:4px;background:var(--panel2);padding:4px;display:flex;flex-direction:column;gap:4px;max-height:620px;overflow:auto}
+  .plano .ground{height:8px;margin:0 -10px;border-radius:0 0 8px 8px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.55}
+  .plano .blocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+  .plano.horiz .fl{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:8px}
+  .plano .amen{margin-top:12px} .plano .amen .fl{border:1px dashed var(--line);border-radius:12px;padding:8px}
+  .fl{display:grid;grid-template-columns:120px 1fr;gap:8px;align-items:start;padding:4px;border-radius:8px}
+  .plano.horiz .fl,.plano .amen .fl{grid-template-columns:1fr}
+  .fl:hover{background:rgba(201,165,76,.06)}
+  .fl-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:4px;font-size:13px} .fl-h b{font-size:13px}
+  .fl-h .muted{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:0 6px}
+  .fl-a{display:flex;gap:2px;opacity:.25;transition:opacity .15s} .fl:hover .fl-a,.fl-a:focus-within{opacity:1}
+  .fl-a .btn{padding:2px 6px;font-size:12px;min-height:0}
+  .fl-u{display:flex;flex-wrap:wrap;gap:4px}
+  .u{position:relative;min-width:74px;max-width:150px;padding:6px 8px 5px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;text-align:left;font:inherit;display:flex;flex-direction:column;gap:1px;transition:transform .12s,border-color .12s,opacity .15s}
+  .u b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .u span{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:12px}
+  .u{padding-right:16px} .u i{position:absolute;top:3px;right:4px;font-size:9px;font-style:normal;opacity:.7}
+  .u:hover{border-color:var(--gold);transform:translateY(-1px)} .u.r{border-left:3px solid var(--gold)}
+  .u.t-local{background:rgba(109,143,214,.10)} .u.t-oficina{background:rgba(95,158,127,.10)} .u.t-casa{background:rgba(201,165,76,.08)} .u.t-area{background:transparent;border-style:dashed}
+  .u.add{align-items:center;justify-content:center;color:var(--muted);border-style:dashed}
+  .u.dim{opacity:.18} .u.hit{border-color:var(--gold);box-shadow:0 0 0 2px rgba(201,165,76,.45)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--muted)} .lg{display:inline-block;width:10px;height:10px;border:1px solid var(--line);border-radius:3px;margin-right:5px;vertical-align:-1px} .lg.r{border-left:3px solid var(--gold)}
+  .modal.wiz{max-width:760px;width:100%}
+  .wiz-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .wiz-dots{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+  .wiz-dots span{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:700}
+  .wiz-dots span:not(:last-child)::after{content:'';width:18px;height:1px;background:var(--line)}
+  .wiz-dots span em{font-style:normal;font-weight:600}
+  .wiz-dots span{counter-increment:none} .wiz-dots span.on{color:var(--gold)} .wiz-dots span.ok{color:var(--text)}
+  .wiz h2{margin:10px 0 4px}
+  .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:14px}
+  .opts.small{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+  .opt{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;font:inherit;transition:border-color .15s,transform .15s}
+  .opt:hover{border-color:var(--gold);transform:translateY(-2px)} .opt.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+  .opt .ic{font-size:28px} .opt b{font-size:15px} .opt span:last-child{font-size:12px;color:var(--muted)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px} .seg button{padding:9px 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;font:inherit;font-size:14px}
+  .seg button.on{background:var(--gold);border-color:var(--gold);color:#1a1a1a;font-weight:700}
+  .wiz-tabla{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:6px}
+  .wt-h,.wt-r{display:grid;grid-template-columns:2fr 1fr 1.3fr;gap:6px;align-items:center} .wt-h{font-size:12px;color:var(--muted);font-weight:700;padding:4px 6px}
+  .wt-r{padding:3px} .wt-r input,.wt-r select{margin:0;padding:7px 9px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px} .chip{display:flex;align-items:center;gap:6px;margin:0;padding:7px 12px;border:1px solid var(--line);border-radius:99px;font-size:13px;cursor:pointer;background:var(--panel2)}
+  .chip input{width:auto;margin:0}
+  .wiz-nav{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
+  .wiz-prev{max-height:400px;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--bg)}
+  .imp-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0} .imp-kpis div{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center} .imp-kpis b{display:block;font-size:24px} .imp-kpis span{font-size:12px;color:var(--muted)}
+  .imp-ej{font-size:13px;border:1px solid var(--line);border-radius:12px;padding:10px;max-height:180px;overflow:auto;display:flex;flex-direction:column;gap:3px}
   .tblwrap{overflow:auto}
   .topbar,.bnav{display:none}
   .icon-btn{background:none;border:1px solid var(--line);color:var(--text);border-radius:99px;padding:6px 11px;cursor:pointer;font-size:15px}
@@ -186,7 +233,7 @@ window.Tour = (function(){
     .bnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
     .bnav div{flex:1;text-align:center;padding:9px 2px 8px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer}
     .bnav div i{display:block;font-style:normal;font-size:21px;margin-bottom:2px} .bnav div.on{color:var(--gold)}
-    .grid2,.grid3{grid-template-columns:1fr!important} main{padding:14px 14px 96px}
+    .grid2,.grid3,.two{grid-template-columns:1fr!important} .fl{grid-template-columns:1fr} .imp-kpis{grid-template-columns:repeat(2,1fr)} main{padding:14px 14px 96px}
     h1{font-size:24px} .kpi .v{font-size:24px} .kpis{grid-template-columns:repeat(2,1fr)}
     .filters{grid-template-columns:1fr 1fr} .chartbox{height:220px}
     table.cards tr:first-child{display:none}
@@ -228,9 +275,9 @@ window.Tour = (function(){
       <label>Contraseña (mínimo 6)</label><input id="s_pass" type="password" autocomplete="new-password">
     </div>
     <div data-step="2" class="hide">
-      <h2 style="margin-top:14px">Tu primer edificio</h2>
+      <h2 style="margin-top:14px">Tu primer condominio</h2>
       <p class="muted">Después agregas sus niveles y oficinas (te lo muestro).</p>
-      <label>Nombre del edificio</label><input id="s_ed" placeholder="Ej. Edificio Prospere">
+      <label>Nombre del condominio</label><input id="s_ed" placeholder="Ej. Condominio Prospere">
       <label>Dirección</label><input id="s_dir" placeholder="Zona 14, Ciudad de Guatemala">
     </div>
     <div data-step="3" class="hide">
@@ -293,7 +340,7 @@ window.Tour = (function(){
     <aside class="side">
       <div class="logo" style="padding:0 10px 16px">BEX <b>Visitas</b></div>
       <div class="nav on" data-v="dash" onclick="go('dash')">📊 Dashboard</div>
-      <div class="nav adm" data-v="edif" onclick="go('edif')">🏢 Edificios</div>
+      <div class="nav adm" data-v="edif" onclick="go('edif')">🏢 Condominios</div>
       <div class="nav adm" data-v="ofic" onclick="go('ofic')">👮 Oficiales</div>
       <div class="nav adm" data-v="nogr" onclick="go('nogr')">⛔ No gratos</div>
       <div class="navsep adm">Administración</div>
@@ -318,7 +365,7 @@ window.Tour = (function(){
         <div class="card filters" id="t_filters">
           <div><label>Desde</label><input type="date" id="f_desde"></div>
           <div><label>Hasta</label><input type="date" id="f_hasta"></div>
-          <div><label>Edificio</label><select id="f_edif"></select></div>
+          <div><label>Condominio</label><select id="f_edif"></select></div>
           <div><label>Oficial</label><select id="f_ofic"></select></div>
           <div><label>Turno</label><select id="f_turno"></select></div>
           <div><label>Hora desde</label><input type="time" id="f_h1"></div>
@@ -330,7 +377,7 @@ window.Tour = (function(){
         <div class="kpis" id="t_kpis">
           <div class="card kpi"><div class="l">Visitas en el periodo</div><div class="v" id="k_total">–</div></div>
           <div class="card kpi"><div class="l">Visitas hoy</div><div class="v" id="k_hoy">–</div></div>
-          <div class="card kpi"><div class="l">Dentro del edificio ahora</div><div class="v gold" id="k_dentro">–</div></div>
+          <div class="card kpi"><div class="l">Dentro ahora</div><div class="v gold" id="k_dentro">–</div></div>
           <div class="card kpi"><div class="l">Visitantes únicos</div><div class="v" id="k_unicos">–</div></div>
           <div class="card kpi"><div class="l">Accesos denegados</div><div class="v" id="k_deny" style="color:var(--bad)">–</div></div>
         </div>
@@ -341,8 +388,8 @@ window.Tour = (function(){
         <div class="grid2" style="margin-top:12px">
           <div class="card"><h3>Horas de mayor afluencia</h3><div class="chartbox"><canvas id="c_hora"></canvas></div></div>
           <div class="card"><h3>Registros por oficial</h3><div class="chartbox"><canvas id="c_ofi"></canvas></div></div>
-          <div class="card"><h3>Por edificio</h3><div class="chartbox"><canvas id="c_edi"></canvas></div></div>
-          <div class="card"><h3>Oficinas más visitadas</h3><div class="chartbox"><canvas id="c_dest"></canvas></div></div>
+          <div class="card"><h3>Por condominio</h3><div class="chartbox"><canvas id="c_edi"></canvas></div></div>
+          <div class="card"><h3>Unidades más visitadas</h3><div class="chartbox"><canvas id="c_dest"></canvas></div></div>
         </div>
         <div class="card" style="margin-top:12px" id="t_table">
           <div class="row"><h3 style="margin:0">Registros</h3><input id="f_q" placeholder="Buscar nombre, documento, oficina…" style="max-width:300px" class="right" oninput="renderTable()"><button class="btn sm primary" onclick="exportExcel(this)" title="Descarga un Excel con los datos y un resumen con gráficas">⬇ Excel</button></div>
@@ -350,11 +397,12 @@ window.Tour = (function(){
         </div>
       </section>
 
-      <!-- EDIFICIOS -->
+      <!-- CONDOMINIOS -->
       <section id="s_edif" class="hide">
-        <div class="sechead"><h1>Edificios</h1><div class="right"><button class="btn primary" id="t_newBld" onclick="formEdificio()">+ Nuevo edificio</button></div></div>
-        <p class="muted">Crea el edificio, luego sus <b>niveles</b> y dentro de cada nivel sus <b>oficinas</b> (con responsable opcional para avisos).</p>
-        <div class="grid3" style="grid-template-columns:1fr 2fr">
+        <div class="sechead"><h1>Condominios</h1><div class="right"><button class="btn primary" id="t_newBld" onclick="wizCondominio()">+ Nuevo condominio</button></div></div>
+        <p class="muted">Crea el condominio con el asistente y luego revisa su <b>plano</b>: toca cualquier unidad para editarla, o descarga la plantilla de Excel para cargar responsables y correos de una vez.</p>
+        <input type="file" id="impFile" accept=".xlsx,.csv" class="hide" onchange="importarPlantilla(this)">
+        <div class="grid3 condgrid" style="grid-template-columns:minmax(240px,1fr) 3fr">
           <div id="bldList" style="display:flex;flex-direction:column;gap:10px"></div>
           <div class="card" id="bldDetail"></div>
         </div>
@@ -380,7 +428,7 @@ window.Tour = (function(){
         <p class="muted">Cada usuario recibe un correo con su acceso, un enlace para crear su contraseña y cómo recuperarla. Puede entrar desde computadora, tablet o celular.</p>
         <div class="card tblwrap"><table id="tblUsr" class="cards"></table></div>
         <div class="card" style="margin-top:12px"><h3>Roles</h3>
-          <p class="muted" style="margin:0"><b>Propietario</b>: dueño de la instalación, no se puede eliminar.<br><b>Administrador</b>: todo (edificios, oficiales, usuarios, no gratos, ajustes, auditoría).<br><b>Supervisor</b>: solo ve el dashboard y los registros.</p></div>
+          <p class="muted" style="margin:0"><b>Propietario</b>: dueño de la instalación, no se puede eliminar.<br><b>Administrador</b>: todo (condominios, oficiales, usuarios, no gratos, ajustes, auditoría).<br><b>Supervisor</b>: solo ve el dashboard y los registros.</p></div>
       </section>
 
       <!-- AUDITORÍA -->
@@ -464,7 +512,7 @@ window.Tour = (function(){
           </div>
           <div class="card" id="t_notif">
             <h3>Notificaciones</h3>
-            <p class="muted">Reglas generales. En cada oficina (Edificios) también puedes encender o apagar sus avisos.</p>
+            <p class="muted">Reglas generales. En cada unidad (Condominios) también puedes encender o apagar sus avisos.</p>
             <label class="switch"><input type="checkbox" id="n_activo"><div><b>Enviar avisos a oficinas</b><span>Interruptor general. Apagado: ninguna oficina recibe correos.</span></div></label>
             <label class="switch"><input type="checkbox" id="n_ingreso"><div><b>Avisar cuando llega una visita</b><span>Al responsable de la oficina destino.</span></div></label>
             <label class="switch"><input type="checkbox" id="n_salida"><div><b>Avisar cuando la visita sale</b><span>Solo a oficinas con "Avisar salida" activado.</span></div></label>
@@ -478,7 +526,7 @@ window.Tour = (function(){
   </div>
   <nav class="bnav">
     <div class="on" data-v="dash" onclick="go('dash')"><i>📊</i>Dashboard</div>
-    <div class="adm" data-v="edif" onclick="go('edif')"><i>🏢</i>Edificios</div>
+    <div class="adm" data-v="edif" onclick="go('edif')"><i>🏢</i>Condominios</div>
     <div class="adm" data-v="ofic" onclick="go('ofic')"><i>👮</i>Oficiales</div>
     <div data-v="more" onclick="moreSheet()" id="t_more"><i>☰</i>Más</div>
   </nav>
@@ -690,13 +738,13 @@ const confirmar = msg => window.confirm(msg);
 function checklistItems(){
   const D = S.data;
   return [
-    { k:'edif', t:'Crea tu edificio', d:'El lugar donde se registran las visitas.', ok: D.edificios.length>0, go:()=>{ go('edif'); startTour('edif'); } },
-    { k:'ofis', t:'Agrega niveles y oficinas', d:'Los destinos que el oficial elegirá.', ok: D.oficinas.length>0, go:()=>{ go('edif'); startTour('edif'); } },
-    { k:'ofic', t:'Registra a tu primer oficial', d:'Con su WhatsApp, edificio, turno y permisos.', ok: D.oficiales.length>0, go:()=>{ go('ofic'); startTour('ofic'); } },
+    { k:'edif', t:'Crea tu condominio', d:'Con el asistente: edificio, residencial o comercial.', ok: D.edificios.length>0, go:()=>{ go('edif'); startTour('edif'); } },
+    { k:'ofis', t:'Revisa sus unidades', d:'Los destinos que el oficial elegirá, con su responsable.', ok: D.oficinas.length>0, go:()=>{ go('edif'); startTour('edif'); } },
+    { k:'ofic', t:'Registra a tu primer oficial', d:'Con su WhatsApp, condominio, turno y permisos.', ok: D.oficiales.length>0, go:()=>{ go('ofic'); startTour('ofic'); } },
     { k:'acce', t:'Envíale su acceso', d:'Por WhatsApp o correo: instala la app y listo.', ok: !!D.flags.accesoEnviado, go:()=>{ go('ofic'); startTour('ofic'); } },
     { k:'logo', t:'Sube tu logo', d:'Para que el panel, la app y los correos lleven tu marca.', ok: !!D.logo, opt:true, go:()=>{ go('ajus'); startTour('ajus'); } },
     { k:'ia', t:'Activa la lectura con IA', d:'Llena los datos del documento solo.', ok: !!(D.ajustes && D.ajustes.geminiKey), opt:true, go:()=>{ go('ajus'); startTour('ajus'); } },
-    { k:'notif', t:'Revisa las notificaciones', d:'Qué avisos reciben las oficinas.', ok: !!D.yo.tours.ajus, opt:true, go:()=>{ go('ajus'); startTour('ajus'); } },
+    { k:'notif', t:'Revisa las notificaciones', d:'Qué avisos reciben las unidades.', ok: !!D.yo.tours.ajus, opt:true, go:()=>{ go('ajus'); startTour('ajus'); } },
     { k:'usr', t:'Invita a otro administrador', d:'Para que te ayude a controlar.', ok: D.usuarios.length>1, opt:true, go:()=>{ go('usua'); startTour('usua'); } }
   ];
 }
@@ -722,8 +770,8 @@ const TOURS = {
   general: () => [
     { title:'¡Bienvenido a tu panel! 👋', text:'Te muestro en 1 minuto dónde está todo. Puedes salir cuando quieras con "Saltar" y volver a verlo con el botón <b>?</b>.' },
     { el:navEl('dash'), title:'Dashboard', text:'Todo lo que registran tus oficiales: visitas por día, horas pico, quién está dentro ahora, accesos denegados y la tabla con fotos.' },
-    isAdmin() && { el:navEl('edif'), title:'Edificios', text:'Aquí creas tus edificios, sus niveles y las oficinas a donde van los visitantes.' },
-    isAdmin() && { el:navEl('ofic'), title:'Oficiales', text:'Registra a tu personal de seguridad, asígnales edificio, turno y permisos, y envíales su acceso por WhatsApp.' },
+    isAdmin() && { el:navEl('edif'), title:'Condominios', text:'Aquí creas tus condominios con un asistente y ves su plano con todas las unidades a donde van los visitantes.' },
+    isAdmin() && { el:navEl('ofic'), title:'Oficiales', text:'Registra a tu personal de seguridad, asígnales condominio, turno y permisos, y envíales su acceso por WhatsApp.' },
     isAdmin() && { el: mobile()? '#t_more' : '.side .nav[data-v="nogr"]', title: mobile()? 'Más opciones' : 'No gratos', text: mobile()? 'Aquí están <b>No gratos</b>, <b>Usuarios</b>, <b>Auditoría</b>, <b>Ajustes</b> y tu perfil.' : 'Personas que no deben entrar. El sistema las detecta solo cuando vuelven.' },
     isAdmin() && !mobile() && { el:'.side .nav[data-v="usua"]', title:'Usuarios', text:'Invita a más administradores o supervisores. Reciben un correo con su acceso.' },
     isAdmin() && !mobile() && { el:'.side .nav[data-v="audi"]', title:'Auditoría', text:'Quién hizo qué y cuándo: cada creación, edición o eliminación queda guardada.' },
@@ -731,19 +779,19 @@ const TOURS = {
     isAdmin() && { el:'#t_check', before:()=>go('dash'), title:'Tus primeros pasos', text:'Sigue esta lista. Cada botón <b>Hacerlo</b> te lleva al lugar exacto y te guía. ¡Empieza por el primero!' }
   ],
   dash: () => [
-    { el:'#t_filters', title:'Filtros', text:'Elige fechas, edificio, oficial, turno, rango de horas, tipo de documento o estado, y toca <b>Aplicar</b>.' },
+    { el:'#t_filters', title:'Filtros', text:'Elige fechas, condominio, oficial, turno, rango de horas, tipo de documento o estado, y toca <b>Aplicar</b>.' },
     { el:'#t_kpis', title:'Resumen', text:'Total del periodo, visitas de hoy, cuántas personas siguen dentro y accesos denegados.' },
     { el:'#t_charts', title:'Gráficas', text:'Ve los días y horas de más movimiento y qué documentos se usan.' },
     { el:'#t_table', title:'Registros', text:'Busca cualquier visita, abre sus fotos y descarga un <b>Excel</b> con dos hojas: la sábana de datos y un resumen con gráficas listo para presentar a la junta. Como administrador puedes <b>editar</b>, <b>eliminar</b> (queda en auditoría) o marcar a la persona como <b>no grata</b>.' }
   ],
   edif: () => [
-    { el:'#t_newBld', title:'1. Crea el edificio', text:'Toca aquí, escribe el nombre y la dirección.' },
-    { el:'#bldList .bld', title:'2. Selecciónalo', text:'Toca el edificio para ver y armar su estructura.' },
+    { el:'#t_newBld', title:'1. Crea el condominio', text:'Toca aquí: un asistente te pregunta el tipo, cuántos niveles o sectores y cuántas unidades hay.' },
+    { el:'#bldList .bld', title:'2. Selecciónalo', text:'Toca el condominio para ver su plano. Toca una unidad para editarla o usa la plantilla de Excel para cargar responsables.' },
     { el:'#t_newLvl', title:'3. Agrega niveles', text:'Ej. Sótano 1, Lobby, Nivel 1… El orden define cómo aparecen en la app del oficial.' },
     { el:'.t_newOf', title:'4. Agrega oficinas', text:'Dentro de cada nivel: la oficina o empresa, su responsable y su correo si quieres que reciba avisos.' }
   ],
   ofic: () => [
-    { el:'#t_newOfi', title:'1. Registra al oficial', text:'Nombre, WhatsApp, edificio, turno y <b>permisos</b>: solo crear y ver, también editar, o también eliminar.' },
+    { el:'#t_newOfi', title:'1. Registra al oficial', text:'Nombre, WhatsApp, condominio, turno y <b>permisos</b>: solo crear y ver, también editar, o también eliminar.' },
     { el:'.t_share', title:'2. Envíale su acceso', text:'Con <b>WhatsApp</b> o <b>Correo</b> le llega su enlace. Lo abre, toca Instalar y la app le enseña a usarla.' },
     { el:'.t_code', title:'Código de activación', text:'Si la app le pide código (por ejemplo en iPhone), usa este.' },
     { el:'.t_regen', title:'Si pierde el teléfono', text:'Toca ↻ para generar un enlace nuevo: el anterior deja de funcionar al instante. O ponlo Inactivo.' }
@@ -765,7 +813,7 @@ const TOURS = {
   ajus: () => [
     { el:'#t_logo', title:'Tu logo', text:'Toca <b>Subir logo</b> y elige la imagen: se ajusta sola y aparece en el panel, la app del oficial y los correos.' },
     { el:'#t_ia', title:'Lectura con IA', text:'Pega tu clave gratuita de Gemini y toca <b>Probar conexión IA</b>. Sin clave el sistema igual funciona.' },
-    { el:'#t_motivos', title:'Motivos de visita', text:'Escribe los motivos que usan en tu edificio, uno por línea. El oficial los elige de una lista.' },
+    { el:'#t_motivos', title:'Motivos de visita', text:'Escribe los motivos que usan en tu condominio, uno por línea. El oficial los elige de una lista.' },
     { el:'#t_perm', title:'Permisos por defecto', text:'Lo que podrán hacer los oficiales nuevos con sus registros.' },
     { el:'#t_notif', title:'Notificaciones', text:'Decide qué avisos se envían. No olvides tocar <b>Guardar ajustes</b>.' }
   ],
@@ -790,63 +838,383 @@ function welcome(){
   bg.querySelector('[data-a=no]').onclick = () => { bg.remove(); setT('bienvenida',true); setT('guiado',false); };
 }
 
-/* ================== EDIFICIOS ================== */
+/* ================== CONDOMINIOS ================== */
+const TIPOS_COND = {
+  edificio_residencial: { n: 'Edificio de apartamentos', ic: '🏢', d: 'Torre con apartamentos por nivel.', grupo: 'Nivel', grupos: 'niveles', unidad: 'Apartamento', unidades: 'apartamentos', pref: 'Apto', vertical: true, ut: 'apartamento' },
+  edificio_oficinas: { n: 'Edificio de oficinas', ic: '🏬', d: 'Torre corporativa con oficinas por nivel.', grupo: 'Nivel', grupos: 'niveles', unidad: 'Oficina', unidades: 'oficinas', pref: 'Oficina', vertical: true, ut: 'oficina' },
+  residencial_casas: { n: 'Residencial de casas', ic: '🏘️', d: 'Casas agrupadas por sector, manzana o calle.', grupo: 'Sector', grupos: 'sectores', unidad: 'Casa', unidades: 'casas', pref: 'Casa', vertical: false, ut: 'casa' },
+  comercial: { n: 'Centro comercial', ic: '🛍️', d: 'Locales comerciales por nivel.', grupo: 'Nivel', grupos: 'niveles', unidad: 'Local', unidades: 'locales', pref: 'Local', vertical: true, ut: 'local' },
+  mixto: { n: 'Edificio mixto', ic: '🏙️', d: 'Locales, oficinas y apartamentos en una torre.', grupo: 'Nivel', grupos: 'niveles', unidad: 'Unidad', unidades: 'unidades', pref: '', vertical: true, ut: 'apartamento' }
+};
+const TIPOS_UNIDAD = [['apartamento', 'Apartamento', 'Apto'], ['oficina', 'Oficina', 'Oficina'], ['local', 'Local', 'Local'], ['casa', 'Casa', 'Casa'], ['area', 'Área común', ''], ['otro', 'Otro', '']];
+const AGRUPACIONES = { Sector: ['Sector', 'sectores', 'letra'], Manzana: ['Manzana', 'manzanas', 'letra'], Calle: ['Calle', 'calles', 'num'], Etapa: ['Etapa', 'etapas', 'num'], Ninguna: ['Casas', 'grupos', 'num'] };
+const AREAS = ['Administración', 'Recepción / Lobby', 'Garita', 'Gimnasio', 'Salón social', 'Piscina', 'Área de BBQ', 'Parqueo de visitas'];
+const tipoCond = e => TIPOS_COND[e && e.tipo] || TIPOS_COND.edificio_oficinas;
+const grupoLbl = e => { const T = tipoCond(e); return !T.vertical && e && e.agrupacion && AGRUPACIONES[e.agrupacion] && e.agrupacion !== 'Ninguna' ? e.agrupacion : T.grupo; };
+const tipoUnidadLbl = k => (TIPOS_UNIDAD.find(t => t[0] === k) || [k, k || ''])[1];
+const letraN = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
+const plural = w => { w = String(w).toLowerCase(); return w + (/[aeiou]$/.test(w) ? 's' : 'es'); };
+const natCmp = (a, b) => String(a).localeCompare(String(b), 'es', { numeric: true, sensitivity: 'base' });
+const esArea = g => /áreas comunes|areas comunes/i.test(g.nombre) || (g.unidades.length > 0 && g.unidades.every(u => u.tipo === 'area'));
+
+/* ---------- Lista y plano ---------- */
 function renderEdificios(){
   const D = S.data;
   if (!S.bld && D.edificios.length) S.bld = D.edificios[0].id;
   $('bldList').innerHTML = D.edificios.length ? D.edificios.map(e => {
-    const nN = D.niveles.filter(n=>n.edificioId===e.id).length, nO = D.oficinas.filter(o=>o.edificioId===e.id).length, nP = D.oficiales.filter(o=>o.edificioId===e.id).length;
-    return '<div class="card bld '+(S.bld===e.id?'on':'')+'" onclick="S.bld=\''+e.id+'\';renderEdificios()"><h3>'+esc(e.nombre)+'</h3><div class="muted" style="font-size:13px">'+esc(e.direccion||'')+'</div><div class="row" style="margin-top:8px"><span class="pill">'+nN+' niveles</span><span class="pill">'+nO+' oficinas</span><span class="pill">'+nP+' oficiales</span></div></div>';
-  }).join('') : '<div class="card empty"><span class="ic">🏢</span>Aún no hay edificios.<br><button class="btn primary" style="margin-top:10px" onclick="formEdificio()">Crear el primero</button></div>';
-  const e = D.edificios.find(x=>x.id===S.bld);
-  if (!e){ $('bldDetail').innerHTML='<p class="muted">Selecciona o crea un edificio.</p>'; return; }
-  const niveles = D.niveles.filter(n=>n.edificioId===e.id).sort((a,b)=>Number(a.orden||0)-Number(b.orden||0));
+    const T = tipoCond(e), nN = D.niveles.filter(n => n.edificioId === e.id && !/^[aá]reas comunes$/i.test(String(n.nombre).trim())).length, nO = D.oficinas.filter(o => o.edificioId === e.id).length, nP = D.oficiales.filter(o => o.edificioId === e.id).length;
+    return '<div class="card bld ' + (S.bld === e.id ? 'on' : '') + '" onclick="S.bld=\'' + e.id + '\';renderEdificios()"><div class="row" style="gap:8px;flex-wrap:nowrap"><span style="font-size:24px">' + T.ic + '</span><div class="grow"><h3 style="margin:0">' + esc(e.nombre) + '</h3><div class="muted" style="font-size:12px">' + esc(T.n) + (e.direccion ? ' · ' + esc(e.direccion) : '') + '</div></div></div>' +
+      '<div class="row" style="margin-top:8px"><span class="pill">' + nN + ' ' + esc(nN === 1 ? grupoLbl(e).toLowerCase() : plural(grupoLbl(e))) + '</span><span class="pill">' + nO + (nO === 1 ? ' unidad' : ' unidades') + '</span><span class="pill">' + nP + (nP === 1 ? ' oficial' : ' oficiales') + '</span></div></div>';
+  }).join('') : '<div class="card empty"><span class="ic">🏢</span>Aún no hay condominios.<br><button class="btn primary" style="margin-top:10px" onclick="wizCondominio()">Crear el primero</button></div>';
+  const e = D.edificios.find(x => x.id === S.bld);
+  if (!e) { $('bldDetail').innerHTML = '<p class="muted">Selecciona o crea un condominio.</p>'; return; }
+  const T = tipoCond(e), G = grupoLbl(e);
+  const grupos = D.niveles.filter(n => n.edificioId === e.id).map(n => ({ id: n.id, nombre: n.nombre, orden: Number(n.orden) || 0, unidades: D.oficinas.filter(o => o.nivelId === n.id).sort((a, b) => natCmp(a.nombre, b.nombre)) }));
+  const nU = grupos.reduce((t, g) => t + g.unidades.length, 0), nR = grupos.reduce((t, g) => t + g.unidades.filter(u => u.responsable || u.email).length, 0);
   $('bldDetail').innerHTML =
-    '<div class="row"><h2 style="margin:0">'+esc(e.nombre)+'</h2><div class="right row">'+
-    '<button class="btn sm" onclick="formEdificio(\''+e.id+'\')">Editar</button><button class="btn sm danger" onclick="delEdificio(\''+e.id+'\')">Eliminar</button>'+
-    '<button class="btn sm primary" id="t_newLvl" onclick="formNivel(null,\''+e.id+'\')">+ Nivel</button></div></div>'+
-    (niveles.length ? niveles.map(n => {
-      const ofs = D.oficinas.filter(o=>o.nivelId===n.id);
-      return '<div class="lvl"><div class="row"><b>'+esc(n.nombre)+'</b><span class="muted" style="font-size:13px">'+ofs.length+' oficinas</span><div class="right row">'+
-        '<button class="btn sm t_newOf" onclick="formOficina(null,\''+n.id+'\')">+ Oficina</button><button class="btn sm ghost" onclick="formNivel(\''+n.id+'\')">✎</button><button class="btn sm ghost danger" onclick="delNivel(\''+n.id+'\')">🗑</button></div></div>'+
-        ofs.map(o => '<div class="ofi"><div class="grow"><b>'+esc(o.nombre)+'</b><div class="muted" style="font-size:13px">'+esc(o.responsable||'Sin responsable')+(o.email?' · '+esc(o.email):'')+(o.telefono?' · '+esc(o.telefono):'')+'</div>'+
-          (o.email ? '<div style="font-size:12px;margin-top:3px">'+(String(o.notificar).toUpperCase()!=='NO'?'🔔':'🔕')+' Ingreso · '+(String(o.notificarSalida).toUpperCase()==='SI'?'🔔':'🔕')+' Salida</div>' : '')+'</div>'+
-          '<button class="btn sm ghost" onclick="formOficina(\''+o.id+'\')">✎</button><button class="btn sm ghost danger" onclick="delOficina(\''+o.id+'\')">🗑</button></div>').join('') + '</div>';
-    }).join('') : '<div class="empty"><span class="ic">🧱</span>Agrega niveles (ej. Lobby, Nivel 1…) y dentro de cada uno sus oficinas.</div>');
+    '<div class="row" style="align-items:flex-start"><div class="grow"><div class="muted" style="font-size:12px;letter-spacing:.08em;text-transform:uppercase">' + T.ic + ' ' + esc(T.n) + '</div><h2 style="margin:2px 0 0">' + esc(e.nombre) + '</h2>' +
+      '<div class="muted" style="font-size:13px">' + esc(e.direccion || '') + '</div></div>' +
+      '<div class="row right"><button class="btn sm" onclick="formEdificio(\'' + e.id + '\')">✎ Datos</button><button class="btn sm danger" onclick="delEdificio(\'' + e.id + '\')">Eliminar</button></div></div>' +
+    '<div class="row" style="margin-top:12px"><span class="pill">' + (k => k + ' ' + esc(k === 1 ? G.toLowerCase() : plural(G)))(grupos.filter(g => !esArea(g)).length) + '</span><span class="pill">' + nU + (nU === 1 ? ' unidad' : ' unidades') + '</span><span class="pill ok">' + nR + ' con responsable</span></div>' +
+    '<div class="row plano-tools"><input id="planoQ" placeholder="Buscar unidad o responsable…" oninput="planoBuscar(this.value)" style="max-width:260px">' +
+      '<div class="right row"><button class="btn sm" onclick="descargarPlantilla(\'' + e.id + '\')" title="Excel con todas las unidades para editar">⬇ Plantilla Excel</button>' +
+      '<button class="btn sm" onclick="$(\'impFile\').click()" title="Sube la plantilla con los cambios">⬆ Cargar Excel</button>' +
+      '<button class="btn sm primary" id="t_newLvl" onclick="formNivel(null,\'' + e.id + '\')">+ ' + esc(G) + '</button></div></div>' +
+    (grupos.length ? planoHTML(grupos, e, true) : '<div class="empty"><span class="ic">🧱</span>Este condominio aún no tiene ' + esc(T.grupos) + '. Agrega uno o carga la plantilla de Excel.</div>');
+  if ($('planoQ') && S.planoQ) { $('planoQ').value = S.planoQ; planoBuscar(S.planoQ); }
 }
+
+function planoHTML(grupos, e, editable){
+  const T = tipoCond(e), G = grupoLbl(e);
+  const areas = grupos.filter(esArea), main = grupos.filter(g => !esArea(g));
+  const ord = T.vertical ? main.slice().sort((a, b) => b.orden - a.orden || natCmp(b.nombre, a.nombre)) : main.slice().sort((a, b) => a.orden - b.orden || natCmp(a.nombre, b.nombre));
+  const unit = u => '<button class="u t-' + esc(u.tipo || T.ut) + ((u.responsable || u.email) ? ' r' : '') + '"' + (editable && u.id ? ' onclick="formOficina(\'' + u.id + '\')"' : ' tabindex="-1"') +
+    ' data-q="' + esc((u.nombre + ' ' + (u.responsable || '') + ' ' + (u.email || '')).toLowerCase()) + '" title="' + esc(u.nombre + (u.responsable ? ' — ' + u.responsable : '')) + '">' +
+    '<b>' + esc(u.nombre) + '</b><span>' + esc(u.responsable || (u.tipo && u.tipo !== T.ut ? tipoUnidadLbl(u.tipo) : '')) + '</span>' + (editable && u.email ? '<i>' + (String(u.notificar).toUpperCase() !== 'NO' ? '🔔' : '🔕') + '</i>' : '') + '</button>';
+  const fila = g => '<div class="fl' + (esArea(g) ? ' area' : '') + '"><div class="fl-h"><b>' + esc(g.nombre) + '</b><span class="muted">' + g.unidades.length + '</span>' +
+    (editable ? '<span class="fl-a"><button class="btn sm ghost" title="Agregar unidades" onclick="addUnidades(\'' + g.id + '\')">＋</button><button class="btn sm ghost" title="Editar" onclick="formNivel(\'' + g.id + '\')">✎</button><button class="btn sm ghost danger" title="Eliminar" onclick="delNivel(\'' + g.id + '\')">🗑</button></span>' : '') +
+    '</div><div class="fl-u">' + g.unidades.map(unit).join('') + (editable && !g.unidades.length ? '<button class="u add" onclick="addUnidades(\'' + g.id + '\')">＋ Agregar</button>' : '') + '</div></div>';
+  return '<div class="plano ' + (T.vertical ? 'vert' : 'horiz') + '">' +
+    (T.vertical ? '<div class="roof"><span>' + esc(e.nombre || '') + '</span></div><div class="tower">' + ord.map(fila).join('') + '</div><div class="ground"></div>' : '<div class="blocks">' + ord.map(fila).join('') + '</div>') +
+    (areas.length ? '<div class="amen">' + areas.map(fila).join('') + '</div>' : '') +
+    '<div class="legend"><span><i class="lg r"></i>Con responsable</span><span><i class="lg"></i>Sin responsable</span>' + (editable ? '<span>Toca una unidad para editarla</span>' : '') + '</div></div>';
+}
+function planoBuscar(q){
+  S.planoQ = q; q = String(q || '').trim().toLowerCase(); let n = 0;
+  document.querySelectorAll('#bldDetail .u[data-q]').forEach(b => { const hit = !q || b.dataset.q.includes(q); b.classList.toggle('dim', !!q && !hit); b.classList.toggle('hit', !!q && hit); if (q && hit) n++; });
+  if (q && n) { const f = document.querySelector('#bldDetail .u.hit'); f && f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+}
+
 function formEdificio(id){
-  const e = id ? S.data.edificios.find(x=>x.id===id) : {};
-  openForm(id?'Editar edificio':'Nuevo edificio', [{k:'nombre',label:'Nombre',req:1,ph:'Ej. Edificio Prospere'},{k:'direccion',label:'Dirección'}], e,
-    async v => { const r = await call('saveEdificio', v); S.bld = r.id || id; await refresh(); toast('Edificio guardado'); if (!id) setTimeout(()=>autoNext('edif'),300); });
+  const e = id ? S.data.edificios.find(x => x.id === id) : {};
+  openForm(id ? 'Datos del condominio' : 'Nuevo condominio', [{ k: 'nombre', label: 'Nombre', req: 1, ph: 'Ej. Condominio Prospere' }, { k: 'direccion', label: 'Dirección' },
+    { k: 'tipo', label: 'Tipo', type: 'select', def: 'edificio_oficinas', options: Object.entries(TIPOS_COND).map(([k, t]) => [k, t.n]) }], e,
+    async v => { const r = await call('saveEdificio', v); S.bld = r.id || id; await refresh(); toast('Condominio guardado'); });
 }
-async function delEdificio(id){ if(!confirmar('¿Eliminar el edificio con sus niveles y oficinas? Las visitas registradas se conservan.')) return; try{ await call('deleteEdificio',{id}); S.bld=null; await refresh(); }catch(e){fail(e);} }
+async function delEdificio(id){ if (!confirmar('¿Eliminar el condominio con todas sus unidades? Las visitas registradas se conservan.')) return; try { await call('deleteEdificio', { id }); S.bld = null; await refresh(); } catch (e) { fail(e); } }
 function formNivel(id, edificioId){
-  const n = id ? S.data.niveles.find(x=>x.id===id) : { edificioId, orden: S.data.niveles.filter(x=>x.edificioId===edificioId).length+1 };
-  openForm(id?'Editar nivel':'Nuevo nivel', [{k:'nombre',label:'Nombre del nivel',req:1,ph:'Ej. Nivel 5'},{k:'orden',label:'Orden',type:'number',help:'1 aparece primero en la lista del oficial.'}], n, async v => { await call('saveNivel', v); await refresh(); });
+  const n = id ? S.data.niveles.find(x => x.id === id) : null;
+  const e = S.data.edificios.find(x => x.id === (n ? n.edificioId : edificioId)), T = tipoCond(e), G = grupoLbl(e);
+  const hermanos = S.data.niveles.filter(x => x.edificioId === e.id), maxO = hermanos.reduce((m, x) => Math.max(m, Number(x.orden) || 0), 0);
+  const val = n || { edificioId: e.id, orden: maxO + 1, nombre: T.vertical ? 'Nivel ' + (maxO + 1) : '' };
+  openForm(id ? 'Editar ' + G.toLowerCase() : 'Nuevo ' + G.toLowerCase(), [
+    { k: 'nombre', label: 'Nombre', req: 1, ph: T.vertical ? 'Ej. Nivel 5, Lobby, PH' : 'Ej. ' + G + ' D' },
+    { k: 'orden', label: 'Posición', type: 'number', help: T.vertical ? 'Número de nivel: los más altos se dibujan arriba en el plano.' : 'Orden en el plano y en la lista del oficial.' },
+    !id && { k: 'cant', label: 'Unidades a crear (opcional)', type: 'number', ph: '0', help: 'Se numeran solas; luego puedes editarlas.' }], val,
+    async v => {
+      const cant = Math.min(300, Number(v.cant) || 0); delete v.cant;
+      const r = await call('saveNivel', v);
+      if (cant > 0) await call('crearUnidades', { nivelId: r.id, unidades: nombresSeguidos(e, { id: r.id, orden: Number(v.orden) || 0, unidades: [] }, cant, T.pref, T.ut) });
+      await refresh();
+    });
 }
-async function delNivel(id){ if(!confirmar('¿Eliminar el nivel y sus oficinas?')) return; try{ await call('deleteNivel',{id}); await refresh(); }catch(e){fail(e);} }
+async function delNivel(id){
+  const n = S.data.niveles.find(x => x.id === id), k = S.data.oficinas.filter(o => o.nivelId === id).length;
+  if (!confirmar('¿Eliminar "' + (n ? n.nombre : '') + '"' + (k ? ' y sus ' + k + ' unidades' : '') + '?')) return;
+  try { await call('deleteNivel', { id }); await refresh(); } catch (e) { fail(e); }
+}
+/* Siguientes nombres: continúa la numeración que ya tiene el grupo (101, 102… o A-1, A-2…) */
+function nombresSeguidos(e, g, cant, pref, tipo){
+  const T = tipoCond(e), nums = g.unidades.map(u => { const m = String(u.nombre).match(/(\d+)\s*$/); return m ? Number(m[1]) : null; }).filter(x => x != null);
+  const base = g.unidades.length ? g.unidades[g.unidades.length - 1].nombre.replace(/\d+\s*$/, '') : ((pref ? pref + ' ' : '') + (T.vertical ? '' : ''));
+  let next = nums.length ? Math.max(...nums) + 1 : (T.vertical && g.orden > 0 ? g.orden * 100 + 1 : 1);
+  return Array.from({ length: cant }, () => ({ nombre: (base || '') + (next++), tipo }));
+}
+function addUnidades(nivelId){
+  const n = S.data.niveles.find(x => x.id === nivelId), e = S.data.edificios.find(x => x.id === n.edificioId), T = tipoCond(e);
+  const g = { id: n.id, orden: Number(n.orden) || 0, unidades: S.data.oficinas.filter(o => o.nivelId === n.id).sort((a, b) => natCmp(a.nombre, b.nombre)) };
+  const ej = nombresSeguidos(e, g, 2, T.pref, T.ut).map(x => x.nombre).join(', ');
+  openForm('Agregar unidades a ' + n.nombre, [{ k: 'cant', label: '¿Cuántas?', type: 'number', def: 1, req: 1 },
+    { k: 'tipo', label: 'Tipo', type: 'select', def: T.ut, options: TIPOS_UNIDAD.map(t => [t[0], t[1]]) }], {},
+    async v => { const c = Math.min(300, Math.max(1, Number(v.cant) || 1)); await call('crearUnidades', { nivelId, unidades: nombresSeguidos(e, g, c, T.pref, v.tipo) }); await refresh(); toast(c + ' unidad(es) agregadas'); },
+    'Se numeran siguiendo las que ya existen (ej. ' + esc(ej) + '…). Después puedes renombrarlas tocándolas en el plano.');
+}
 function formOficina(id, nivelId){
-  let o = id ? S.data.oficinas.find(x=>x.id===id) : null;
-  if (!o){ const n = S.data.niveles.find(x=>x.id===nivelId); o = { nivelId, edificioId:n.edificioId }; }
-  openForm(id?'Editar oficina':'Nueva oficina', [
-    {k:'nombre',label:'Oficina / empresa',req:1,ph:'Ej. Oficina 501 – BEX Proptech'},
-    {k:'responsable',label:'Responsable (opcional)'},{k:'email',label:'Correo del responsable',type:'email',help:'Para enviarle avisos cuando llegue su visita.'},{k:'telefono',label:'Teléfono',type:'tel'},
-    {k:'notificar',label:'Avisar cuando llega una visita',type:'select',def:'SI',options:[['SI','Sí'],['NO','No']]},
-    {k:'notificarSalida',label:'Avisar cuando la visita sale',type:'select',def:'NO',options:[['SI','Sí'],['NO','No']]}], o,
-    async v => { await call('saveOficina', v); await refresh(); });
+  let o = id ? S.data.oficinas.find(x => x.id === id) : null;
+  if (!o) { const n = S.data.niveles.find(x => x.id === nivelId); o = { nivelId, edificioId: n.edificioId }; }
+  const e = S.data.edificios.find(x => x.id === o.edificioId), T = tipoCond(e), n = S.data.niveles.find(x => x.id === o.nivelId);
+  openForm((id ? 'Editar ' : 'Nueva ') + T.unidad.toLowerCase() + (n ? ' · ' + n.nombre : ''), [
+    { k: 'nombre', label: T.unidad + ' / nombre que verá el oficial', req: 1, ph: T.vertical ? 'Ej. ' + (T.pref || 'Unidad') + ' 501' : 'Ej. Casa A-12' },
+    { k: 'tipo', label: 'Tipo de unidad', type: 'select', def: T.ut, options: TIPOS_UNIDAD.map(t => [t[0], t[1]]) },
+    { k: 'nivelId', label: grupoLbl(e), type: 'select', options: S.data.niveles.filter(x => x.edificioId === o.edificioId).sort((a, b) => natCmp(a.orden, b.orden)).map(x => [x.id, x.nombre]) },
+    { k: 'responsable', label: 'Responsable / residente (opcional)' }, { k: 'email', label: 'Correo del responsable', type: 'email', help: 'Para avisarle cuando llegue su visita.' }, { k: 'telefono', label: 'Teléfono', type: 'tel' },
+    { k: 'notificar', label: 'Avisar cuando llega una visita', type: 'select', def: 'SI', options: [['SI', 'Sí'], ['NO', 'No']] },
+    { k: 'notificarSalida', label: 'Avisar cuando la visita sale', type: 'select', def: 'NO', options: [['SI', 'Sí'], ['NO', 'No']] }], o,
+    async v => { await call('saveOficina', v); await refresh(); },
+    id ? '<button class="btn sm ghost danger" style="float:right;margin-top:-6px" onclick="this.closest(\'.modal-bg\').remove();delOficina(\'' + id + '\')">🗑 Eliminar unidad</button>' : '');
 }
-async function delOficina(id){ if(!confirmar('¿Eliminar la oficina?')) return; try{ await call('deleteOficina',{id}); await refresh(); }catch(e){fail(e);} }
-function autoNext(sec){ const t = S.data.yo.tours; if (t.guiado) toast(sec==='edif' ? 'Ahora agrega sus niveles con “+ Nivel”' : 'Listo'); }
+async function delOficina(id){ if (!confirmar('¿Eliminar la unidad?')) return; try { await call('deleteOficina', { id }); await refresh(); } catch (e) { fail(e); } }
+function autoNext(){ }
+
+/* ---------- Asistente para crear un condominio ---------- */
+function wizCondominio(){
+  S.W = { step: 0, tipo: '', nombre: '', direccion: '', n: 10, inicio: 1, por: 4, iguales: true, custom: [], agrup: 'Sector', num: 'nivel', pref: '', amen: ['Administración'], otra: '' };
+  const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.id = 'wizBg';
+  bg.innerHTML = '<div class="modal wiz"><div class="wiz-top"><div class="wiz-dots" id="wizDots"></div><button class="btn sm ghost" onclick="$(\'wizBg\').remove()">✕</button></div><div id="wizBody"></div>' +
+    '<div class="row wiz-nav"><button class="btn ghost" id="wizBack" onclick="wizGo(-1)">← Atrás</button><span class="muted" id="wizHint" style="font-size:13px"></span><button class="btn primary right" id="wizNext" onclick="wizGo(1)">Siguiente →</button></div></div>';
+  document.body.appendChild(bg); wizRender();
+}
+const WIZ_PASOS = ['Tipo', 'Datos', 'Estructura', 'Numeración', 'Vista previa'];
+function wizT(){ return TIPOS_COND[S.W.tipo] || TIPOS_COND.edificio_residencial; }
+function wizAg(){ return AGRUPACIONES[S.W.agrup] || AGRUPACIONES.Sector; }
+function wizCustom(){
+  const W = S.W, T = wizT(), n = (!T.vertical && W.agrup === 'Ninguna') ? 1 : Math.max(1, Math.min(200, Number(W.n) || 1));
+  const nombre = i => T.vertical ? 'Nivel ' + (Number(W.inicio) + i) : (W.agrup === 'Ninguna' ? 'Casas' : wizAg()[0] + ' ' + (wizAg()[2] === 'letra' ? letraN(i) : i + 1));
+  const prev = W.custom || [];
+  W.custom = Array.from({ length: n }, (_, i) => { const c = prev[i] || { cant: Number(W.por) || 0, tipo: T.ut, auto: true }; if (c.auto !== false) c.nombre = nombre(i); return c; });
+}
+function wizGrupos(){
+  const W = S.W, T = wizT(), out = [];
+  wizCustom();
+  const filas = (W.iguales || (!T.vertical && W.agrup === 'Ninguna')) ? W.custom.map(c => Object.assign({}, c, { cant: Number(W.por) || 0, tipo: W.tipo === 'mixto' ? (W.tipoTodos || 'apartamento') : T.ut })) : W.custom;
+  let k = 0;
+  filas.forEach((f, i) => {
+    const num = T.vertical ? Number(W.inicio) + i : i + 1;
+    const code = T.vertical ? String(num) : (wizAg()[2] === 'letra' ? letraN(i) : String(i + 1));
+    const tp = f.tipo || T.ut, pref = W.tipo === 'mixto' ? (TIPOS_UNIDAD.find(t => t[0] === tp) || [, , ''])[2] : W.pref;
+    const cant = Math.max(0, Math.min(500, Number(f.cant) || 0)), us = [];
+    for (let j = 1; j <= cant; j++) {
+      k++;
+      let nm;
+      if (W.num === 'correlativo') nm = String(k);
+      else if (W.num === 'letra') nm = code + letraN(j - 1);
+      else if (T.vertical) nm = String(cant >= 100 ? num * 1000 + j : num * 100 + j);
+      else nm = W.agrup === 'Ninguna' ? String(j) : code + '-' + j;
+      us.push({ nombre: (pref ? pref + ' ' : '') + nm, tipo: tp });
+    }
+    out.push({ nombre: String(f.nombre || '').trim() || ('Grupo ' + (i + 1)), orden: T.vertical ? num : i + 1, unidades: us });
+  });
+  const amen = W.amen.concat(String(W.otra || '').split(',').map(x => x.trim()).filter(Boolean));
+  if (amen.length) out.push({ nombre: 'Áreas comunes', orden: 0, unidades: amen.map(a => ({ nombre: a, tipo: 'area' })) });
+  return out;
+}
+function wizSet(k, v, re){ S.W[k] = v; if (re) wizRender(); else wizHint(); }
+function wizHint(){
+  const W = S.W, T = wizT();
+  if (W.step >= 2) { const g = wizGrupos(), u = g.reduce((t, x) => t + (esArea(x) ? 0 : x.unidades.length), 0); $('wizHint').textContent = g.filter(x => !esArea(x)).length + ' ' + (T.vertical ? 'niveles' : wizAg()[1]) + ' · ' + u + ' ' + T.unidades; }
+  else $('wizHint').textContent = '';
+}
+function wizRender(){
+  const W = S.W, T = wizT(), b = $('wizBody'); if (!b) return;
+  $('wizDots').innerHTML = WIZ_PASOS.map((p, i) => '<span class="' + (i === W.step ? 'on' : i < W.step ? 'ok' : '') + '">' + (i < W.step ? '✓' : i + 1) + '<em>' + p + '</em></span>').join('');
+  $('wizBack').style.visibility = W.step ? 'visible' : 'hidden';
+  $('wizNext').textContent = W.step === 4 ? '✓ Crear condominio' : 'Siguiente →';
+  const num = (k, v, min, max, re) => '<input type="number" min="' + min + '" max="' + max + '" value="' + esc(v) + '" oninput="wizSet(\'' + k + '\', this.value)" onchange="wizTablaRefresh()">';
+  const yesNo = (k, v, a, bb) => '<div class="seg"><button class="' + (v ? 'on' : '') + '" onclick="wizSet(\'' + k + '\', true, 1)">' + a + '</button><button class="' + (!v ? 'on' : '') + '" onclick="wizSet(\'' + k + '\', false, 1)">' + bb + '</button></div>';
+  let h = '';
+  if (W.step === 0) {
+    h = '<h2>¿Qué tipo de condominio es?</h2><p class="muted">Con esto el asistente te pregunta solo lo necesario.</p><div class="opts">' +
+      Object.entries(TIPOS_COND).map(([k, t]) => '<button class="opt ' + (W.tipo === k ? 'on' : '') + '" onclick="wizTipo(\'' + k + '\')"><span class="ic">' + t.ic + '</span><b>' + t.n + '</b><span>' + t.d + '</span></button>').join('') + '</div>';
+  } else if (W.step === 1) {
+    h = '<h2>' + T.ic + ' Datos del ' + esc(T.n.toLowerCase()) + '</h2><label>Nombre del condominio</label><input id="wNom" value="' + esc(W.nombre) + '" placeholder="Ej. Condominio Prospere" oninput="wizSet(\'nombre\', this.value)">' +
+      '<label>Dirección (opcional)</label><input value="' + esc(W.direccion) + '" placeholder="Ej. 5a avenida 15-45, zona 14" oninput="wizSet(\'direccion\', this.value)">';
+  } else if (W.step === 2) {
+    if (T.vertical) {
+      h = '<h2>Estructura del edificio</h2><div class="two">' +
+        '<div><label>¿Cuántos niveles tienen ' + esc(T.unidades) + '?</label>' + num('n', W.n, 1, 200) + '</div>' +
+        '<div><label>¿Cómo se llama el primero?</label><div class="row" style="flex-wrap:nowrap"><span class="muted">Nivel</span>' + num('inicio', W.inicio, 0, 99) + '</div></div></div>' +
+        '<label>¿Todos los niveles tienen la misma cantidad de ' + esc(T.unidades) + '?</label>' + yesNo('iguales', W.iguales, 'Sí, todos iguales', 'No, hay niveles distintos') +
+        (W.iguales ? '<div class="two"><div><label>' + esc(T.unidades[0].toUpperCase() + T.unidades.slice(1)) + ' por nivel</label>' + num('por', W.por, 0, 500) + '</div>' +
+          (W.tipo === 'mixto' ? '<div><label>Tipo de unidad</label><select onchange="wizSet(\'tipoTodos\', this.value)">' + TIPOS_UNIDAD.filter(t => t[0] !== 'area').map(t => '<option value="' + t[0] + '"' + ((W.tipoTodos || 'apartamento') === t[0] ? ' selected' : '') + '>' + t[1] + '</option>').join('') + '</select></div>' : '') + '</div>'
+          : wizTabla());
+    } else {
+      h = '<h2>Estructura del residencial</h2><label>¿Cómo se agrupan las casas?</label><div class="seg">' +
+        Object.keys(AGRUPACIONES).map(k => '<button class="' + (W.agrup === k ? 'on' : '') + '" onclick="wizSet(\'agrup\', \'' + k + '\', 1)">' + (k === 'Ninguna' ? 'Sin agrupar' : 'Por ' + k.toLowerCase()) + '</button>').join('') + '</div>';
+      if (W.agrup === 'Ninguna') h += '<label>¿Cuántas casas hay?</label>' + num('por', W.por, 1, 3000);
+      else h += '<div class="two"><div><label>¿Cuántos ' + wizAg()[1] + ' hay?</label>' + num('n', W.n, 1, 200) + '</div><div></div></div>' +
+        '<label>¿Todos tienen la misma cantidad de casas?</label>' + yesNo('iguales', W.iguales, 'Sí, todos iguales', 'No, varían') +
+        (W.iguales ? '<label>Casas por ' + wizAg()[0].toLowerCase() + '</label>' + num('por', W.por, 0, 500) : wizTabla());
+    }
+  } else if (W.step === 3) {
+    const g = wizGrupos(), ej = (g.find(x => !esArea(x) && x.unidades.length) || { unidades: [] }).unidades.slice(0, 3).map(u => u.nombre).join(', ');
+    const opts = T.vertical ? [['nivel', 'Por nivel', '101, 102 … 201, 202'], ['letra', 'Nivel + letra', '1A, 1B … 2A, 2B'], ['correlativo', 'Correlativo', '1, 2, 3 … en todo el edificio']]
+      : (W.agrup === 'Ninguna' ? [['grupo', 'Correlativo', '1, 2, 3 …']] : [['grupo', 'Por ' + wizAg()[0].toLowerCase(), (wizAg()[2] === 'letra' ? 'A-1, A-2 … B-1' : '1-1, 1-2 … 2-1')], ['correlativo', 'Correlativo', '1, 2, 3 … en todo el residencial']]);
+    if (!opts.find(o => o[0] === W.num)) W.num = opts[0][0];
+    h = '<h2>¿Cómo se numeran las ' + esc(T.unidades) + '?</h2><div class="opts small">' + opts.map(o => '<button class="opt ' + (W.num === o[0] ? 'on' : '') + '" onclick="wizSet(\'num\', \'' + o[0] + '\', 1)"><b>' + o[1] + '</b><span>' + o[2] + '</span></button>').join('') + '</div>' +
+      (W.tipo !== 'mixto' ? '<label>Texto antes del número</label><input value="' + esc(W.pref) + '" placeholder="Ej. ' + esc(T.pref || 'Unidad') + '" oninput="wizSet(\'pref\', this.value);wizEj()"><div class="help">Así se verá: <b id="wizEj">' + esc(ej || '—') + '</b></div>' : '<div class="help">Cada unidad lleva su tipo (Apto, Oficina, Local). Así se verá: <b>' + esc(ej || '—') + '</b></div>') +
+      '<h3 style="margin-top:22px">Áreas comunes</h3><p class="muted" style="margin-top:-4px">Destinos que no son unidades, para que el oficial también pueda registrar visitas ahí.</p><div class="chips">' +
+      AREAS.map(a => '<label class="chip"><input type="checkbox" ' + (W.amen.includes(a) ? 'checked' : '') + ' onchange="wizAmen(\'' + a + '\', this.checked)">' + a + '</label>').join('') + '</div>' +
+      '<input style="margin-top:10px" value="' + esc(W.otra) + '" placeholder="Otras, separadas por coma (ej. Cancha, Bodega)" oninput="wizSet(\'otra\', this.value)">';
+  } else {
+    const g = wizGrupos(), u = g.reduce((t, x) => t + (esArea(x) ? 0 : x.unidades.length), 0), a = g.filter(esArea).reduce((t, x) => t + x.unidades.length, 0);
+    h = '<h2>Vista previa</h2><p class="muted">' + esc(W.nombre) + ': <b>' + g.filter(x => !esArea(x)).length + ' ' + (T.vertical ? 'niveles' : wizAg()[1]) + '</b>, <b>' + u + ' ' + esc(T.unidades) + '</b>' + (a ? ' y <b>' + a + ' áreas comunes</b>' : '') + '. Después de crearlo puedes editar cualquier unidad desde el plano o con la plantilla de Excel.</p>' +
+      '<div class="wiz-prev">' + planoHTML(g.map(x => Object.assign({}, x, { unidades: x.unidades.slice(0, 120) })), { nombre: W.nombre, tipo: W.tipo, agrupacion: W.agrup }, false) + '</div>';
+  }
+  b.innerHTML = h; wizHint();
+  if (W.step === 1) setTimeout(() => { const f = $('wNom'); f && f.focus(); }, 30);
+}
+function wizTabla(){
+  const W = S.W, T = wizT(); wizCustom();
+  return '<p class="muted" style="margin:10px 0 6px">Ajusta cada ' + (T.vertical ? 'nivel' : wizAg()[0].toLowerCase()) + '. Puedes cambiarle el nombre (ej. Lobby, Mezanine, PH).</p><div class="wiz-tabla" id="wizTabla"><div class="wt-h"><span>Nombre</span><span>' + esc(T.unidades[0].toUpperCase() + T.unidades.slice(1)) + '</span>' + (W.tipo === 'mixto' ? '<span>Tipo</span>' : '') + '</div>' +
+    W.custom.map((c, i) => '<div class="wt-r"><input value="' + esc(c.nombre) + '" oninput="wizFila(' + i + ',\'nombre\',this.value)"><input type="number" min="0" max="500" value="' + esc(c.cant) + '" oninput="wizFila(' + i + ',\'cant\',this.value)">' +
+      (W.tipo === 'mixto' ? '<select onchange="wizFila(' + i + ',\'tipo\',this.value)">' + TIPOS_UNIDAD.filter(t => t[0] !== 'area').map(t => '<option value="' + t[0] + '"' + (c.tipo === t[0] ? ' selected' : '') + '>' + t[1] + '</option>').join('') + '</select>' : '') + '</div>').join('') + '</div>';
+}
+function wizTablaRefresh(){ const t = $('wizTabla'); if (t) t.outerHTML = wizTabla().replace(/^[\s\S]*?(?=<div class="wiz-tabla")/, ''); wizHint(); }
+function wizFila(i, k, v){ const c = S.W.custom[i]; c[k] = v; if (k === 'nombre') c.auto = false; wizHint(); }
+function wizEj(){ const g = wizGrupos(), e = $('wizEj'); if (e) e.textContent = (g.find(x => !esArea(x) && x.unidades.length) || { unidades: [] }).unidades.slice(0, 3).map(u => u.nombre).join(', ') || '—'; }
+function wizAmen(a, on){ const s = new Set(S.W.amen); on ? s.add(a) : s.delete(a); S.W.amen = AREAS.filter(x => s.has(x)); }
+function wizTipo(k){
+  const W = S.W, T = TIPOS_COND[k];
+  W.tipo = k; W.pref = T.pref; W.num = T.vertical ? 'nivel' : 'grupo'; W.iguales = k !== 'mixto';
+  if (k === 'residencial_casas') { W.n = 4; W.por = 20; } else if (k === 'edificio_oficinas') { W.n = 10; W.por = 6; } else if (k === 'comercial') { W.n = 3; W.por = 12; } else { W.n = 12; W.por = 4; }
+  W.custom = []; W.amen = k === 'residencial_casas' ? ['Administración', 'Garita', 'Salón social'] : k === 'edificio_residencial' ? ['Administración', 'Recepción / Lobby', 'Gimnasio', 'Salón social'] : ['Administración', 'Recepción / Lobby'];
+  W.step = 1; wizRender();
+}
+async function wizGo(d){
+  const W = S.W;
+  if (d < 0) { W.step = Math.max(0, W.step - 1); return wizRender(); }
+  if (W.step === 0 && !W.tipo) return toast('Elige el tipo de condominio', true);
+  if (W.step === 1 && !String(W.nombre).trim()) return toast('Escribe el nombre del condominio', true);
+  if (W.step === 2) { const g = wizGrupos(), u = g.reduce((t, x) => t + x.unidades.length, 0); if (!u) return toast('Indica cuántas unidades hay', true); if (u > 6000) return toast('Son demasiadas unidades para un solo condominio', true); }
+  if (W.step < 4) { W.step++; return wizRender(); }
+  const T = wizT(), g = wizGrupos();
+  await busy($('wizNext'), async () => {
+    const r = await call('crearCondominio', { condominio: { nombre: W.nombre.trim(), direccion: W.direccion.trim(), tipo: W.tipo, agrupacion: T.vertical ? '' : W.agrup }, grupos: g });
+    $('wizBg').remove(); S.bld = r.id; await refresh(); go('edif');
+    toast('✓ ' + W.nombre + ' creado: ' + r.unidades + ' unidades');
+  });
+}
+
+/* ---------- Plantilla de Excel: descargar y cargar ---------- */
+const PLANT_COLS = [['Grupo', 16], ['Orden', 8], ['Unidad', 20], ['Tipo', 14], ['Responsable', 24], ['Correo', 28], ['Teléfono', 14], ['Avisar ingreso', 12], ['Avisar salida', 12], ['ID (no modificar)', 14, 'id']];
+async function descargarPlantilla(id){
+  const D = S.data, e = D.edificios.find(x => x.id === id), T = tipoCond(e), G = grupoLbl(e);
+  const niv = D.niveles.filter(n => n.edificioId === id).sort((a, b) => (Number(a.orden) || 0) - (Number(b.orden) || 0) || natCmp(a.nombre, b.nombre));
+  const rows = [];
+  niv.forEach(n => D.oficinas.filter(o => o.nivelId === n.id).sort((a, b) => natCmp(a.nombre, b.nombre)).forEach(o => rows.push([n.nombre, Number(n.orden) || 0, o.nombre, tipoUnidadLbl(o.tipo || T.ut), o.responsable || '', o.email || '', o.telefono || '',
+    String(o.notificar).toUpperCase() === 'NO' ? 'NO' : 'SI', String(o.notificarSalida).toUpperCase() === 'SI' ? 'SI' : 'NO', o.id])));
+  const cols = PLANT_COLS.map(c => c[0] === 'Grupo' ? [G, c[1]] : c);
+  const bytes = await XR.libro([
+    { name: 'Unidades', cols, rows, footer: e.nombre + ' · Unidades', lists: [{ col: 3, items: TIPOS_UNIDAD.map(t => t[1]) }, { col: 7, items: ['SI', 'NO'] }, { col: 8, items: ['SI', 'NO'] }] },
+    { name: 'Instrucciones', text: [
+      ['Plantilla de unidades — ' + e.nombre, 'h'], [''],
+      ['1. Cada fila es una unidad (' + T.unidades + ', locales, áreas comunes…). Edita, agrega o completa filas en la hoja "Unidades".'],
+      ['2. ' + G + ': el ' + G.toLowerCase() + ' al que pertenece. Si escribes uno que no existe, se crea solo. "Orden" es su posición (en edificios, el número de nivel).'],
+      ['3. Tipo: ' + TIPOS_UNIDAD.map(t => t[1]).join(', ') + '.'],
+      ['4. Responsable, Correo y Teléfono: a quién se avisa cuando llega su visita. Avisar ingreso / Avisar salida: SI o NO.'],
+      ['5. No cambies la columna "ID": así el sistema sabe qué unidad ya existía. Deja el ID vacío en las filas nuevas.'],
+      ['6. Las unidades que borres de la hoja NO se eliminan del sistema; para eliminar una, hazlo desde el plano.'],
+      ['7. Guarda el archivo y súbelo en Condominios → "Cargar Excel". Verás un resumen de cambios antes de aplicarlos.']] }
+  ]);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  a.download = 'Unidades ' + e.nombre.replace(/[^\p{L}\p{N} _.-]/gu, '') + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+}
+
+/* Lee la primera hoja (o "Unidades") de un .xlsx, o un .csv, sin librerías */
+async function leerTabla(file){
+  const buf = await file.arrayBuffer();
+  if (/\.csv$/i.test(file.name)) {
+    const t = new TextDecoder().decode(buf).replace(/^\uFEFF/, ''), sep = (t.split('\n')[0].match(/;/g) || []).length > (t.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+    const rows = []; let row = [], cur = '', q = false;
+    for (let i = 0; i < t.length; i++) { const ch = t[i];
+      if (q) { if (ch === '"' && t[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+      else if (ch === '"') q = true; else if (ch === sep) { row.push(cur); cur = ''; } else if (ch === '\n') { row.push(cur.replace(/\r$/, '')); rows.push(row); row = []; cur = ''; } else cur += ch; }
+    if (cur || row.length) { row.push(cur); rows.push(row); }
+    return rows;
+  }
+  const u8 = new Uint8Array(buf), dv = new DataView(buf), dec = new TextDecoder();
+  let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('El archivo no es un Excel (.xlsx) válido.');
+  const files = {}; let p = dv.getUint32(e + 16, true);
+  for (let i = 0, n = dv.getUint16(e + 10, true); i < n; i++) {
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+    files[dec.decode(u8.subarray(p + 46, p + 46 + nl))] = { m: dv.getUint16(p + 10, true), size: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true) };
+    p += 46 + nl + xl + cl;
+  }
+  const get = async name => {
+    const f = files[name]; if (!f) return null;
+    const s = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true), data = u8.subarray(s, s + f.size);
+    if (f.m === 0) return dec.decode(data);
+    return dec.decode(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  };
+  const P = new DOMParser(), X = s => P.parseFromString(s, 'application/xml'), tags = (d, t) => Array.from(d.getElementsByTagName(t));
+  const wb = X(await get('xl/workbook.xml')), rels = X(await get('xl/_rels/workbook.xml.rels'));
+  const sheets = tags(wb, 'sheet'), sh = sheets.find(s => /unidades/i.test(s.getAttribute('name'))) || sheets[0];
+  const rid = sh.getAttribute('r:id'), rel = tags(rels, 'Relationship').find(r => r.getAttribute('Id') === rid);
+  let target = rel.getAttribute('Target').replace(/^\//, ''); if (!/^xl\//.test(target)) target = 'xl/' + target;
+  const sst = await get('xl/sharedStrings.xml'), shared = sst ? tags(X(sst), 'si').map(si => tags(si, 't').map(t => t.textContent).join('')) : [];
+  const colIdx = r => { const m = /^([A-Z]+)/.exec(r || ''); let n = 0; if (m) for (const ch of m[1]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  const out = [];
+  tags(X(await get(target)), 'row').forEach((r, ri) => {
+    const row = [], idx = (Number(r.getAttribute('r')) || ri + 1) - 1;
+    tags(r, 'c').forEach((c, ci) => {
+      const t = c.getAttribute('t'), v = (c.getElementsByTagName('v')[0] || {}).textContent;
+      row[c.getAttribute('r') ? colIdx(c.getAttribute('r')) : ci] = t === 's' ? shared[Number(v)] || '' : t === 'inlineStr' ? tags(c, 't').map(x => x.textContent).join('') : (v == null ? '' : v);
+    });
+    out[idx] = row;
+  });
+  return Array.from(out, r => r || []);
+}
+async function importarPlantilla(input){
+  const file = input.files && input.files[0]; input.value = ''; if (!file) return;
+  const e = S.data.edificios.find(x => x.id === S.bld); if (!e) return;
+  let rows;
+  try { rows = await leerTabla(file); } catch (err) { return fail(err); }
+  const nrm = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+  const hi = rows.findIndex(r => r.some(c => /^unidad/.test(nrm(c))));
+  if (hi < 0) return toast('No encontré la columna "Unidad". Usa la plantilla que descargas aquí.', true);
+  const H = rows[hi].map(nrm), col = re => H.findIndex(h => re.test(h));
+  const ix = { grupo: col(/^(grupo|nivel|sector|manzana|calle|etapa|torre|bloque)/), orden: col(/^orden/), unidad: col(/^unidad/), tipo: col(/^tipo/), responsable: col(/^(responsable|residente|propietario)/),
+    email: col(/^(correo|email)/), telefono: col(/^(telefono|celular|tel)/), notificar: col(/^avisaringreso|^notificar$/), notificarSalida: col(/^avisarsalida/), id: col(/^id/) };
+  const tipoKey = v => { const n = nrm(v); const t = TIPOS_UNIDAD.find(x => nrm(x[1]) === n || nrm(x[0]) === n || (x[2] && nrm(x[2]) === n)); return t ? t[0] : (n ? 'otro' : ''); };
+  const filas = rows.slice(hi + 1).map(r => { const g = k => ix[k] >= 0 ? String(r[ix[k]] == null ? '' : r[ix[k]]).trim() : undefined; return { grupo: g('grupo'), orden: g('orden'), unidad: g('unidad'), tipo: ix.tipo >= 0 ? tipoKey(g('tipo')) : undefined, responsable: g('responsable'), email: g('email'), telefono: g('telefono'), notificar: g('notificar'), notificarSalida: g('notificarSalida'), id: g('id') }; }).filter(f => f.unidad);
+  if (!filas.length) return toast('La plantilla no tiene unidades.', true);
+  // Resumen antes de aplicar
+  const nk = v => String(v == null ? '' : v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  const D = S.data, niv = D.niveles.filter(n => n.edificioId === e.id), nivN = {}; niv.forEach(n => nivN[nk(n.nombre)] = n);
+  const ofs = D.oficinas.filter(o => o.edificioId === e.id), byId = {}; ofs.forEach(o => byId[o.id] = o);
+  const sn = (v, d) => { const n = String(v == null ? '' : v).trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return !n ? d : (/^(SI|S|YES|Y|TRUE|VERDADERO|1)$/.test(n) ? 'SI' : 'NO'); };
+  const same = (a, b) => b === undefined || String(a || '') === String(b);
+  let nuevas = 0, cambian = 0, iguales = 0; const gruposNuevos = new Set(), ejemplos = [];
+  filas.forEach(f => {
+    const g = f.grupo || 'General', n = nivN[nk(g)]; if (!n) gruposNuevos.add(nk(g));
+    const cur = (f.id && byId[f.id]) || (n && ofs.find(o => o.nivelId === n.id && nk(o.nombre) === nk(f.unidad)));
+    if (!cur) { nuevas++; if (ejemplos.length < 8) ejemplos.push('➕ ' + g + ' · ' + f.unidad); return; }
+    const dif = cur.nombre !== f.unidad || !same(cur.tipo, f.tipo || undefined) || !same(cur.responsable, f.responsable) || !same(cur.email, f.email) || !same(cur.telefono, f.telefono) ||
+      (f.notificar !== undefined && (String(cur.notificar).toUpperCase() === 'NO' ? 'NO' : 'SI') !== sn(f.notificar, 'SI')) ||
+      (f.notificarSalida !== undefined && (String(cur.notificarSalida).toUpperCase() === 'SI' ? 'SI' : 'NO') !== sn(f.notificarSalida, 'NO')) || !n || cur.nivelId !== n.id;
+    if (dif) { cambian++; if (ejemplos.length < 8) ejemplos.push('✎ ' + g + ' · ' + f.unidad + (f.responsable ? ' — ' + f.responsable : '')); } else iguales++;
+  });
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = '<div class="modal"><h2>Cargar unidades</h2><p class="muted">' + esc(file.name) + ' → <b>' + esc(e.nombre) + '</b></p>' +
+    '<div class="imp-kpis"><div><b>' + nuevas + '</b><span>nuevas</span></div><div><b>' + cambian + '</b><span>con cambios</span></div><div><b>' + iguales + '</b><span>sin cambios</span></div><div><b>' + gruposNuevos.size + '</b><span>' + esc(plural(grupoLbl(e))) + ' nuevos</span></div></div>' +
+    (ejemplos.length ? '<div class="imp-ej">' + ejemplos.map(x => '<div>' + esc(x) + '</div>').join('') + ((nuevas + cambian) > ejemplos.length ? '<div class="muted">…y ' + (nuevas + cambian - ejemplos.length) + ' más</div>' : '') + '</div>' : '<p>No hay cambios que aplicar.</p>') +
+    '<p class="muted" style="font-size:13px">Las unidades que no estén en el archivo no se eliminan.</p><div class="row" style="margin-top:16px"><button class="btn ghost" data-x>Cancelar</button><button class="btn primary right" data-ok' + (nuevas + cambian ? '' : ' disabled') + '>Aplicar cambios</button></div></div>';
+  document.body.appendChild(bg);
+  bg.querySelector('[data-x]').onclick = () => bg.remove();
+  const ok = bg.querySelector('[data-ok]');
+  ok.onclick = () => busy(ok, async () => { const r = await call('importarUnidades', { edificioId: e.id, filas }); bg.remove(); await refresh(); toast('✓ ' + (r.nuevas === 1 ? '1 nueva' : r.nuevas + ' nuevas') + ' y ' + (r.actualizadas === 1 ? '1 actualizada' : r.actualizadas + ' actualizadas')); });
+}
 
 /* ================== OFICIALES ================== */
 function waPhone(t){ let d=String(t||'').replace(/\D/g,''); if(d.length===8) d='502'+d; return d; }
 function renderOficiales(){
   const D = S.data, ed = id => (D.edificios.find(e=>e.id===id)||{}).nombre || '—';
-  $('tblOfi').innerHTML = '<tr><th>Oficial</th><th>Edificio</th><th>Turno</th><th>Permisos</th><th>Código</th><th>Estado</th><th>Acceso</th><th></th></tr>' +
+  $('tblOfi').innerHTML = '<tr><th>Oficial</th><th>Condominio</th><th>Turno</th><th>Permisos</th><th>Código</th><th>Estado</th><th>Acceso</th><th></th></tr>' +
     (D.oficiales.length ? D.oficiales.map(o => {
       const activo = String(o.activo).toUpperCase()==='SI';
       return '<tr><td class="full"><b>'+esc(o.nombre)+'</b><div class="muted" style="font-size:13px">'+esc(o.telefono||'')+(o.email?' · '+esc(o.email):'')+'</div></td>'+
-        '<td data-l="Edificio">'+esc(ed(o.edificioId))+'</td><td data-l="Turno">'+esc(o.turno||'')+'</td>'+
+        '<td data-l="Condominio">'+esc(ed(o.edificioId))+'</td><td data-l="Turno">'+esc(o.turno||'')+'</td>'+
         '<td data-l="Permisos"><span class="pill">'+esc(PERMISO_TXT[o.permiso]||o.permiso)+'</span></td>'+
         '<td data-l="Código"><span class="code t_code">'+esc(o.codigo||'')+'</span></td>'+
         '<td data-l="Estado"><span class="pill '+(activo?'ok':'bad')+'">'+(activo?'Activo':'Inactivo')+'</span></td>'+
@@ -859,11 +1227,11 @@ function renderOficiales(){
 }
 function formOficial(id){
   const D = S.data;
-  if (!D.edificios.length) return toast('Primero crea un edificio', true);
+  if (!D.edificios.length) return toast('Primero crea un condominio', true);
   const o = id ? D.oficiales.find(x=>x.id===id) : { activo:'SI', edificioId: D.edificios[0].id, permiso: (D.ajustes||{}).permisoDefault || 'crear', enviarCorreo: true };
   openForm(id?'Editar oficial':'Nuevo oficial', [
     {k:'nombre',label:'Nombre completo',req:1},{k:'telefono',label:'WhatsApp / teléfono',type:'tel',ph:'5555 5555'},{k:'email',label:'Correo',type:'email',help:'Opcional. Si lo pones, le enviamos su acceso por correo.'},
-    {k:'edificioId',label:'Edificio asignado',type:'select',options:D.edificios.map(e=>[e.id,e.nombre])},
+    {k:'edificioId',label:'Condominio asignado',type:'select',options:D.edificios.map(e=>[e.id,e.nombre])},
     {k:'turno',label:'Turno',type:'select',options:TURNOS},
     {k:'permiso',label:'Permisos sobre los registros',type:'select',options:Object.entries(PERMISO_TXT),help:'Toda edición o eliminación queda en Auditoría con el valor anterior.'},
     {k:'activo',label:'Estado',type:'select',options:[['SI','Activo'],['NO','Inactivo (bloquea su app)']]},
@@ -1163,6 +1531,7 @@ const XR = (() => {
     s += '</sheetData>';
     if (o.filter) s += '<autoFilter ref="' + o.filter + '"/>';
     if (this.merges.length) s += '<mergeCells count="' + this.merges.length + '">' + this.merges.map(m => '<mergeCell ref="' + m + '"/>').join('') + '</mergeCells>';
+    if (o.lists && o.lists.length) s += '<dataValidations count="' + o.lists.length + '">' + o.lists.map(l => '<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="' + l.ref + '"><formula1>"' + x(l.items.join(',')) + '"</formula1></dataValidation>').join('') + '</dataValidations>';
     s += '<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>';
     s += '<pageSetup paperSize="1" orientation="' + (o.portrait ? 'portrait' : 'landscape') + '" fitToWidth="1" fitToHeight="0"/>';
     s += '<headerFooter><oddFooter>&amp;L' + x(o.footer || '') + '&amp;RPágina &amp;P de &amp;N</oddFooter></headerFooter>';
@@ -1305,7 +1674,7 @@ const XR = (() => {
       ['Estado', 11, v => v.estado === 'DENEGADO' ? 'Denegado' : (v.salida ? 'Salió' : 'Sin salida'), 't'],
       ['Nombres', 20, v => v.nombres, 't'], ['Apellidos', 20, v => v.apellidos, 't'], ['Tipo de documento', 19, v => v.tipoDocumento, 't'],
       ['No. de documento', 17, v => v.numeroDocumento, 't'], ['Nacionalidad', 13, v => v.nacionalidad, 't'], ['Sexo', 6, v => v.sexo, 't'],
-      ['Edificio', 18, v => v.edificio, 't'], ['Nivel', 10, v => v.nivel, 't'], ['Oficina / destino', 26, v => v.oficina, 't'],
+      ['Condominio', 18, v => v.edificio, 't'], ['Nivel / sector', 12, v => v.nivel, 't'], ['Unidad / destino', 26, v => v.oficina, 't'],
       ['Responsable', 18, v => v.responsable, 't'], ['Motivo', 20, v => v.motivo, 't'], ['Oficial', 16, v => v.oficial, 't'], ['Turno', 10, v => v.turno, 't'],
       ['Alerta', 22, v => v.alerta, 't'], ['Lectura', 10, v => /manual/i.test(v.motorLectura || '') ? 'Manual' : (v.motorLectura ? 'Automática' : ''), 't'],
       ['Sin internet', 9, v => v.registroOffline === 'SI' ? 'Sí' : 'No', 't'], ['Editado', 18, v => v.modificado, 't'],
@@ -1453,12 +1822,12 @@ const XR = (() => {
       chartBlock('Visitas por día de la semana', topW[1] ? 'El ' + topW[0].toLowerCase() + ' concentra la mayor cantidad de visitas (' + pct(topW[1], ok.length) + '%).' : '', [{ h: 'Día', span: 4, t: 't' }, { h: 'Visitas', span: 1, t: 'n' }, { h: '%', span: 1, t: 'p' }], dataW, { type: 'col' });
       // 4. Destinos
       const dataO = top(ofiM, 12).map(([k, n]) => [k, n, n / ok.length]);
-      chartBlock('Oficinas más visitadas', 'Top ' + dataO.length + ' destinos dentro del edificio.', [{ h: 'Oficina / destino', span: 4, t: 't' }, { h: 'Visitas', span: 1, t: 'n' }, { h: '%', span: 1, t: 'p' }], dataO, { type: 'bar' });
+      chartBlock('Unidades más visitadas', 'Top ' + dataO.length + ' destinos dentro del condominio.', [{ h: 'Unidad / destino', span: 4, t: 't' }, { h: 'Visitas', span: 1, t: 'n' }, { h: '%', span: 1, t: 'p' }], dataO, { type: 'bar' });
       // 5. Niveles y edificios (si hay más de uno)
       const nivM = count(ok, v => v.nivel);
       if (nivM.size > 1) { const dataN = top(nivM, 20).map(([k, n]) => [k, n, n / ok.length]); chartBlock('Visitas por nivel', 'Distribución del flujo de visitantes por nivel.', [{ h: 'Nivel', span: 4, t: 't' }, { h: 'Visitas', span: 1, t: 'n' }, { h: '%', span: 1, t: 'p' }], dataN, { type: 'bar' }); }
       const edM = count(ok, v => v.edificio);
-      if (edM.size > 1) { const dataE = top(edM, 20).map(([k, n]) => [k, n, n / ok.length]); chartBlock('Visitas por edificio', '', [{ h: 'Edificio', span: 4, t: 't' }, { h: 'Visitas', span: 1, t: 'n' }, { h: '%', span: 1, t: 'p' }], dataE, { type: 'bar' }); }
+      if (edM.size > 1) { const dataE = top(edM, 20).map(([k, n]) => [k, n, n / ok.length]); chartBlock('Visitas por condominio', '', [{ h: 'Condominio', span: 4, t: 't' }, { h: 'Visitas', span: 1, t: 'n' }, { h: '%', span: 1, t: 'p' }], dataE, { type: 'bar' }); }
       // 6. Motivos
       const motTop = top(motM, 8), otros = ok.length - motTop.reduce((s, x2) => s + x2[1], 0);
       const dataM = motTop.map(([k, n]) => [k, n, n / ok.length]); if (otros > 0) dataM.push(['Otros', otros, otros / ok.length]);
@@ -1507,7 +1876,34 @@ const XR = (() => {
       img.onerror = () => res(null); img.src = dataUrl;
     });
   }
-  return { reporteVisitas, logoPng, _zip: zip };
+  /* ================== LIBRO GENÉRICO (plantillas) ================== */
+  async function libro(hojas) {
+    const st = new Styles(), S = o => st.get(o), sheets = [];
+    const H = S({ font: { b: 1, color: 'FFFFFF' }, fill: DARK, border: { b: ['medium', GOLD] }, align: { v: 'center', wrap: 1 } });
+    const Hid = S({ font: { b: 1, color: 'FFFFFF' }, fill: MUTED, border: { b: ['medium', GOLD] }, align: { v: 'center', wrap: 1 } });
+    const C = S({ border: { b: ['hair', 'E6E0D0'] } }), Cid = S({ font: { color: MUTED, sz: 9 }, fill: 'F2F2F2', border: { b: ['hair', 'E6E0D0'] } });
+    const Cn = S({ border: { b: ['hair', 'E6E0D0'] }, align: { h: 'center' } });
+    const Th = S({ font: { b: 1, sz: 16, color: DARK } }), Tp = S({ align: { wrap: 1, v: 'top' } });
+    hojas.forEach((h, i) => {
+      const sh = new Sheet(h.name); sh.opts = { tab: i ? '595959' : GOLD, footer: h.footer || '', selected: !i };
+      if (h.text) {
+        sh.widths = [110]; sh.opts.grid = false; sh.opts.portrait = true;
+        h.text.forEach((t, r) => { sh.set(r, 0, t[0], t[1] === 'h' ? Th : Tp); if (t[1] === 'h') sh.heights[r] = 26; else if (String(t[0]).length > 110) sh.heights[r] = 30; });
+      } else {
+        sh.widths = h.cols.map(c => c[1]); sh.heights[0] = 30; sh.opts.freezeRow = 1;
+        h.cols.forEach((c, j) => sh.set(0, j, c[0], c[2] === 'id' ? Hid : H));
+        h.rows.forEach((row, r) => row.forEach((v, j) => sh.set(r + 1, j, v === '' ? null : v, (h.cols[j] || [])[2] === 'id' ? Cid : (typeof v === 'number' ? Cn : C))));
+        const last = Math.max(h.rows.length, 1);
+        sh.opts.filter = 'A1:' + ref(last, h.cols.length - 1);
+        const end = Math.max(h.rows.length + 500, 1000);
+        sh.opts.lists = (h.lists || []).map(l => ({ ref: ref(1, l.col) + ':' + ref(end, l.col), items: l.items }));
+      }
+      sheets.push(sh);
+    });
+    return workbook(sheets, st, []);
+  }
+
+  return { reporteVisitas, libro, logoPng, _zip: zip };
 })();
 /* XLSX-REPORT-END */
 
@@ -1525,7 +1921,7 @@ async function exportExcel(btn){
     const d1 = $('f_desde').value, d2 = $('f_hasta').value, now = new Date(), eds = (S.data && S.data.edificios) || [];
     const dias = d1 && d2 ? Math.round((new Date(d2 + 'T00:00') - new Date(d1 + 'T00:00')) / 864e5) + 1 : 0;
     const bytes = await XR.reporteVisitas(S.filtered, {
-      org: S.data.org || '', edificio: $('f_edif').value ? sel('f_edif') : (eds.length === 1 ? eds[0].nombre : 'Todos los edificios'),
+      org: S.data.org || '', edificio: $('f_edif').value ? sel('f_edif') : (eds.length === 1 ? eds[0].nombre : 'Todos los condominios'),
       periodo: d1 ? dd(d1) + ' – ' + dd(d2) : 'Todo el historial', filtros: f.join(' · '),
       generado: dd(isoDate(now)) + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'),
       usuario: (S.data.yo && S.data.yo.nombre) || '', desde: d1, hasta: d2, dias, logo: await XR.logoPng(S.data.logo) });

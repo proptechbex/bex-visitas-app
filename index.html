@@ -341,7 +341,7 @@ window.Tour = (function(){
   <section id="vSearch" class="hide">
     <button class="back" onclick="home()">← Inicio</button>
     <h2>Buscar visitante</h2>
-    <input id="q" type="search" placeholder="Nombre, documento u oficina" style="font-size:17px;padding:14px" oninput="debSearch()">
+    <input id="q" type="search" placeholder="Nombre, documento o unidad" style="font-size:17px;padding:14px" oninput="debSearch()">
     <p class="muted" id="qInfo" style="font-size:13px"></p>
     <div id="results"></div>
   </section>
@@ -392,7 +392,7 @@ window.Tour = (function(){
       <path d="M86 108 L80 126 H120 L114 108" stroke="#D6B764" stroke-width="3" stroke-linejoin="round"/>
       <line x1="66" y1="128" x2="134" y2="128" stroke="#D6B764" stroke-width="3" stroke-linecap="round"/>
     </svg>
-    <span class="kick">Administración del edificio</span>
+    <span class="kick">Administración del condominio</span>
     <h2>Administrador</h2>
     <p class="tag">Panel, reportes, oficiales, oficinas y lista de no gratos.</p>
     <span class="go">Iniciar sesión →</span>
@@ -578,7 +578,7 @@ async function boot(){
   catch (e) {
     if (!$('vError').classList.contains('hide')) return;
     $('bldName').textContent = 'Sin conexión';
-    $('who').textContent = 'Conéctate a internet una vez para descargar los datos del edificio.';
+    $('who').textContent = 'Conéctate a internet una vez para descargar los datos del condominio.';
     const retry = setInterval(async () => { try { await refreshInfo(true); clearInterval(retry); firstTour(); } catch (er) {} }, 15000);
   }
   finally { loading(false); }
@@ -598,7 +598,7 @@ function paintHome(){
   paintLogo(i.logo, i.logoFondo);
   $('bldName').textContent = i.edificio.nombre;
   $('who').textContent = i.oficial.nombre + (i.oficial.turno ? ' · ' + i.oficial.turno : '');
-  $('d_dest').innerHTML = '<option value="">Seleccionar oficina…</option>' + i.destinos.map(n =>
+  $('d_dest').innerHTML = '<option value="">Seleccionar destino…</option>' + i.destinos.map(n =>
     '<optgroup label="' + esc(n.nivel) + '">' + n.oficinas.map(o => '<option value="' + esc(o.id) + '">' + esc(o.nombre) + (o.responsable ? ' — ' + esc(o.responsable) : '') + '</option>').join('') + '</optgroup>').join('');
   paintInstall();
 }
@@ -918,7 +918,7 @@ const TOURS = {
   home: () => [
     { title: '¡Bienvenido, ' + esc(((S.info && S.info.oficial.nombre) || '').split(' ')[0]) + '! 👋', text: 'Te enseño la app en 30 segundos. Puedes volver a verlo con el botón <b>?</b> de arriba.' },
     { el: '#vHome .big.primary', title: 'Registrar visitante', text: 'Toma foto del frente y reverso del documento. El sistema lee los datos y tú solo eliges a dónde va. También puedes escribir los datos a mano.' },
-    { el: '#vHome .big:not(.primary)', title: 'Buscar visitante', text: 'Encuentra a cualquier persona por nombre, documento u oficina, y marca su <b>salida</b> cuando se vaya.' },
+    { el: '#vHome .big:not(.primary)', title: 'Buscar visitante', text: 'Encuentra a cualquier persona por nombre, documento o unidad, y marca su <b>salida</b> cuando se vaya.' },
     { el: '#net', title: 'Conexión', text: 'Verde: en línea. Rojo: sin internet. <b>Puedes seguir trabajando igual</b>: todo se guarda en el teléfono y se envía solo al volver la señal.' },
     { el: '#installBox .install', title: 'Instala la app', text: 'Tenla en tu pantalla de inicio para abrirla al instante, aunque no haya internet.' },
     { el: '#helpBtn', title: 'Ayuda', text: 'Toca <b>?</b> en cualquier pantalla para ver cómo se usa.' }
@@ -934,7 +934,7 @@ const TOURS = {
     { el: '#bSave', title: 'Registrar', text: 'Listo: queda guardado con tu nombre y la hora exacta.' }
   ],
   vSearch: () => [
-    { el: '#q', title: 'Buscar', text: 'Escribe nombre, número de documento u oficina. Sin texto ves las visitas de hoy.' },
+    { el: '#q', title: 'Buscar', text: 'Escribe nombre, número de documento o unidad. Sin texto ves las visitas de hoy.' },
     { el: '#results .res', title: 'Resultados', text: 'Toca <b>Marcar salida</b> cuando la persona se vaya.' + ((S.info && S.info.oficial.puede.includes('editar')) ? ' También puedes <b>editar</b>' + (S.info.oficial.puede.includes('eliminar') ? ' o <b>eliminar</b>' : '') + ' registros; todo queda en auditoría.' : '') }
   ],
   vActivate: () => [ { el: '#actCode', title: 'Activa tu teléfono', text: 'Escribe el código de 6 letras que te envió el administrador.' } ]
