@@ -254,6 +254,11 @@ window.Tour = (function(){
   .nom-l code{display:inline-block;margin:2px 4px 2px 0;padding:2px 7px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);font-family:ui-monospace,Menlo,monospace;font-size:12px}
   .nom-l code.dup{border-color:#b23a30;color:#b23a30}
   .nom-warn{margin-top:8px;font-size:13px;color:#b23a30}
+  #alertBanner{position:fixed;top:0;left:0;right:0;z-index:250;background:#c2453b;color:#fff;padding:12px 18px;font-weight:800;display:flex;gap:12px;align-items:center;cursor:pointer;animation:abFlash 1.2s infinite;box-shadow:0 8px 30px rgba(194,69,59,.5)}
+  #alertBanner small{font-weight:600;opacity:.9} @keyframes abFlash{50%{background:#e5473d}}
+  .st-pill{font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+  .st-ACTIVA{background:#c2453b;color:#fff;border-color:#c2453b} .st-EN_CAMINO{background:#d6a23a;color:#111;border-color:#d6a23a} .st-EN_SITIO{background:#5f9e7f;color:#fff;border-color:#5f9e7f}
+  .tg-list{display:flex;flex-direction:column;gap:6px;margin-top:8px} .tg-list button{justify-content:flex-start}
   .imp-ej{font-size:13px;border:1px solid var(--line);border-radius:12px;padding:10px;max-height:180px;overflow:auto;display:flex;flex-direction:column;gap:3px}
   .tblwrap{overflow:auto}
   .topbar,.bnav{display:none}
@@ -300,6 +305,7 @@ window.Tour = (function(){
 
 <div id="vLoading" class="center"><div class="ldr"><div class="ldr-gate"><i class="ldr-door l"></i><i class="ldr-door r"></i><i class="ldr-beam"></i></div><div class="ldr-floor"></div><div class="ldr-msg">Abriendo el panel</div><div class="ldr-dots"><i></i><i></i><i></i></div></div></div>
 <div id="loadBar"></div>
+<div id="alertBanner" class="hide" onclick="go('aler')"></div>
 <div id="busyOv"><div class="ldr"><div class="ldr-gate"><i class="ldr-door l"></i><i class="ldr-door r"></i><i class="ldr-beam"></i></div><div class="ldr-floor"></div><div class="ldr-msg" id="busyMsg">Procesando</div><div class="ldr-dots"><i></i><i></i><i></i></div></div></div>
 
 <!-- ======== ASISTENTE PRIMERA VEZ ======== -->
@@ -396,6 +402,7 @@ window.Tour = (function(){
       <div class="nav adm" data-v="edif" onclick="go('edif')">🏢 Condominios</div>
       <div class="nav adm" data-v="ofic" onclick="go('ofic')">👮 Oficiales</div>
       <div class="nav adm" data-v="nogr" onclick="go('nogr')">⛔ No gratos</div>
+      <div class="nav" data-v="aler" onclick="go('aler')">🚨 Alertas <span class="badge hide" id="alBadge"></span></div>
       <div class="navsep adm">Administración</div>
       <div class="nav adm" data-v="usua" onclick="go('usua')">👥 Usuarios</div>
       <div class="nav adm" data-v="audi" onclick="go('audi')">🧾 Auditoría</div>
@@ -482,6 +489,15 @@ window.Tour = (function(){
         <div class="card tblwrap"><table id="tblUsr" class="cards"></table></div>
         <div class="card" style="margin-top:12px"><h3>Roles</h3>
           <p class="muted" style="margin:0"><b>Propietario</b>: dueño de la instalación, no se puede eliminar.<br><b>Administrador</b>: todo (condominios, oficiales, usuarios, no gratos, ajustes, auditoría).<br><b>Supervisor</b>: solo ve el dashboard y los registros.</p></div>
+      </section>
+
+      <!-- ALERTAS DE PÁNICO -->
+      <section id="s_aler" class="hide">
+        <div class="sechead"><h1>Alertas de pánico</h1><div class="right"><button class="btn adm" onclick="formPanico()">⚙️ Configurar</button><button class="btn primary adm" onclick="probarPanico(this)">🔔 Enviar prueba</button></div></div>
+        <p class="muted">Cuando un residente presiona el botón de pánico en su portal, la garita recibe una alarma y los oficiales registran con un toque cuándo van en camino y cuándo llegan.</p>
+        <div class="kpis" id="alKpis"></div>
+        <div class="card tblwrap"><table id="tblAler" class="cards"></table></div>
+        <div class="card adm" style="margin-top:12px" id="portalCard"></div>
       </section>
 
       <!-- AUDITORÍA -->
@@ -753,6 +769,8 @@ async function refresh(){
   applyLogo(D.logo, D.logoFondo, D.org);
   fillSelect('f_edif', D.edificios.map(e=>[e.id,e.nombre]), 'Todos');
   if (isAdmin()) { renderEdificios(); renderOficiales(); renderNoGratos(); renderUsuarios(); fillSettings(); pintarArchBtns(); }
+  if (S.view === 'aler') renderAlertas();
+  if (!AlertaPanel.t) AlertaPanel.revisar();
   fillProfile(); renderChecklist();
   if (isAdmin() && !S.dirSynced) { S.dirSynced = true; call('syncDir').catch(()=>{}); }   // registra códigos de oficiales en segundo plano
 }
@@ -761,7 +779,8 @@ function fillSelect(id, pairs, all){ const el=$(id), cur=el.value; el.innerHTML=
 function go(v){
   S.view = v;
   document.querySelectorAll('.nav,.bnav div').forEach(n=>n.classList.toggle('on', n.dataset.v===v || (n.dataset.v==='more' && !['dash','edif','ofic'].includes(v))));
-  ['dash','edif','ofic','nogr','usua','audi','perf','ajus'].forEach(s=>$('s_'+s).classList.toggle('hide', s!==v));
+  ['dash','edif','ofic','nogr','aler','usua','audi','perf','ajus'].forEach(s=>$('s_'+s).classList.toggle('hide', s!==v));
+  if (v==='aler') renderAlertas();
   const m = document.querySelector('.more-bg'); if (m) m.remove();
   window.scrollTo(0,0);
   if (v==='audi' && !S.audit.length) loadAudit();
@@ -769,7 +788,7 @@ function go(v){
 }
 function moreSheet(){
   const bg = document.createElement('div'); bg.className='modal-bg more-bg'; bg.style.alignItems='flex-end'; bg.style.padding='0';
-  const items = (isAdmin() ? [['nogr','⛔ No gratos'],['usua','👥 Usuarios'],['audi','🧾 Auditoría'],['ajus','⚙️ Ajustes']] : []).concat([['perf','👤 Mi perfil']]);
+  const items = [['aler','🚨 Alertas']].concat(isAdmin() ? [['nogr','⛔ No gratos'],['usua','👥 Usuarios'],['audi','🧾 Auditoría'],['ajus','⚙️ Ajustes']] : []).concat([['perf','👤 Mi perfil']]);
   bg.innerHTML = '<div class="more-sheet">' + items.map(([v,t])=>'<div class="nav" onclick="go(\''+v+'\')">'+t+'</div>').join('') +
     '<div class="nav" onclick="this.closest(\'.more-bg\').remove();helpTour()">❓ Ayuda de esta pantalla</div><div class="nav" onclick="doLogout()">⎋ Cerrar sesión</div></div>';
   bg.onclick = e => { if (e.target===bg) bg.remove(); };
@@ -832,6 +851,112 @@ function confirmar(o){
   });
 }
 const NOTA_ARCHIVO = 'No se borra nada: queda <b>archivado</b> y lo puedes <b>restaurar</b> desde “🗄 Archivados”.';
+
+/* ---------- Alertas de pánico ---------- */
+const ESTADO_AL = { ACTIVA: 'Sin respuesta', EN_CAMINO: 'En camino', EN_SITIO: 'En el lugar', ATENDIDA: 'Atendida', CANCELADA: 'Cancelada' };
+const t2d = s => { const m = String(s || '').match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) : null; };
+const minEntre = (a, b) => { const x = t2d(a), y = t2d(b); return x && y ? Math.max(0, (y - x) / 60000) : null; };
+const fmtMin = m => m == null ? '—' : m < 1 ? Math.round(m * 60) + ' s' : (m < 60 ? Math.round(m) + ' min' : Math.floor(m / 60) + ' h ' + Math.round(m % 60) + ' min');
+function renderAlertas(){
+  const L = (S.data.alertas || []).filter(a => a.prueba !== 'SI'), abiertas = L.filter(a => ['ACTIVA', 'EN_CAMINO', 'EN_SITIO'].includes(a.estado));
+  const mes = new Date().toISOString().slice(0, 7), delMes = L.filter(a => String(a.fechaHora).slice(0, 7) === mes);
+  const lleg = L.map(a => minEntre(a.fechaHora, a.llegoHora)).filter(x => x != null), resp = L.map(a => minEntre(a.fechaHora, a.enCaminoHora)).filter(x => x != null);
+  const prom = a => a.length ? a.reduce((t, x) => t + x, 0) / a.length : null;
+  $('alKpis').innerHTML = [['Abiertas ahora', abiertas.length, abiertas.length ? 'bad' : ''], ['Este mes', delMes.length], ['Respuesta promedio', fmtMin(prom(resp)), ''], ['Llegada promedio', fmtMin(prom(lleg)), 'gold'], ['Falsas alarmas', L.filter(a => /falsa|cancelada/i.test(a.cierre || '')).length]]
+    .map(k => '<div class="card kpi"><div class="l">' + k[0] + '</div><div class="v ' + (k[2] || '') + '">' + k[1] + '</div></div>').join('');
+  const T = S.data.alertas || [];
+  $('tblAler').innerHTML = '<tr><th>Fecha</th><th>Vivienda</th><th>Residente</th><th>Estado</th><th>En camino</th><th>Llegada</th><th>Cierre</th><th></th></tr>' + (T.length ? T.map(a =>
+    '<tr><td data-l="Fecha">' + esc(String(a.fechaHora).slice(0, 16)) + '</td><td data-l="Vivienda"><b>' + esc(a.unidad) + '</b><div class="muted" style="font-size:12px">' + esc([a.nivel, a.edificio].filter(Boolean).join(' · ')) + (a.prueba === 'SI' ? ' · prueba' : '') + '</div></td>' +
+    '<td data-l="Residente">' + esc(a.residente) + (a.telefono ? '<div class="muted" style="font-size:12px">' + esc(a.telefono) + '</div>' : '') + '</td>' +
+    '<td data-l="Estado"><span class="st-pill st-' + esc(a.estado) + '">' + esc(ESTADO_AL[a.estado] || a.estado) + '</span></td>' +
+    '<td data-l="En camino">' + (a.enCaminoHora ? esc(a.enCaminoPor) + '<div class="muted" style="font-size:12px">' + fmtMin(minEntre(a.fechaHora, a.enCaminoHora)) + '</div>' : '—') + '</td>' +
+    '<td data-l="Llegada">' + (a.llegoHora ? esc(a.llegoPor) + '<div class="muted" style="font-size:12px">' + fmtMin(minEntre(a.fechaHora, a.llegoHora)) + '</div>' : '—') + '</td>' +
+    '<td data-l="Cierre">' + esc(a.cierre || '') + (a.nota ? '<div class="muted" style="font-size:12px">' + esc(a.nota) + '</div>' : '') + '</td>' +
+    '<td class="full">' + (['ACTIVA', 'EN_CAMINO', 'EN_SITIO'].includes(a.estado) && isAdmin() ? '<button class="btn sm" onclick="cerrarAlertaPanel(\'' + a.id + '\')">Cerrar</button>' : '') + '</td></tr>').join('')
+    : '<tr><td colspan="8"><div class="empty"><span class="ic">🚨</span>No hay alertas. Usa "Enviar prueba" para verificar que la garita la recibe.</div></td></tr>');
+  if (isAdmin()) pintarPortal();
+}
+async function cerrarAlertaPanel(id){
+  const r = await confirmar({ tono: 'neutral', titulo: 'Cerrar alerta', texto: 'Normalmente la cierra el oficial al llegar. Ciérrala aquí solo si ya se atendió.', motivo: 'req', accion: 'Cerrar alerta' });
+  if (!r) return;
+  try { await call('cerrarAlerta', { id, cierre: 'Cerrada desde el panel', nota: r.razon }); await refresh(); renderAlertas(); toast('Alerta cerrada'); } catch (e) { fail(e); }
+}
+async function probarPanico(btn){
+  const eds = S.data.edificios; if (!eds.length) return toast('Primero crea un condominio', true);
+  const ok = await confirmar({ tono: 'neutral', titulo: 'Enviar alerta de prueba', texto: 'Sonará la alarma en la app de garita' + (eds.length > 1 ? ' del condominio <b>' + esc(eds.find(e => e.id === S.bld) ? eds.find(e => e.id === S.bld).nombre : eds[0].nombre) + '</b>' : '') + ' y se enviarán los avisos configurados (correo, Telegram y llamada), marcados como PRUEBA. Un oficial debe atenderla para cerrarla.', accion: 'Enviar prueba' });
+  if (!ok) return;
+  try { const r = await call('pruebaPanico', { edificioId: S.bld || eds[0].id }); await refresh(); renderAlertas(); toast('Prueba enviada: ' + r.canales); } catch (e) { fail(e); }
+}
+function formPanico(){
+  const P = S.data.panico || {};
+  openForm('Botón de pánico', [
+    { type: 'sec', label: 'General' },
+    { k: 'activo', label: 'Botón de pánico activo', type: 'check', help: 'Los residentes lo ven en su portal.' },
+    { k: 'portal', label: 'Portal de residentes activo', type: 'check', help: 'Pueden entrar con su correo y ver sus visitas.' },
+    { type: 'sec', label: 'Correo', help: 'La app de garita siempre suena. Además se envía un correo a:' },
+    { k: 'admins', label: 'Todos los administradores', type: 'check' },
+    { k: 'correos', label: 'Otros correos (separados por coma)', type: 'textarea', ph: 'jefe.seguridad@empresa.com, gerente@condominio.com' },
+    { type: 'sec', label: 'Telegram (gratis, suena con el celular bloqueado)', help: '1) En Telegram abre @BotFather → /newbot y copia el token. 2) Crea un grupo con los oficiales y agrega el bot. 3) Escribe "hola" en el grupo y toca "Buscar grupos".' },
+    { k: 'telegramToken', label: 'Token del bot', ph: '123456789:ABC…', half: 1 },
+    { k: 'telegramChat', label: 'ID del grupo o chat', ph: '-1001234567890', half: 1, help: '<a href="#" onclick="buscarTelegram(this);return false">🔎 Buscar grupos</a><span id="tgList"></span>' },
+    { type: 'sec', label: 'Llamada telefónica (Twilio)', help: 'Llama a los números indicados con un mensaje de voz de máximo 2 minutos. Costo aproximado: US$0.27 por minuto a celular en Guatemala.' },
+    { k: 'llamar', label: 'Hacer llamada al presionar el botón', type: 'check' },
+    { k: 'twilioSid', label: 'Account SID', half: 1, ph: 'AC…' }, { k: 'twilioToken', label: 'Auth Token', half: 1 },
+    { k: 'twilioFrom', label: 'Número de Twilio (origen)', half: 1, ph: '+1 555 123 4567' },
+    { k: 'telefonos', label: 'Números a llamar (separados por coma)', half: 1, ph: '5555 1234, 4444 5678' }
+  ], P, async v => { const r = await call('savePanico', v); S.data.panico = r; toast('Configuración guardada'); }, 'Elige quién recibe el aviso cuando un residente presiona el botón de pánico.');
+}
+async function buscarTelegram(a){
+  const tok = document.querySelector('.modal [data-k=telegramToken]').value.trim();
+  a.textContent = 'Buscando…';
+  try {
+    const L = await call('telegramChats', { token: tok });
+    $('tgList').innerHTML = L.length ? '<div class="tg-list">' + L.map(c => '<button class="btn sm" type="button" onclick="document.querySelector(\'.modal [data-k=telegramChat]\').value=\'' + esc(c.id) + '\'">' + esc(c.nombre) + ' <span class="muted">' + esc(c.id) + '</span></button>').join('') + '</div>'
+      : '<div class="muted" style="margin-top:6px">No hay mensajes todavía. Escribe "hola" en el grupo donde agregaste el bot y vuelve a buscar.</div>';
+  } catch (e) { fail(e); }
+  a.textContent = '🔎 Buscar grupos';
+}
+function pintarPortal(){
+  const url = S.data.portalUrl || '';
+  $('portalCard').innerHTML = '<h3>🏠 Portal de residentes</h3><p class="muted" style="margin-top:0">Los propietarios e inquilinos entran con el correo registrado en su vivienda. Si la vivienda tiene inquilino, solo él ve las visitas y usa el botón de pánico.</p>' +
+    '<label>Enlace del portal</label><div class="row"><input readonly value="' + esc(url) + '" onclick="this.select()" style="flex:1;min-width:220px"><button class="btn sm" onclick="navigator.clipboard.writeText(\'' + esc(url) + '\');toast(\'Enlace copiado\')">Copiar</button></div>' +
+    '<div class="row" style="margin-top:12px"><select id="invCond" style="max-width:260px">' + S.data.edificios.map(e => '<option value="' + esc(e.id) + '">' + esc(e.nombre) + '</option>').join('') + '</select>' +
+    '<button class="btn sm primary" onclick="invitarResidentes(this)">📨 Enviar invitación por correo</button><button class="btn sm" onclick="activarPortal(this)">🔄 Activar acceso desde la portada</button></div>' +
+    '<div class="help">La invitación llega a cada correo de propietario e inquilino del condominio. "Activar acceso" permite que entren escribiendo su correo en la portada, sin el enlace.</div>';
+}
+async function activarPortal(btn){
+  await busy(btn, async () => { let r, n = 0; do { r = await call('activarPortal', {}); n += r.registrados; } while (r.pendientes > 0 && r.registrados > 0); toast('Listo: ' + (r.total || 0) + ' correos con acceso' + (r.pendientes ? ' (' + r.pendientes + ' pendientes, vuelve a intentar)' : '')); });
+}
+async function invitarResidentes(btn){
+  const id = $('invCond').value, e = S.data.edificios.find(x => x.id === id);
+  const n = new Set(S.data.oficinas.filter(o => o.edificioId === id).flatMap(o => [o.propietarioEmail, o.inquilinoEmail]).map(x => String(x || '').trim().toLowerCase()).filter(x => /@/.test(x))).size;
+  if (!n) return toast('Ese condominio no tiene correos de propietarios o inquilinos', true);
+  const ok = await confirmar({ tono: 'neutral', titulo: 'Invitar residentes', texto: 'Se enviará la invitación al portal a <b>' + n + ' correo(s)</b> de ' + esc(e.nombre) + '.', nota: 'Las cuentas gratuitas de Gmail pueden enviar unos 100 correos al día; si hay más, el resto sale al volver a tocar el botón otro día.', accion: 'Enviar invitaciones' });
+  if (!ok) return;
+  await busy(btn, async () => { const r = await call('invitarResidentes', { edificioId: id }); toast('Enviadas: ' + r.enviados + (r.pendientes ? ' · pendientes: ' + r.pendientes : '') + (r.omitidos ? ' · ya invitados hoy: ' + r.omitidos : '')); });
+}
+/* Aviso en vivo en el panel */
+const AlertaPanel = { vistos: new Set(), t: null,
+  async revisar(){
+    clearTimeout(this.t);
+    if (S.token && S.data) {
+      try {
+        const L = await run('api', S.token, 'alertasAbiertas', {});
+        const b = $('alertBanner'), reales = L.filter(a => a.prueba !== 'SI'), lista = reales.length ? reales : L;
+        $('alBadge').textContent = L.length; $('alBadge').classList.toggle('hide', !L.length);
+        if (L.length) {
+          const a = lista[0];
+          b.innerHTML = '<span style="font-size:22px">🚨</span><div>' + (a.prueba === 'SI' ? 'PRUEBA · ' : '') + 'Pánico en ' + esc(a.unidad) + ' · ' + esc(a.edificio) + '<br><small>' + esc(a.residente) + ' · ' + esc(ESTADO_AL[a.estado] || a.estado) + (a.enCaminoPor ? ' · ' + esc(a.enCaminoPor) : '') + ' · ' + esc(String(a.fechaHora).slice(11, 16)) + (L.length > 1 ? ' · y ' + (L.length - 1) + ' más' : '') + '</small></div>';
+          b.classList.remove('hide');
+          if (L.some(x => !this.vistos.has(x.id))) { this.pitido(); if (S.view === 'aler' || !S.data.alertas || L.some(x => !(S.data.alertas || []).find(y => y.id === x.id))) refresh().then(() => S.view === 'aler' && renderAlertas()).catch(() => {}); }
+          L.forEach(x => this.vistos.add(x.id));
+        } else b.classList.add('hide');
+      } catch (e) {}
+    }
+    this.t = setTimeout(() => this.revisar(), document.hidden ? 45000 : 15000);
+  },
+  pitido(){ try { const c = new (window.AudioContext || window.webkitAudioContext)(); [0, .35, .7].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 980; g.gain.value = .25; o.connect(g); g.connect(c.destination); o.start(c.currentTime + t); o.stop(c.currentTime + t + .22); }); } catch (e) {} }
+};
 
 /* ---------- Archivados (papelera con restaurar) ---------- */
 const ARCH_GRUPOS = { cond: ['Edificios', 'Niveles', 'Oficinas'], ofic: ['Oficiales'], usua: ['Usuarios'] };

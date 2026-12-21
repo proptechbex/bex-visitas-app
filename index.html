@@ -181,6 +181,28 @@ window.Tour = (function(){
   .res .acts{display:flex;gap:8px;margin-top:10px} .res .acts .btn{flex:1;justify-content:center}
   @media(min-width:700px){ .wrap{padding-top:40px} .big{padding:40px} }
 
+  /* ===== Alertas de pánico ===== */
+  .alarm{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;background:#a3170f;animation:alflash 1s steps(2) infinite;color:#fff;text-align:center}
+  @keyframes alflash{50%{background:#e5473d}}
+  .alarm .al-in{max-width:460px;width:100%;display:flex;flex-direction:column;gap:12px}
+  .alarm .al-k{font-size:14px;font-weight:800;letter-spacing:.2em}
+  .alarm .al-u{font-size:40px;font-weight:800;line-height:1.05}
+  .alarm .al-d{font-size:18px;font-weight:700;opacity:.95} .alarm .al-r{font-size:16px;opacity:.9}
+  .alarm .al-go{margin-top:12px;background:#fff;color:#a3170f;border:0;border-radius:18px;padding:22px;font:800 24px Manrope,sans-serif;cursor:pointer}
+  .alarm .al-call{display:block;border:2px solid #fff;color:#fff;border-radius:16px;padding:14px;font-weight:800;font-size:18px;text-decoration:none}
+  .alarm .al-mute{background:none;border:0;color:#fff;opacity:.8;font:700 15px Manrope,sans-serif;padding:8px;cursor:pointer;text-decoration:underline}
+  .acard{border:2px solid var(--bad);border-radius:18px;padding:14px;margin-top:14px;background:color-mix(in srgb,var(--bad) 12%,var(--panel))}
+  .acard.prueba{border-style:dashed}
+  .acard .ah{display:flex;align-items:center;gap:8px} .acard .ah b{font-size:18px} .acard .ah .t{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
+  .acard .as{font-size:14px;margin-top:4px} .acard .as.muted{font-size:13px}
+  .acard .abt{display:flex;gap:8px;margin-top:12px} .acard .abt .btn{flex:1;justify-content:center;padding:16px;font-size:17px;border-radius:14px}
+  .acard .abt .btn.go{background:var(--bad);border-color:var(--bad);color:#fff}
+  .acard .abt .btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+  .cierres{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px} .cierres .btn{justify-content:center;padding:14px 8px;font-size:15px;border-radius:12px}
+  .acard.done{border-color:var(--line);background:var(--panel)} .acard.done .ah b{font-size:15px}
+  .landing .resi{position:absolute;bottom:calc(36px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:4;color:#cfc9b8;text-decoration:none;font-size:14px;border:1px solid #2e2c27;background:rgba(10,10,11,.85);padding:10px 18px;border-radius:99px;white-space:nowrap}
+  .landing .resi b{color:var(--gold)}
+
   /* ===== Portada: animación de acceso + Garita / Administrador ===== */
   .landing{position:fixed;inset:0;z-index:40;display:flex;background:#070708;color:#f3f1ea;overflow:hidden}
   .landing .side{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;overflow:hidden;text-align:center;padding:28px 20px;border:0;color:inherit;font:inherit;background:#0a0a0b;transition:flex .6s cubic-bezier(.2,.8,.2,1)}
@@ -279,9 +301,11 @@ window.Tour = (function(){
       <div class="bld" id="bldName"></div>
       <div class="muted" id="who" style="margin-top:4px;font-size:14px"></div>
     </div>
+    <div id="alertList"></div>
     <button class="big primary" onclick="startRegister()"><span class="ic">📷</span>Registrar visitante</button>
     <button class="big" onclick="startSearch()"><span class="ic">🔎</span>Buscar visitante</button>
     <div id="installBox"></div>
+    <div id="alarmPerm"></div>
     <p class="muted" style="text-align:center;margin-top:auto;padding-top:22px;font-size:12px" id="foot">BEX Visitas · <a href="#" onclick="changeDevice();return false">Cambiar de oficial</a> · <a href="admin.html">Panel</a></p>
   </section>
 
@@ -355,6 +379,19 @@ window.Tour = (function(){
 </div>
 
 
+<!-- ALARMA DE PÁNICO -->
+<div id="alarm" class="alarm hide" role="alertdialog" aria-live="assertive">
+  <div class="al-in">
+    <div class="al-k">🚨 BOTÓN DE PÁNICO</div>
+    <div class="al-u" id="alU"></div>
+    <div class="al-d" id="alD"></div>
+    <div class="al-r" id="alR"></div>
+    <button class="al-go" id="alGo">🏃 Voy en camino</button>
+    <a class="al-call" id="alCall" href="#">📞 Llamar al residente</a>
+    <button class="al-mute" onclick="Alarma.silenciar()">Silenciar</button>
+  </div>
+</div>
+
 <!-- PORTADA -->
 <section id="vLanding" class="landing hide" aria-label="Control de accesos">
   <div class="brand" id="lBrand"><b>CONTROL DE ACCESOS</b></div>
@@ -397,6 +434,7 @@ window.Tour = (function(){
     <p class="tag">Panel, reportes, oficiales, oficinas y lista de no gratos.</p>
     <span class="go">Iniciar sesión →</span>
   </button>
+  <a class="resi" href="residente.html">🏠 ¿Eres residente? <b>Entra aquí →</b></a>
   <div class="foot">BEX Visitas</div>
 </section>
 <div class="doors hide" id="doors"><div class="door l"></div><div class="door r"></div></div>
@@ -592,8 +630,86 @@ async function refreshInfo(throwErr){
   } catch (e) { if (throwErr) throw e; }
 }
 
+/* =================== Botón de pánico: alarma y atención en 2 toques =================== */
+const Alarma = {
+  ctx: null, osc: null, timer: null, vistos: new Set(LS.get('alVistos') || []), silenciadas: new Set(), lista: [], poll: null,
+  desbloquear(){ try { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) {} },
+  sonar(){
+    this.desbloquear(); if (!this.ctx || this.osc) return;
+    const g = this.ctx.createGain(); g.gain.value = 0.9; g.connect(this.ctx.destination);
+    const o = this.ctx.createOscillator(); o.type = 'square'; o.connect(g); o.start(); this.osc = { o, g };
+    let up = true; this.timer = setInterval(() => { o.frequency.setValueAtTime(up ? 1250 : 820, this.ctx.currentTime); up = !up; if (navigator.vibrate) navigator.vibrate(400); }, 420);
+  },
+  callar(){ clearInterval(this.timer); this.timer = null; if (this.osc) { try { this.osc.o.stop(); this.osc.g.disconnect(); } catch (e) {} this.osc = null; } if (navigator.vibrate) navigator.vibrate(0); },
+  silenciar(){ const a = this.actual; if (a) this.silenciadas.add(a.id); this.callar(); $('alarm').classList.add('hide'); },
+  abiertas(){ return this.lista.filter(a => ['ACTIVA', 'EN_CAMINO', 'EN_SITIO'].includes(a.estado)); },
+  async consultar(){
+    if (!token_() || !navigator.onLine) return this.programar();
+    try { const r = await api('alertas', {}, 12000); this.aplicar(r.alertas || []); } catch (e) {}
+    this.programar();
+  },
+  programar(){ clearTimeout(this.poll); this.poll = setTimeout(() => this.consultar(), document.hidden ? 20000 : (this.abiertas().length ? 4000 : 7000)); },
+  aplicar(lista){
+    this.lista = lista; pintarAlertas();
+    const nueva = lista.find(a => a.estado === 'ACTIVA' && !this.silenciadas.has(a.id));
+    if (nueva) this.mostrar(nueva); else { this.callar(); $('alarm').classList.add('hide'); this.actual = null; }
+    lista.filter(a => !this.vistos.has(a.id)).forEach(a => { this.vistos.add(a.id); if (a.estado === 'ACTIVA') this.notificar(a); });
+    LS.set('alVistos', [...this.vistos].slice(-100));
+  },
+  mostrar(a){
+    this.actual = a;
+    $('alU').textContent = (a.prueba === 'SI' ? 'PRUEBA · ' : '') + a.unidad;
+    $('alD').textContent = [a.edificio, a.nivel].filter(Boolean).join(' · ');
+    $('alR').textContent = (a.residente || '') + ' · ' + String(a.fechaHora).slice(11, 16) + (a.nota ? ' · ' + a.nota : '');
+    $('alCall').classList.toggle('hide', !a.telefono); $('alCall').href = 'tel:' + String(a.telefono || '').replace(/[^\d+]/g, '');
+    $('alGo').onclick = () => accionAlerta(a.id, 'camino', $('alGo'));
+    $('alarm').classList.remove('hide'); this.sonar();
+  },
+  notificar(a){
+    try {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const t = '🚨 PÁNICO · ' + a.unidad, o = { body: [a.edificio, a.nivel, a.residente].filter(Boolean).join(' · '), tag: 'panico-' + a.id, requireInteraction: true, vibrate: [500, 200, 500, 200, 500] };
+      navigator.serviceWorker && navigator.serviceWorker.ready ? navigator.serviceWorker.ready.then(r => r.showNotification(t, o)) : new Notification(t, o);
+    } catch (e) {}
+  }
+};
+document.addEventListener('pointerdown', () => Alarma.desbloquear(), { capture: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && token_()) Alarma.consultar(); });
+function hm(s){ return String(s || '').slice(11, 16); }
+function minDesde(s){ const m = String(s || '').match(/(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/); if (!m) return ''; const d = Math.max(0, Math.round((Date.now() - new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5])) / 60000)); return d < 1 ? 'ahora' : 'hace ' + d + ' min'; }
+const CIERRES = ['Falsa alarma', 'Emergencia médica', 'Seguridad', 'Ruido / convivencia', 'Otro'];
+function pintarAlertas(){
+  const box = $('alertList'); if (!box) return;
+  const L = Alarma.lista, ab = L.filter(a => ['ACTIVA', 'EN_CAMINO', 'EN_SITIO'].includes(a.estado));
+  box.innerHTML = ab.map(a => {
+    const head = '<div class="ah"><span>🚨</span><b>' + esc(a.unidad) + '</b><span class="t">' + hm(a.fechaHora) + '</span></div><div class="as">' + esc([a.edificio, a.nivel].filter(Boolean).join(' · ')) + ' · ' + esc(a.residente) + (a.telefono ? ' · <a href="tel:' + esc(String(a.telefono).replace(/[^\d+]/g, '')) + '">' + esc(a.telefono) + '</a>' : '') + '</div>';
+    let body;
+    if (a.estado === 'ACTIVA') body = '<div class="as muted">Nadie ha respondido · ' + minDesde(a.fechaHora) + '</div><div class="abt"><button class="btn go" onclick="accionAlerta(\'' + a.id + '\',\'camino\',this)">🏃 Voy en camino</button></div>';
+    else if (a.estado === 'EN_CAMINO') body = '<div class="as">🏃 <b>' + esc(a.enCaminoPor) + '</b> va en camino desde las ' + hm(a.enCaminoHora) + '</div><div class="abt"><button class="btn ok" onclick="accionAlerta(\'' + a.id + '\',\'llegue\',this)">✅ Llegué</button></div>';
+    else body = '<div class="as">✅ ' + esc(a.llegoPor) + ' llegó a las ' + hm(a.llegoHora) + '. ¿Qué pasó?</div><div class="cierres">' + CIERRES.map(c => '<button class="btn" onclick="accionAlerta(\'' + a.id + '\',\'cerrar\',this,\'' + c + '\')">' + c + '</button>').join('') + '</div>';
+    return '<div class="acard' + (a.prueba === 'SI' ? ' prueba' : '') + '">' + head + body + '</div>';
+  }).join('');
+}
+async function accionAlerta(id, accion, btn, cierre){
+  Alarma.desbloquear(); Alarma.silenciadas.add(id); Alarma.callar(); $('alarm').classList.add('hide');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>'; }
+  try {
+    let nota = '';
+    if (accion === 'cerrar' && cierre === 'Otro') nota = prompt('Describe brevemente qué pasó (opcional)') || '';
+    const r = await api('alertaAccion', { id, accion, cierre, nota }, 15000);
+    Alarma.aplicar(r.alertas || []);
+    toast(accion === 'camino' ? 'Registrado: vas en camino' : accion === 'llegue' ? 'Registrada tu llegada' : 'Alerta cerrada');
+  } catch (e) { toast(e.message || 'Sin conexión: inténtalo de nuevo', true); pintarAlertas(); }
+}
+function pintarPermisoAlarma(){
+  const b = $('alarmPerm'); if (!b) return;
+  const n = ('Notification' in window) && Notification.permission === 'default';
+  b.innerHTML = n ? '<div class="install"><span style="font-size:22px">🔔</span><div class="grow">Activa los avisos para enterarte de un botón de pánico aunque la app esté en segundo plano.</div><button class="btn sm primary" onclick="Notification.requestPermission().then(pintarPermisoAlarma)">Activar</button></div>' : '';
+}
+
 function paintHome(){
   const i = S.info; if (!i) return;
+  pintarPermisoAlarma(); pintarAlertas(); if (!Alarma.poll) Alarma.consultar();
   $('org').textContent = i.org || '';
   paintLogo(i.logo, i.logoFondo);
   $('bldName').textContent = i.edificio.nombre;
