@@ -1,6 +1,6 @@
 // Service worker: la app abre al instante y sin internet. Los datos van por la cola de IndexedDB (index.html).
-const VERSION = 'bexv-3.6.1';
-const SHELL = ['./', './index.html', './admin.html', './residente.html', './config.js', './manifest.webmanifest', './admin.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const VERSION = 'bexv-3.6.2';
+const SHELL = ['./', './index.html', './admin.html', './residente.html', './residente.webmanifest', './config.js', './manifest.webmanifest', './admin.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));   // sin caché HTTP: siempre la versión recién publicada
