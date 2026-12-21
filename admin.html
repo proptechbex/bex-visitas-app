@@ -234,6 +234,11 @@ window.Tour = (function(){
   .arch-row{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--line)} .arch-row:first-child{border-top:0}
   .arch-row .grow{min-width:0} .arch-row b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .arch-row .muted{font-size:12px}
   .badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);font-size:11px;margin-left:4px}
+  .fgrid{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;clear:both} .fgrid .ff{grid-column:1/-1;min-width:0} .fgrid .ff.half{grid-column:auto}
+  .modal.wide{max-width:640px} .fsec{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)} .fsec span{display:block;text-transform:none;letter-spacing:0;font-weight:500;color:var(--muted);font-size:12px;margin-top:2px}
+  .fgrid .ff:first-child .fsec{margin-top:0;border-top:0;padding-top:0}
+  .u.occ::before{content:'';position:absolute;bottom:5px;right:5px;width:6px;height:6px;border-radius:50%;background:#5f9e7f}
+  .lg.occ{border-radius:50%;background:#5f9e7f;border-color:#5f9e7f;width:7px;height:7px}
   .imp-ej{font-size:13px;border:1px solid var(--line);border-radius:12px;padding:10px;max-height:180px;overflow:auto;display:flex;flex-direction:column;gap:3px}
   .tblwrap{overflow:auto}
   .topbar,.bnav{display:none}
@@ -264,7 +269,7 @@ window.Tour = (function(){
     .bnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
     .bnav div{flex:1;text-align:center;padding:9px 2px 8px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer}
     .bnav div i{display:block;font-style:normal;font-size:21px;margin-bottom:2px} .bnav div.on{color:var(--gold)}
-    .grid2,.grid3,.two{grid-template-columns:1fr!important} .fl{grid-template-columns:1fr} .imp-kpis{grid-template-columns:repeat(2,1fr)} main{padding:14px 14px 96px}
+    .grid2,.grid3,.two,.fgrid{grid-template-columns:1fr!important} .fl{grid-template-columns:1fr} .imp-kpis{grid-template-columns:repeat(2,1fr)} main{padding:14px 14px 96px}
     h1{font-size:24px} .kpi .v{font-size:24px} .kpis{grid-template-columns:repeat(2,1fr)}
     .filters{grid-template-columns:1fr 1fr} .chartbox{height:220px}
     table.cards tr:first-child{display:none}
@@ -760,14 +765,17 @@ function moreSheet(){
 function openForm(title, fields, values, onSave, intro){
   values = values || {};
   const bg = document.createElement('div'); bg.className='modal-bg';
-  bg.innerHTML = '<div class="modal"><h2>'+esc(title)+'</h2>' + (intro ? '<p class="muted">'+intro+'</p>' : '') + fields.filter(Boolean).map(f => {
+  const wide = fields.some(f => f && (f.half || f.type === 'sec'));
+  bg.innerHTML = '<div class="modal'+(wide?' wide':'')+'"><h2>'+esc(title)+'</h2>' + (intro ? '<p class="muted">'+intro+'</p>' : '') + '<div class="fgrid">' + fields.filter(Boolean).map(f => '<div class="ff'+(f.half?' half':'')+'">' + campo(f) + '</div>').join('') + '</div>' + '<div class="row" style="margin-top:20px"><button class="btn ghost" data-x>Cancelar</button><button class="btn primary right" data-ok>Guardar</button></div></div>';
+  function campo(f){
+    if (f.type==='sec') return '<div class="fsec">'+f.label+(f.help?'<span>'+f.help+'</span>':'')+'</div>';
     const v = values[f.k] != null && values[f.k] !== '' ? values[f.k] : (f.def!=null?f.def:'');
     const help = f.help ? '<div class="help">'+f.help+'</div>' : '';
     if (f.type==='select') return '<label>'+f.label+'</label><select data-k="'+f.k+'">'+f.options.map(o=>{const [ov,ot]=Array.isArray(o)?o:[o,o]; return '<option value="'+esc(ov)+'"'+(String(ov)===String(v)?' selected':'')+'>'+esc(ot)+'</option>';}).join('')+'</select>'+help;
     if (f.type==='check') return '<label class="switch" style="margin-top:12px"><input type="checkbox" data-k="'+f.k+'"'+(v?' checked':'')+'><div><b>'+f.label+'</b><span>'+(f.help||'')+'</span></div></label>';
     if (f.type==='textarea') return '<label>'+f.label+'</label><textarea data-k="'+f.k+'" rows="3">'+esc(v)+'</textarea>'+help;
-    return '<label>'+f.label+'</label><input data-k="'+f.k+'" type="'+(f.type||'text')+'" value="'+esc(v)+'" placeholder="'+esc(f.ph||'')+'">'+help;
-  }).join('') + '<div class="row" style="margin-top:20px"><button class="btn ghost" data-x>Cancelar</button><button class="btn primary right" data-ok>Guardar</button></div></div>';
+    return '<label>'+f.label+'</label><input data-k="'+f.k+'" type="'+(f.type||'text')+'" value="'+esc(v)+'" placeholder="'+esc(f.ph||'')+'"'+(f.step?' step="'+f.step+'"':'')+'>'+help;
+  }
   document.body.appendChild(bg);
   bg.querySelector('[data-x]').onclick = () => bg.remove();
   bg.onclick = e => { if (e.target===bg) bg.remove(); };
@@ -955,6 +963,10 @@ const tipoUnidadLbl = k => (TIPOS_UNIDAD.find(t => t[0] === k) || [k, k || ''])[
 const letraN = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
 const plural = w => { w = String(w).toLowerCase(); return w + (/[aeiou]$/.test(w) ? 's' : 'es'); };
 const natCmp = (a, b) => String(a).localeCompare(String(b), 'es', { numeric: true, sensitivity: 'base' });
+const esVivienda = (o, e) => ['apartamento', 'casa'].includes(o.tipo || tipoCond(e).ut);
+const condResidencial = e => ['edificio_residencial', 'residencial_casas', 'mixto'].includes(e && e.tipo);
+const ocupada = o => String(o.ocupada || '').toUpperCase() === 'SI';
+const ocupante = o => (ocupada(o) && o.inquilino) ? o.inquilino : (o.propietario || o.responsable || '');
 const esArea = g => /áreas comunes|areas comunes/i.test(g.nombre) || (g.unidades.length > 0 && g.unidades.every(u => u.tipo === 'area'));
 
 /* ---------- Lista y plano ---------- */
@@ -988,16 +1000,16 @@ function planoHTML(grupos, e, editable){
   const T = tipoCond(e), G = grupoLbl(e);
   const areas = grupos.filter(esArea), main = grupos.filter(g => !esArea(g));
   const ord = T.vertical ? main.slice().sort((a, b) => b.orden - a.orden || natCmp(b.nombre, a.nombre)) : main.slice().sort((a, b) => a.orden - b.orden || natCmp(a.nombre, b.nombre));
-  const unit = u => '<button class="u t-' + esc(u.tipo || T.ut) + ((u.responsable || u.email) ? ' r' : '') + '"' + (editable && u.id ? ' onclick="formOficina(\'' + u.id + '\')"' : ' tabindex="-1"') +
-    ' data-q="' + esc((u.nombre + ' ' + (u.responsable || '') + ' ' + (u.email || '')).toLowerCase()) + '" title="' + esc(u.nombre + (u.responsable ? ' — ' + u.responsable : '')) + '">' +
-    '<b>' + esc(u.nombre) + '</b><span>' + esc(u.responsable || (u.tipo && u.tipo !== T.ut ? tipoUnidadLbl(u.tipo) : '')) + '</span>' + (editable && u.email ? '<i>' + (String(u.notificar).toUpperCase() !== 'NO' ? '🔔' : '🔕') + '</i>' : '') + '</button>';
+  const unit = u => '<button class="u t-' + esc(u.tipo || T.ut) + ((u.responsable || u.email || u.propietario) ? ' r' : '') + (ocupada(u) ? ' occ' : '') + '"' + (editable && u.id ? ' onclick="formOficina(\'' + u.id + '\')"' : ' tabindex="-1"') +
+    ' data-q="' + esc([u.nombre, u.responsable, u.email, u.propietario, u.inquilino, u.propietarioNit, u.contadorAgua, u.contadorLuz, u.finca, u.modelo].filter(Boolean).join(' ').toLowerCase()) + '" title="' + esc(u.nombre + (u.propietario ? '\nPropietario: ' + u.propietario : '') + (u.inquilino ? '\nInquilino: ' + u.inquilino : '') + (!u.propietario && u.responsable ? ' — ' + u.responsable : '') + (u.ocupada ? '\n' + (ocupada(u) ? 'Ocupada' : 'Desocupada') : '')) + '">' +
+    '<b>' + esc(u.nombre) + '</b><span>' + esc(ocupante(u) || (u.tipo && u.tipo !== T.ut ? tipoUnidadLbl(u.tipo) : '')) + '</span>' + (editable && u.email ? '<i>' + (String(u.notificar).toUpperCase() !== 'NO' ? '🔔' : '🔕') + '</i>' : '') + '</button>';
   const fila = g => '<div class="fl' + (esArea(g) ? ' area' : '') + '"><div class="fl-h"><b>' + esc(g.nombre) + '</b><span class="muted">' + g.unidades.length + '</span>' +
     (editable ? '<span class="fl-a"><button class="btn sm ghost" title="Agregar unidades" onclick="addUnidades(\'' + g.id + '\')">＋</button><button class="btn sm ghost" title="Editar" onclick="formNivel(\'' + g.id + '\')">✎</button><button class="btn sm ghost danger" title="Archivar" onclick="delNivel(\'' + g.id + '\')">🗄</button></span>' : '') +
     '</div><div class="fl-u">' + g.unidades.map(unit).join('') + (editable && !g.unidades.length ? '<button class="u add" onclick="addUnidades(\'' + g.id + '\')">＋ Agregar</button>' : '') + '</div></div>';
   return '<div class="plano ' + (T.vertical ? 'vert' : 'horiz') + '">' +
     (T.vertical ? '<div class="roof"><span>' + esc(e.nombre || '') + '</span></div><div class="tower">' + ord.map(fila).join('') + '</div><div class="ground"></div>' : '<div class="blocks">' + ord.map(fila).join('') + '</div>') +
     (areas.length ? '<div class="amen">' + areas.map(fila).join('') + '</div>' : '') +
-    '<div class="legend"><span><i class="lg r"></i>Con responsable</span><span><i class="lg"></i>Sin responsable</span>' + (editable ? '<span>Toca una unidad para editarla</span>' : '') + '</div></div>';
+    '<div class="legend"><span><i class="lg r"></i>Con responsable</span><span><i class="lg"></i>Sin responsable</span><span><i class="lg occ"></i>Ocupada</span>' + (editable ? '<span>Toca una unidad para editarla</span>' : '') + '</div></div>';
 }
 function planoBuscar(q){
   S.planoQ = q; q = String(q || '').trim().toLowerCase(); let n = 0;
@@ -1062,6 +1074,7 @@ function formOficina(id, nivelId){
   let o = id ? S.data.oficinas.find(x => x.id === id) : null;
   if (!o) { const n = S.data.niveles.find(x => x.id === nivelId); o = { nivelId, edificioId: n.edificioId }; }
   const e = S.data.edificios.find(x => x.id === o.edificioId), T = tipoCond(e), n = S.data.niveles.find(x => x.id === o.nivelId);
+  if (esVivienda(o, e)) return formVivienda(o, e, n);
   openForm((id ? 'Editar ' : 'Nueva ') + T.unidad.toLowerCase() + (n ? ' · ' + n.nombre : ''), [
     { k: 'nombre', label: T.unidad + ' / nombre que verá el oficial', req: 1, ph: T.vertical ? 'Ej. ' + (T.pref || 'Unidad') + ' 501' : 'Ej. Casa A-12' },
     { k: 'tipo', label: 'Tipo de unidad', type: 'select', def: T.ut, options: TIPOS_UNIDAD.map(t => [t[0], t[1]]) },
@@ -1071,6 +1084,35 @@ function formOficina(id, nivelId){
     { k: 'notificarSalida', label: 'Avisar cuando la visita sale', type: 'select', def: 'NO', options: [['SI', 'Sí'], ['NO', 'No']] }], o,
     async v => { await call('saveOficina', v); await refresh(); },
     id ? '<button class="btn sm ghost danger" style="float:right;margin-top:-6px" onclick="this.closest(\'.modal-bg\').remove();delOficina(\'' + id + '\')">🗄 Archivar unidad</button>' : '');
+}
+/* Ficha de vivienda (apartamentos y casas) */
+function formVivienda(o, e, n){
+  const id = o.id, T = tipoCond(e), SN = [['', '—'], ['SI', 'Sí'], ['NO', 'No']];
+  openForm((id ? '' : 'Nueva vivienda · ') + (o.nombre || T.unidad) + (n ? ' · ' + n.nombre : ''), [
+    { type: 'sec', label: 'Vivienda' },
+    { k: 'nombre', label: 'Vivienda', req: 1, half: 1, ph: 'Ej. Apto 501', help: 'Así la ve el oficial.' },
+    { k: 'modelo', label: 'Tipo', half: 1, ph: 'Ej. Tipo A, 2 habitaciones' },
+    { k: 'fechaEntrega', label: 'Fecha de entrega', type: 'date', half: 1 },
+    { k: 'ocupada', label: 'Ocupada', type: 'select', options: SN, half: 1 },
+    { k: 'm2', label: 'm²', type: 'number', step: 'any', half: 1 }, { k: 'm2b', label: 'm² 2', type: 'number', step: 'any', half: 1 },
+    { k: 'm2c', label: 'm² 3', type: 'number', step: 'any', half: 1 },
+    { k: 'nivelId', label: grupoLbl(e), type: 'select', half: 1, options: S.data.niveles.filter(x => x.edificioId === o.edificioId).sort((a, b) => natCmp(a.orden, b.orden)).map(x => [x.id, x.nombre]) },
+    { type: 'sec', label: 'Propietario' },
+    { k: 'propietario', label: 'Nombre propietario' },
+    { k: 'propietarioNit', label: 'NIT propietario', half: 1 }, { k: 'propietarioTel', label: 'Celular', type: 'tel', half: 1 },
+    { k: 'propietarioEmail', label: 'Email', type: 'email' },
+    { type: 'sec', label: 'Inquilino', help: 'Déjalo vacío si vive el propietario.' },
+    { k: 'inquilino', label: 'Nombre inquilino' },
+    { k: 'inquilinoTel', label: 'Celular', type: 'tel', half: 1 }, { k: 'inquilinoEmail', label: 'Email', type: 'email', half: 1 },
+    { type: 'sec', label: 'Contadores y registro' },
+    { k: 'contadorAgua', label: 'Contador agua', half: 1 }, { k: 'contadorLuz', label: 'Contador luz', half: 1 },
+    { k: 'finca', label: 'Finca', half: 1 }, { k: 'folio', label: 'Folio', half: 1 }, { k: 'libro', label: 'Libro', half: 1 },
+    { k: 'tipo', label: 'Tipo de unidad', type: 'select', half: 1, def: T.ut, options: TIPOS_UNIDAD.map(t => [t[0], t[1]]) },
+    { type: 'sec', label: 'Avisos de visitas', help: 'Se avisan al inquilino si la vivienda está ocupada y tiene inquilino; si no, al propietario.' },
+    { k: 'notificar', label: 'Avisar cuando llega una visita', type: 'select', def: 'SI', half: 1, options: [['SI', 'Sí'], ['NO', 'No']] },
+    { k: 'notificarSalida', label: 'Avisar cuando la visita sale', type: 'select', def: 'NO', half: 1, options: [['SI', 'Sí'], ['NO', 'No']] }], o,
+    async v => { await call('saveOficina', v); await refresh(); },
+    id ? '<button class="btn sm ghost danger" style="float:right;margin-top:-6px" onclick="this.closest(\'.modal-bg\').remove();delOficina(\'' + id + '\')">🗄 Archivar vivienda</button>' : '');
 }
 async function delOficina(id){
   const o = S.data.oficinas.find(x => x.id === id); if (!o) return;
@@ -1210,25 +1252,47 @@ async function wizGo(d){
 }
 
 /* ---------- Plantilla de Excel: descargar y cargar ---------- */
-const PLANT_COLS = [['Grupo', 16], ['Orden', 8], ['Unidad', 20], ['Tipo', 14], ['Responsable', 24], ['Correo', 28], ['Teléfono', 14], ['Avisar ingreso', 12], ['Avisar salida', 12], ['ID (no modificar)', 14, 'id']];
+const PLANT_COLS = [['Grupo', 16, 'grupo'], ['Orden', 8, 'orden'], ['Unidad', 20, 'nombre'], ['Tipo', 14, 'tipo'], ['Responsable', 24, 'responsable'], ['Correo', 28, 'email'], ['Teléfono', 14, 'telefono'], ['Avisar ingreso', 12, 'notificar'], ['Avisar salida', 12, 'notificarSalida'], ['ID (no modificar)', 14, 'id', 'id']];
+const VIV_COLS = [['Grupo', 14, 'grupo'], ['Orden', 7, 'orden'], ['Vivienda', 14, 'nombre'], ['Fecha Entrega', 13, 'fechaEntrega'], ['Nombre Propietario', 26, 'propietario'], ['NIT Propietario', 14, 'propietarioNit'],
+  ['Celular', 13, 'propietarioTel'], ['Email', 26, 'propietarioEmail'], ['m2', 8, 'm2'], ['m2 2', 8, 'm2b'], ['m2 3', 8, 'm2c'], ['Contador Agua', 14, 'contadorAgua'], ['Contador Luz', 14, 'contadorLuz'],
+  ['Nombre Inquilino', 26, 'inquilino'], ['Celular', 13, 'inquilinoTel'], ['Email', 26, 'inquilinoEmail'], ['Finca', 10, 'finca'], ['Folio', 10, 'folio'], ['Libro', 10, 'libro'], ['Ocupada', 10, 'ocupada'], ['Tipo', 14, 'modelo'],
+  ['Tipo de unidad', 14, 'tipo'], ['Avisar ingreso', 12, 'notificar'], ['Avisar salida', 12, 'notificarSalida'], ['ID (no modificar)', 14, 'id', 'id']];
+const fechaDMY = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(v || ''); };
+const numOTexto = v => v === '' || v == null ? '' : (/^-?\d+(\.\d+)?$/.test(String(v).trim()) && String(v).trim().length < 10 ? Number(v) : String(v));
 async function descargarPlantilla(id){
-  const D = S.data, e = D.edificios.find(x => x.id === id), T = tipoCond(e), G = grupoLbl(e);
+  const D = S.data, e = D.edificios.find(x => x.id === id), T = tipoCond(e), G = grupoLbl(e), viv = condResidencial(e);
+  const COLS = (viv ? VIV_COLS : PLANT_COLS).map(c => c[2] === 'grupo' ? [G, c[1], 'grupo'] : c);
   const niv = D.niveles.filter(n => n.edificioId === id).sort((a, b) => (Number(a.orden) || 0) - (Number(b.orden) || 0) || natCmp(a.nombre, b.nombre));
+  const val = (o, n, k) => k === 'grupo' ? n.nombre : k === 'orden' ? (Number(n.orden) || 0) : k === 'tipo' ? tipoUnidadLbl(o.tipo || T.ut)
+    : k === 'notificar' ? (String(o.notificar).toUpperCase() === 'NO' ? 'NO' : 'SI') : k === 'notificarSalida' ? (String(o.notificarSalida).toUpperCase() === 'SI' ? 'SI' : 'NO')
+    : k === 'fechaEntrega' ? fechaDMY(o.fechaEntrega) : /^m2/.test(k) ? numOTexto(o[k]) : (o[k] == null ? '' : String(o[k]));
   const rows = [];
-  niv.forEach(n => D.oficinas.filter(o => o.nivelId === n.id).sort((a, b) => natCmp(a.nombre, b.nombre)).forEach(o => rows.push([n.nombre, Number(n.orden) || 0, o.nombre, tipoUnidadLbl(o.tipo || T.ut), o.responsable || '', o.email || '', o.telefono || '',
-    String(o.notificar).toUpperCase() === 'NO' ? 'NO' : 'SI', String(o.notificarSalida).toUpperCase() === 'SI' ? 'SI' : 'NO', o.id])));
-  const cols = PLANT_COLS.map(c => c[0] === 'Grupo' ? [G, c[1]] : c);
-  const bytes = await XR.libro([
-    { name: 'Unidades', cols, rows, footer: e.nombre + ' · Unidades', lists: [{ col: 3, items: TIPOS_UNIDAD.map(t => t[1]) }, { col: 7, items: ['SI', 'NO'] }, { col: 8, items: ['SI', 'NO'] }] },
-    { name: 'Instrucciones', text: [
+  niv.forEach(n => D.oficinas.filter(o => o.nivelId === n.id).sort((a, b) => natCmp(a.nombre, b.nombre)).forEach(o => rows.push(COLS.map(c => val(o, n, c[2])))));
+  const ix = k => COLS.findIndex(c => c[2] === k);
+  const lists = [{ col: ix('tipo'), items: TIPOS_UNIDAD.map(t => t[1]) }, { col: ix('notificar'), items: ['SI', 'NO'] }, { col: ix('notificarSalida'), items: ['SI', 'NO'] }];
+  if (viv) lists.push({ col: ix('ocupada'), items: ['SI', 'NO'] });
+  const instr = viv ? [
+      ['Plantilla de viviendas — ' + e.nombre, 'h'], [''],
+      ['1. Cada fila es una vivienda (o un área común). Edita, agrega o completa filas en la hoja "Unidades". Puedes pegar tus datos desde la columna "Vivienda" en el mismo orden.'],
+      ['2. ' + G + ': el ' + G.toLowerCase() + ' al que pertenece. Si escribes uno que no existe, se crea solo. "Orden" es su posición (en edificios, el número de nivel).'],
+      ['3. Fecha Entrega en formato día/mes/año (15/01/2026). m2, m2 2 y m2 3 solo con números.'],
+      ['4. El primer "Celular" y "Email" son del propietario; los que siguen a "Nombre Inquilino" son del inquilino.'],
+      ['5. Ocupada: SI o NO. Los avisos de visitas van al inquilino si está ocupada y tiene inquilino; si no, al propietario.'],
+      ['6. Tipo: el tipo o modelo de la vivienda (Tipo A, 2 habitaciones…). Tipo de unidad: ' + TIPOS_UNIDAD.map(t => t[1]).join(', ') + '.'],
+      ['7. No cambies la columna "ID": así el sistema sabe qué vivienda ya existía. Deja el ID vacío en las filas nuevas.'],
+      ['8. Las filas que borres de la hoja NO se eliminan del sistema; para quitar una vivienda, archívala desde el plano.'],
+      ['9. Guarda el archivo y súbelo en Condominios → "Cargar Excel". Verás un resumen de cambios antes de aplicarlos.']] : [
       ['Plantilla de unidades — ' + e.nombre, 'h'], [''],
       ['1. Cada fila es una unidad (' + T.unidades + ', locales, áreas comunes…). Edita, agrega o completa filas en la hoja "Unidades".'],
       ['2. ' + G + ': el ' + G.toLowerCase() + ' al que pertenece. Si escribes uno que no existe, se crea solo. "Orden" es su posición (en edificios, el número de nivel).'],
       ['3. Tipo: ' + TIPOS_UNIDAD.map(t => t[1]).join(', ') + '.'],
       ['4. Responsable, Correo y Teléfono: a quién se avisa cuando llega su visita. Avisar ingreso / Avisar salida: SI o NO.'],
       ['5. No cambies la columna "ID": así el sistema sabe qué unidad ya existía. Deja el ID vacío en las filas nuevas.'],
-      ['6. Las unidades que borres de la hoja NO se eliminan del sistema; para eliminar una, hazlo desde el plano.'],
-      ['7. Guarda el archivo y súbelo en Condominios → "Cargar Excel". Verás un resumen de cambios antes de aplicarlos.']] }
+      ['6. Las unidades que borres de la hoja NO se eliminan del sistema; para quitar una, archívala desde el plano.'],
+      ['7. Guarda el archivo y súbelo en Condominios → "Cargar Excel". Verás un resumen de cambios antes de aplicarlos.']];
+  const bytes = await XR.libro([
+    { name: 'Unidades', cols: COLS.map(c => [c[0], c[1], c[3]]), rows, footer: e.nombre + ' · ' + (viv ? 'Viviendas' : 'Unidades'), lists },
+    { name: 'Instrucciones', text: instr }
   ]);
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   a.download = 'Unidades ' + e.nombre.replace(/[^\p{L}\p{N} _.-]/gu, '') + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
@@ -1279,41 +1343,89 @@ async function leerTabla(file){
   });
   return Array.from(out, r => r || []);
 }
+const CAMPOS_VIV = ['fechaEntrega', 'propietario', 'propietarioNit', 'propietarioTel', 'propietarioEmail', 'm2', 'm2b', 'm2c', 'contadorAgua', 'contadorLuz', 'inquilino', 'inquilinoTel', 'inquilinoEmail', 'finca', 'folio', 'libro', 'ocupada', 'modelo'];
+/* Fecha de Excel (número de serie), dd/mm/aaaa o aaaa-mm-dd → aaaa-mm-dd */
+function fechaISO(v){
+  const t = String(v == null ? '' : v).trim(); if (!t) return '';
+  if (/^\d{4,5}(\.\d+)?$/.test(t)) { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(t)) * 864e5); return d.toISOString().slice(0, 10); }
+  let m = t.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/); if (m) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+  m = t.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/); if (m) return (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+  return t;
+}
+/* Encabezado → campo. ctx recuerda si las columnas siguientes son del propietario o del inquilino */
+function campoDeEncabezado(raw, ctx, viv){
+  const h = String(raw == null ? '' : raw).replace(/²/g, '2').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  if (!h) return '';
+  if (/inquilino|arrendatario/.test(h)) { ctx.p = 'inq'; return /^(cel|tel)/.test(h) ? 'inquilinoTel' : /^(email|correo)/.test(h) ? 'inquilinoEmail' : 'inquilino'; }
+  if (/propietario|dueno/.test(h)) { ctx.p = 'prop'; return /nit/.test(h) ? 'propietarioNit' : /^(cel|tel)/.test(h) ? 'propietarioTel' : /^(email|correo)/.test(h) ? 'propietarioEmail' : 'propietario'; }
+  if (/^nit/.test(h)) return 'propietarioNit';
+  if (/^(celular|telefono|tel|cel|movil)/.test(h)) return ctx.p === 'inq' ? 'inquilinoTel' : ctx.p === 'prop' ? 'propietarioTel' : 'telefono';
+  if (/^(email|correo|mail)/.test(h)) return ctx.p === 'inq' ? 'inquilinoEmail' : ctx.p === 'prop' ? 'propietarioEmail' : 'email';
+  if (/^(grupo|nivel|piso|sector|manzana|calle|etapa|torre|bloque)/.test(h)) return 'grupo';
+  if (/^orden/.test(h)) return 'orden';
+  if (/^(unidad|vivienda|apartamento|apto|casa|local|oficina)$/.test(h) || /^(unidad|vivienda)/.test(h) && !/tipodeunidad/.test(h)) return 'unidad';
+  if (/^fecha/.test(h)) return 'fechaEntrega';
+  if (h === 'm2' || h === 'm21' || h === 'mts2' || h === 'metros') return 'm2';
+  if (h === 'm22') return 'm2b';
+  if (h === 'm23') return 'm2c';
+  if (/^contador(agua|auga)|^agua/.test(h)) return 'contadorAgua';
+  if (/^contadorluz|^luz|^energia/.test(h)) return 'contadorLuz';
+  if (/^finca/.test(h)) return 'finca';
+  if (/^folio/.test(h)) return 'folio';
+  if (/^libro/.test(h)) return 'libro';
+  if (/^ocupad/.test(h)) return 'ocupada';
+  if (/^tipodeunidad/.test(h)) return 'tipo';
+  if (/^(tipo|modelo)/.test(h)) return viv ? 'modelo' : 'tipo';
+  if (/^(responsable|residente)/.test(h)) return 'responsable';
+  if (/^avisaringreso|^notificar$/.test(h)) return 'notificar';
+  if (/^avisarsalida/.test(h)) return 'notificarSalida';
+  if (/^id/.test(h)) return 'id';
+  return '';
+}
 async function importarPlantilla(input){
   const file = input.files && input.files[0]; input.value = ''; if (!file) return;
   const e = S.data.edificios.find(x => x.id === S.bld); if (!e) return;
+  const viv = condResidencial(e);
   let rows;
   try { rows = await leerTabla(file); } catch (err) { return fail(err); }
+  const hi = rows.findIndex(r => r.some(c => campoDeEncabezado(c, {}, viv) === 'unidad'));
+  if (hi < 0) return toast('No encontré la columna "Vivienda" o "Unidad". Usa la plantilla que descargas aquí.', true);
+  const ctx = {}, mapa = rows[hi].map(c => campoDeEncabezado(c, ctx, viv));
   const nrm = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
-  const hi = rows.findIndex(r => r.some(c => /^unidad/.test(nrm(c))));
-  if (hi < 0) return toast('No encontré la columna "Unidad". Usa la plantilla que descargas aquí.', true);
-  const H = rows[hi].map(nrm), col = re => H.findIndex(h => re.test(h));
-  const ix = { grupo: col(/^(grupo|nivel|sector|manzana|calle|etapa|torre|bloque)/), orden: col(/^orden/), unidad: col(/^unidad/), tipo: col(/^tipo/), responsable: col(/^(responsable|residente|propietario)/),
-    email: col(/^(correo|email)/), telefono: col(/^(telefono|celular|tel)/), notificar: col(/^avisaringreso|^notificar$/), notificarSalida: col(/^avisarsalida/), id: col(/^id/) };
   const tipoKey = v => { const n = nrm(v); const t = TIPOS_UNIDAD.find(x => nrm(x[1]) === n || nrm(x[0]) === n || (x[2] && nrm(x[2]) === n)); return t ? t[0] : (n ? 'otro' : ''); };
-  const filas = rows.slice(hi + 1).map(r => { const g = k => ix[k] >= 0 ? String(r[ix[k]] == null ? '' : r[ix[k]]).trim() : undefined; return { grupo: g('grupo'), orden: g('orden'), unidad: g('unidad'), tipo: ix.tipo >= 0 ? tipoKey(g('tipo')) : undefined, responsable: g('responsable'), email: g('email'), telefono: g('telefono'), notificar: g('notificar'), notificarSalida: g('notificarSalida'), id: g('id') }; }).filter(f => f.unidad);
+  const filas = rows.slice(hi + 1).map(r => {
+    const f = {}; mapa.forEach((k, j) => { if (k && f[k] === undefined) f[k] = String(r[j] == null ? '' : r[j]).trim(); });
+    if (f.tipo !== undefined) f.tipo = tipoKey(f.tipo);
+    if (f.fechaEntrega !== undefined) f.fechaEntrega = fechaISO(f.fechaEntrega);
+    if (f.ocupada !== undefined && f.ocupada) f.ocupada = /^(si|s|yes|y|1|true|verdadero|ocupada)$/i.test(f.ocupada.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) ? 'SI' : 'NO';
+    return f;
+  }).filter(f => f.unidad);
   if (!filas.length) return toast('La plantilla no tiene unidades.', true);
   // Resumen antes de aplicar
   const nk = v => String(v == null ? '' : v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
   const D = S.data, niv = D.niveles.filter(n => n.edificioId === e.id), nivN = {}; niv.forEach(n => nivN[nk(n.nombre)] = n);
   const ofs = D.oficinas.filter(o => o.edificioId === e.id), byId = {}; ofs.forEach(o => byId[o.id] = o);
+  const porNom = {}; ofs.forEach(o => { const k = nk(o.nombre); porNom[k] = porNom[k] === undefined ? o : null; });
+  const nivDed = nombre => { const m = String(nombre).match(/(\d+)\s*$/); if (!m) return null; const num = Number(m[1]), o = num >= 10000 ? Math.floor(num / 1000) : num >= 100 ? Math.floor(num / 100) : null; return o == null ? null : niv.find(n => Number(n.orden) === o) || null; };
   const sn = (v, d) => { const n = String(v == null ? '' : v).trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return !n ? d : (/^(SI|S|YES|Y|TRUE|VERDADERO|1)$/.test(n) ? 'SI' : 'NO'); };
-  const same = (a, b) => b === undefined || String(a || '') === String(b);
+  const same = (a, b) => b === undefined || String(a == null ? '' : a).trim() === String(b).trim() || (b !== '' && !isNaN(a) && !isNaN(b) && Number(a) === Number(b));
   let nuevas = 0, cambian = 0, iguales = 0; const gruposNuevos = new Set(), ejemplos = [];
   filas.forEach(f => {
-    const g = f.grupo || 'General', n = nivN[nk(g)]; if (!n) gruposNuevos.add(nk(g));
-    const cur = (f.id && byId[f.id]) || (n && ofs.find(o => o.nivelId === n.id && nk(o.nombre) === nk(f.unidad)));
+    let g = f.grupo || 'General', n = nivN[nk(g)], cur = null;
+    if (!f.grupo) { cur = (f.id && byId[f.id]) || porNom[nk(f.unidad)] || null; n = cur ? niv.find(x => x.id === cur.nivelId) : nivDed(f.unidad); if (n) g = n.nombre; else n = nivN[nk(g)]; }
+    if (!n) gruposNuevos.add(nk(g));
+    cur = cur || (f.id && byId[f.id]) || (n && ofs.find(o => o.nivelId === n.id && nk(o.nombre) === nk(f.unidad)));
     if (!cur) { nuevas++; if (ejemplos.length < 8) ejemplos.push('➕ ' + g + ' · ' + f.unidad); return; }
-    const dif = cur.nombre !== f.unidad || !same(cur.tipo, f.tipo || undefined) || !same(cur.responsable, f.responsable) || !same(cur.email, f.email) || !same(cur.telefono, f.telefono) ||
+    const dif = cur.nombre !== f.unidad || !same(cur.tipo, f.tipo || undefined) || ['responsable', 'email', 'telefono'].concat(CAMPOS_VIV).some(k => !same(cur[k], f[k])) ||
       (f.notificar !== undefined && (String(cur.notificar).toUpperCase() === 'NO' ? 'NO' : 'SI') !== sn(f.notificar, 'SI')) ||
       (f.notificarSalida !== undefined && (String(cur.notificarSalida).toUpperCase() === 'SI' ? 'SI' : 'NO') !== sn(f.notificarSalida, 'NO')) || !n || cur.nivelId !== n.id;
-    if (dif) { cambian++; if (ejemplos.length < 8) ejemplos.push('✎ ' + g + ' · ' + f.unidad + (f.responsable ? ' — ' + f.responsable : '')); } else iguales++;
+    if (dif) { cambian++; if (ejemplos.length < 8) ejemplos.push('✎ ' + g + ' · ' + f.unidad + ((f.propietario || f.responsable) ? ' — ' + (f.propietario || f.responsable) : '')); } else iguales++;
   });
   const bg = document.createElement('div'); bg.className = 'modal-bg';
-  bg.innerHTML = '<div class="modal"><h2>Cargar unidades</h2><p class="muted">' + esc(file.name) + ' → <b>' + esc(e.nombre) + '</b></p>' +
+  bg.innerHTML = '<div class="modal"><h2>Cargar ' + (viv ? 'viviendas' : 'unidades') + '</h2><p class="muted">' + esc(file.name) + ' → <b>' + esc(e.nombre) + '</b></p>' +
     '<div class="imp-kpis"><div><b>' + nuevas + '</b><span>nuevas</span></div><div><b>' + cambian + '</b><span>con cambios</span></div><div><b>' + iguales + '</b><span>sin cambios</span></div><div><b>' + gruposNuevos.size + '</b><span>' + esc(plural(grupoLbl(e))) + ' nuevos</span></div></div>' +
     (ejemplos.length ? '<div class="imp-ej">' + ejemplos.map(x => '<div>' + esc(x) + '</div>').join('') + ((nuevas + cambian) > ejemplos.length ? '<div class="muted">…y ' + (nuevas + cambian - ejemplos.length) + ' más</div>' : '') + '</div>' : '<p>No hay cambios que aplicar.</p>') +
-    '<p class="muted" style="font-size:13px">Las unidades que no estén en el archivo no se eliminan.</p><div class="row" style="margin-top:16px"><button class="btn ghost" data-x>Cancelar</button><button class="btn primary right" data-ok' + (nuevas + cambian ? '' : ' disabled') + '>Aplicar cambios</button></div></div>';
+    '<p class="muted" style="font-size:13px">Columnas reconocidas: ' + esc([...new Set(mapa.filter(Boolean))].length) + '. Las unidades que no estén en el archivo no se modifican.</p><div class="row" style="margin-top:16px"><button class="btn ghost" data-x>Cancelar</button><button class="btn primary right" data-ok' + (nuevas + cambian ? '' : ' disabled') + '>Aplicar cambios</button></div></div>';
   document.body.appendChild(bg);
   bg.querySelector('[data-x]').onclick = () => bg.remove();
   const ok = bg.querySelector('[data-ok]');
