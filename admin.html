@@ -260,6 +260,7 @@ window.Tour = (function(){
       <label>Contraseña</label><input id="l_pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
       <button class="btn primary" style="width:100%;justify-content:center;margin-top:18px" onclick="doLogin()" id="bLogin">Ingresar</button>
       <p style="text-align:center;margin-top:14px"><a href="#" onclick="forgot1();return false">¿Olvidaste tu contraseña?</a></p>
+      <p style="text-align:center;margin-top:4px" class="pwa-only"><a href="./" class="muted" style="font-size:13px">← Volver al inicio</a></p>
     </div>
     <div id="resetForm1" class="hide">
       <h3>Recuperar contraseña</h3>
@@ -543,6 +544,20 @@ function run(fn, ...args){
     .then(r => r.json()).then(j => { if (!j.ok) { const e = new Error(j.error); expired(e); throw e; } return j.data; });
 }
 const call = (action, p) => run('api', S.token, action, p);
+/* Abierto desde la portada sin enlace: el directorio dice a qué servidor pertenece el usuario */
+async function adminKey(v){ const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('bexv-admin:' + String(v || '').trim().toLowerCase()))); const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += A[d[i] % 32]; return s; }
+async function ensureApi(user){
+  if (HAS_GAS || apiUrl()) return;
+  const dir = (window.BEXV_CONFIG || {}).directoryUrl;
+  if (!dir) throw new Error('Abre el panel desde el enlace de tu correo de acceso.');
+  if (!String(user || '').trim()) throw new Error('Escribe tu usuario o correo.');
+  let j;
+  try { j = await fetch(dir, { method: 'POST', body: JSON.stringify({ action: 'lookup', codigo: await adminKey(user) }), redirect: 'follow' }).then(r => r.json()); }
+  catch (e) { throw new Error('Sin conexión a internet'); }
+  if (!j.ok) throw new Error('No encontramos ese usuario. Revisa cómo lo escribiste o entra con el enlace de tu correo de acceso.');
+  try { localStorage.setItem('bexv_api', JSON.stringify(j.data.api)); } catch (e) {}
+  try { const b = await run('getBootstrap'); applyLogo(b.logo, b.logoFondo, b.org); $('loginOrg').textContent = b.org || 'Panel de administración'; } catch (e) {}
+}
 const isAdmin = () => S.data && ['Propietario','Administrador'].includes(S.data.yo.rol);
 
 function toast(msg, err){ const t=document.createElement('div'); t.className='toast'+(err?' err':''); t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 3800); }
@@ -550,8 +565,10 @@ const fail = e => toast((e && e.message) || String(e), true);
 async function busy(btn, fn){ const txt=btn && btn.innerHTML; if(btn){btn.disabled=true;btn.innerHTML='<span class="spinner"></span>';} try{ return await fn(); } catch(e){ fail(e); } finally{ if(btn){btn.disabled=false;btn.innerHTML=txt;} } }
 
 /* ================== ARRANQUE ================== */
+if (HAS_GAS) document.querySelectorAll('.pwa-only').forEach(x => x.remove());
 (async function init(){
   try{
+    if (!HAS_GAS && !apiUrl()) { hide('vLoading'); $('loginOrg').textContent = 'Panel de administración'; show('vLogin'); return; }
     const b = await run('getBootstrap');
     applyLogo(b.logo, b.logoFondo, b.org);
     hide('vLoading');
@@ -590,9 +607,9 @@ function finishSetup(){
 
 /* ================== LOGIN ================== */
 function showLogin(){ ['resetForm1','resetForm2','inviteForm'].forEach(hide); show('loginForm'); }
-function doLogin(){ busy($('bLogin'), async () => { const r = await run('login', $('l_user').value, $('l_pass').value); S.token=r.token; store('bexv_tok', r.token); hide('vLogin'); await enterApp(); }); }
+function doLogin(){ busy($('bLogin'), async () => { await ensureApi($('l_user').value); const r = await run('login', $('l_user').value, $('l_pass').value); S.token=r.token; store('bexv_tok', r.token); hide('vLogin'); await enterApp(); }); }
 function forgot1(){ $('r_user').value = $('l_user').value; hide('loginForm'); show('resetForm1'); }
-function forgot2(btn){ busy(btn, async () => { const m = await run('solicitarReset', $('r_user').value); $('resetMsg').textContent = m; hide('resetForm1'); show('resetForm2'); }); }
+function forgot2(btn){ busy(btn, async () => { await ensureApi($('r_user').value); const m = await run('solicitarReset', $('r_user').value); $('resetMsg').textContent = m; hide('resetForm1'); show('resetForm2'); }); }
 function doReset(btn){ busy(btn, async () => { await run('confirmarReset', $('r_user').value, $('r_code').value, $('r_pass').value); toast('Contraseña actualizada. Ya puedes ingresar.'); $('l_user').value=$('r_user').value; showLogin(); }); }
 function doInvite(btn){
   if ($('i_pass').value !== $('i_pass2').value) return toast('Las contraseñas no coinciden', true);
