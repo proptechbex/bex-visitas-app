@@ -239,6 +239,21 @@ window.Tour = (function(){
   .fgrid .ff:first-child .fsec{margin-top:0;border-top:0;padding-top:0}
   .u.occ::before{content:'';position:absolute;bottom:5px;right:5px;width:6px;height:6px;border-radius:50%;background:#5f9e7f}
   .lg.occ{border-radius:50%;background:#5f9e7f;border-color:#5f9e7f;width:7px;height:7px}
+  .opts.nom-p{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .nom-row{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1px dashed var(--line);border-radius:14px;background:var(--panel2);min-height:52px;align-items:center}
+  .nom-chip{display:flex;align-items:center;gap:6px;padding:5px 6px 5px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+  .nom-chip.t-niv{border-color:rgba(201,165,76,.7)} .nom-chip.t-uni{border-color:rgba(95,158,127,.7)} .nom-chip.t-torre{border-color:rgba(109,143,214,.7)}
+  .nom-t{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .nom-chip input,.nom-chip select{margin:0;padding:4px 6px;width:auto;min-width:0;font-size:14px;border-radius:7px}
+  .nom-a{display:flex} .nom-a button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px;padding:0 4px} .nom-a button:hover{color:var(--gold)}
+  .nom-add{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px} .nom-add .muted{font-size:12px}
+  .nom-prev{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg)}
+  .nom-prev-h{display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px}
+  .nom-l{display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;padding:4px 0;border-top:1px dashed var(--line);font-size:13px} .nom-l:first-of-type{border-top:0}
+  .nom-ln{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nom-l code{display:inline-block;margin:2px 4px 2px 0;padding:2px 7px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);font-family:ui-monospace,Menlo,monospace;font-size:12px}
+  .nom-l code.dup{border-color:#b23a30;color:#b23a30}
+  .nom-warn{margin-top:8px;font-size:13px;color:#b23a30}
   .imp-ej{font-size:13px;border:1px solid var(--line);border-radius:12px;padding:10px;max-height:180px;overflow:auto;display:flex;flex-direction:column;gap:3px}
   .tblwrap{overflow:auto}
   .topbar,.bnav{display:none}
@@ -991,6 +1006,7 @@ function renderEdificios(){
     '<div class="row plano-tools"><input id="planoQ" placeholder="Buscar unidad o responsable…" oninput="planoBuscar(this.value)" style="max-width:260px">' +
       '<div class="right row"><button class="btn sm" onclick="descargarPlantilla(\'' + e.id + '\')" title="Excel con todas las unidades para editar">⬇ Plantilla Excel</button>' +
       '<button class="btn sm" onclick="$(\'impFile\').click()" title="Sube la plantilla con los cambios">⬆ Cargar Excel</button>' +
+      (T.vertical ? '<button class="btn sm" onclick="formNomenclatura(\'' + e.id + '\')" title="Arma o cambia cómo se llaman las unidades">🏷 Nomenclatura</button>' : '') +
       '<button class="btn sm primary" id="t_newLvl" onclick="formNivel(null,\'' + e.id + '\')">+ ' + esc(G) + '</button></div></div>' +
     (grupos.length ? planoHTML(grupos, e, true) : '<div class="empty"><span class="ic">🧱</span>Este condominio aún no tiene ' + esc(T.grupos) + '. Agrega uno o carga la plantilla de Excel.</div>');
   if ($('planoQ') && S.planoQ) { $('planoQ').value = S.planoQ; planoBuscar(S.planoQ); }
@@ -1056,6 +1072,14 @@ async function delNivel(id){
 }
 /* Siguientes nombres: continúa la numeración que ya tiene el grupo (101, 102… o A-1, A-2…) */
 function nombresSeguidos(e, g, cant, pref, tipo){
+  const N = leerNom(e);
+  if (N && tipoCond(e).vertical && !N.b.some(b => b.t === 'uni' && /^corr/.test(b.f))) {
+    const n = S.data.niveles.find(x => x.id === g.id) || { nombre: '', orden: g.orden };
+    const L = { nombre: n.nombre, num: Number(n.orden) || g.orden || 0, renombrado: !/^nivel\s*-?\d+$/i.test(String(n.nombre).trim()), desde: g.unidades.length, unidades: Array.from({ length: cant }, () => ({ tipo })) };
+    const usados = new Set(g.unidades.map(u => String(u.nombre).toLowerCase()));
+    const lista = nomNombres(N, [L])[0];
+    if (!lista.some(x => !x || usados.has(x.toLowerCase()))) return lista.map(nombre => ({ nombre, tipo }));
+  }
   const T = tipoCond(e), nums = g.unidades.map(u => { const m = String(u.nombre).match(/(\d+)\s*$/); return m ? Number(m[1]) : null; }).filter(x => x != null);
   const base = g.unidades.length ? g.unidades[g.unidades.length - 1].nombre.replace(/\d+\s*$/, '') : ((pref ? pref + ' ' : '') + (T.vertical ? '' : ''));
   let next = nums.length ? Math.max(...nums) + 1 : (T.vertical && g.orden > 0 ? g.orden * 100 + 1 : 1);
@@ -1122,6 +1146,101 @@ async function delOficina(id){
 }
 function autoNext(){ }
 
+/* ---------- Nomenclatura de la torre (constructor de nombres) ---------- */
+const NOM_FMT = { niv: [['num', '5'], ['num2', '05'], ['letra', 'E']], uni: [['num2', '01'], ['num', '1'], ['letra', 'A'], ['corr', 'Corrido 1, 2, 3'], ['corr3', 'Corrido 001']] };
+const NOM_LBL = { txt: 'Texto', torre: 'Torre', niv: 'Nivel', uni: 'Unidad', tipo: 'Tipo (Apto/Local)' };
+function nomPresets(tipoCondKey){
+  const T = TIPOS_COND[tipoCondKey] || TIPOS_COND.edificio_residencial, pre = tipoCondKey === 'mixto' ? [{ t: 'tipo' }, { t: 'txt', v: ' ' }] : (T.pref ? [{ t: 'txt', v: T.pref + ' ' }] : []);
+  return {
+    nivel: { n: 'Por nivel', d: '101, 102 … 201', b: pre.concat([{ t: 'niv', f: 'num' }, { t: 'uni', f: 'num2' }]) },
+    letra: { n: 'Nivel + letra', d: '1A, 1B … 2A', b: pre.concat([{ t: 'niv', f: 'num' }, { t: 'uni', f: 'letra' }]) },
+    torre: { n: 'Torre-Nivel-Unidad', d: 'A-0501, A-0502', b: (tipoCondKey === 'mixto' ? pre : []).concat([{ t: 'torre' }, { t: 'txt', v: '-' }, { t: 'niv', f: 'num2' }, { t: 'uni', f: 'num2' }]) },
+    corr: { n: 'Corrido', d: '1, 2, 3 … en toda la torre', b: pre.concat([{ t: 'uni', f: 'corr' }]) }
+  };
+}
+function nomNueva(tipoCondKey){ return { b: JSON.parse(JSON.stringify(nomPresets(tipoCondKey).nivel.b)), torre: 'A', usarNombre: true, preset: 'nivel' }; }
+const prefTipo = t => (TIPOS_UNIDAD.find(x => x[0] === t) || [, , ''])[2] || '';
+/* niveles: [{ num, nombre, renombrado, unidades:[{tipo}], desde }] → nombres por nivel */
+function nomNombres(N, niveles, kBase){
+  let k = kBase || 0;
+  return niveles.map(L => { const cnt = L.unidades.length + (L.desde || 0); return L.unidades.map((u, j0) => { const j = j0 + (L.desde || 0); k++;
+    return N.b.map(b => {
+      if (b.t === 'txt') return b.v || '';
+      if (b.t === 'torre') return N.torre || '';
+      if (b.t === 'tipo') return prefTipo(u.tipo);
+      if (b.t === 'niv') { if (N.usarNombre && L.renombrado) return L.nombre; return b.f === 'num2' ? String(L.num).padStart(2, '0') : b.f === 'letra' ? (L.num > 0 ? letraN(L.num - 1) : String(L.num)) : String(L.num); }
+      if (b.t === 'uni') return b.f === 'num2' ? String(j + 1).padStart(Math.max(2, String(cnt).length), '0') : b.f === 'letra' ? letraN(j) : b.f === 'corr' ? String(k) : b.f === 'corr3' ? String(k).padStart(3, '0') : String(j + 1);
+      return '';
+    }).join('').replace(/\s+/g, ' ').trim(); }); });
+}
+function nomRepetidos(listas){ const v = new Set(), d = new Set(); listas.flat().forEach(n => { const k = n.toLowerCase(); if (v.has(k)) d.add(n); v.add(k); }); return [...d]; }
+/* UI: S.NOM = { N, niveles: () => [...], tipo, onChange } */
+function nomUI(){
+  const C = S.NOM, N = C.N, P = nomPresets(C.tipo), hayTorre = N.b.some(b => b.t === 'torre'), hayNiv = N.b.some(b => b.t === 'niv');
+  return '<div class="opts small nom-p">' + Object.entries(P).map(([k, p]) => '<button class="opt ' + (N.preset === k ? 'on' : '') + '" onclick="nomPreset(\'' + k + '\')"><b>' + p.n + '</b><span>' + p.d + '</span></button>').join('') + '</div>' +
+    '<label>Arma el nombre (en orden)</label><div class="nom-row" id="nomRow">' + N.b.map((b, i) => '<div class="nom-chip t-' + b.t + '"><span class="nom-t">' + NOM_LBL[b.t] + '</span>' +
+      (b.t === 'txt' ? '<input value="' + esc(b.v || '') + '" placeholder="texto" oninput="nomSet(' + i + ',\'v\',this.value)" size="' + Math.max(2, (b.v || '').length + 1) + '">'
+        : NOM_FMT[b.t] ? '<select onchange="nomSet(' + i + ',\'f\',this.value,1)">' + NOM_FMT[b.t].map(f => '<option value="' + f[0] + '"' + (b.f === f[0] ? ' selected' : '') + '>' + f[1] + '</option>').join('') + '</select>' : '') +
+      '<span class="nom-a"><button title="Mover a la izquierda" onclick="nomMove(' + i + ',-1)">‹</button><button title="Mover a la derecha" onclick="nomMove(' + i + ',1)">›</button><button title="Quitar" onclick="nomDel(' + i + ')">×</button></span></div>').join('') + '</div>' +
+    '<div class="nom-add"><span class="muted">Agregar:</span>' + [['txt', '+ Texto'], ['sep-', '+ Guion -'], ['sep ', '+ Espacio'], ['torre', '+ Torre'], ['niv', '+ Nivel'], ['uni', '+ Unidad'], C.tipo === 'mixto' ? ['tipo', '+ Tipo'] : null].filter(Boolean).map(a => '<button class="btn sm ghost" onclick="nomAdd(\'' + a[0] + '\')">' + esc(a[1]) + '</button>').join('') + '</div>' +
+    '<div class="' + (hayTorre && hayNiv ? 'two' : '') + '">' + (hayTorre ? '<div><label>Código de la torre</label><input value="' + esc(N.torre || '') + '" placeholder="Ej. A, T1, Norte" oninput="nomSet(-1,\'torre\',this.value)"></div>' : '') +
+    (hayNiv ? '<div><label class="switch" style="margin-top:' + (hayTorre ? 22 : 12) + 'px"><input type="checkbox" ' + (N.usarNombre ? 'checked' : '') + ' onchange="nomSet(-1,\'usarNombre\',this.checked)"><div><b>Usar el nombre de los niveles renombrados</b><span>Ej. PH en lugar del número</span></div></label></div>' : '') + '</div>' +
+    '<div id="nomPrev" class="nom-prev"></div>';
+}
+function nomPintarPrev(){
+  const C = S.NOM, box = $('nomPrev'); if (!box) return;
+  const niv = C.niveles(), listas = nomNombres(C.N, niv), dup = nomRepetidos(listas), total = listas.flat().length;
+  const idx = niv.map((_, i) => i);
+  box.innerHTML = '<div class="nom-prev-h"><b>Vista previa</b><span class="muted">' + total + ' nombres</span></div>' +
+    (niv.length > 6 ? idx.slice(-3).reverse().concat([-1]).concat(idx.slice(0, 2).reverse()) : idx.slice().reverse()).map(i => i < 0 ? '<div class="nom-l muted">⋯</div>' :
+      '<div class="nom-l"><span class="nom-ln">' + esc(niv[i].nombre) + '</span><span>' + listas[i].slice(0, 6).map(n => '<code class="' + (dup.includes(n) ? 'dup' : '') + '">' + esc(n || '∅') + '</code>').join('') + (listas[i].length > 6 ? '<span class="muted"> +' + (listas[i].length - 6) + '</span>' : '') + '</span></div>').join('') +
+    (dup.length ? '<div class="nom-warn">⚠ Hay ' + dup.length + ' nombre(s) repetido(s), por ejemplo <b>' + esc(dup[0]) + '</b>. Agrega el <b>Nivel</b> o usa <b>Corrido</b> para que cada unidad sea única.</div>' : '') +
+    (listas.flat().some(n => !n) ? '<div class="nom-warn">⚠ Algunas unidades quedan sin nombre: agrega al menos Nivel o Unidad.</div>' : '');
+  C.ok = !dup.length && !listas.flat().some(n => !n);
+  C.onChange && C.onChange();
+}
+function nomPintar(){ const box = $('nomBox'); if (box) { box.innerHTML = nomUI(); nomPintarPrev(); } }
+function nomSet(i, k, v, re){ const N = S.NOM.N; if (i < 0) N[k] = v; else N.b[i][k] = v; N.preset = ''; if (re || k === 'usarNombre') nomPintar(); else { if (k === 'v' && i >= 0) { const inp = $('nomRow').children[i].querySelector('input'); inp && (inp.size = Math.max(2, v.length + 1)); } nomPintarPrev(); } }
+function nomPreset(k){ const C = S.NOM; C.N.b = JSON.parse(JSON.stringify(nomPresets(C.tipo)[k].b)); C.N.preset = k; nomPintar(); }
+function nomAdd(t){ const N = S.NOM.N; N.b.push(t === 'sep-' ? { t: 'txt', v: '-' } : t === 'sep ' ? { t: 'txt', v: ' ' } : t === 'txt' ? { t: 'txt', v: '' } : t === 'niv' ? { t: 'niv', f: 'num' } : t === 'uni' ? { t: 'uni', f: 'num2' } : { t: t }); N.preset = ''; nomPintar(); }
+function nomMove(i, d){ const b = S.NOM.N.b, j = i + d; if (j < 0 || j >= b.length) return; [b[i], b[j]] = [b[j], b[i]]; S.NOM.N.preset = ''; nomPintar(); }
+function nomDel(i){ S.NOM.N.b.splice(i, 1); S.NOM.N.preset = ''; nomPintar(); }
+const leerNom = e => { try { const n = JSON.parse(e && e.nomenclatura || ''); return n && Array.isArray(n.b) ? n : null; } catch (_) { return null; } };
+/* Niveles de un condominio existente, para la nomenclatura */
+function nivelesDe(e){
+  return S.data.niveles.filter(n => n.edificioId === e.id).map(n => ({ id: n.id, nombre: n.nombre, num: Number(n.orden) || 0, renombrado: !/^nivel\s*-?\d+$/i.test(String(n.nombre).trim()),
+    unidades: S.data.oficinas.filter(o => o.nivelId === n.id && o.tipo !== 'area').sort((a, b) => natCmp(a.nombre, b.nombre)) }))
+    .filter(L => L.unidades.length && !/^[aá]reas comunes$/i.test(String(L.nombre).trim())).sort((a, b) => a.num - b.num);
+}
+/* Pantalla para (re)armar la nomenclatura de una torre ya creada */
+function formNomenclatura(id){
+  const e = S.data.edificios.find(x => x.id === id); if (!e) return;
+  const niv = nivelesDe(e);
+  S.NOM = { N: leerNom(e) || nomNueva(e.tipo || 'edificio_oficinas'), tipo: e.tipo || 'edificio_oficinas', niveles: () => niv, onChange: () => {
+    const listas = nomNombres(S.NOM.N, niv); let n = 0; const ej = [];
+    niv.forEach((L, i) => L.unidades.forEach((u, j) => { if (u.nombre !== listas[i][j]) { n++; if (ej.length < 6) ej.push(esc(u.nombre) + ' → <b>' + esc(listas[i][j]) + '</b>'); } }));
+    $('nomCambios').innerHTML = n ? '<b>' + n + '</b> unidad(es) cambiarán de nombre: ' + ej.join(', ') + (n > ej.length ? '…' : '') : 'Los nombres actuales ya siguen esta nomenclatura.';
+    $('nomOk').disabled = !S.NOM.ok; $('nomOk').dataset.n = n;
+  } };
+  const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.id = 'nomBg';
+  bg.innerHTML = '<div class="modal wide" style="max-width:760px"><div class="row"><h2 style="margin:0">🏷 Nomenclatura de ' + esc(e.nombre) + '</h2><button class="btn sm ghost right" data-x>✕</button></div>' +
+    '<p class="muted">Arma cómo se llama cada unidad. Se aplica a las ' + niv.reduce((t, L) => t + L.unidades.length, 0) + ' unidades de la torre (las áreas comunes no cambian) y se usa para las unidades que agregues después.</p><div id="nomBox"></div>' +
+    '<div class="cf-note" id="nomCambios" style="margin-top:12px"></div><div class="row" style="margin-top:16px"><button class="btn ghost" data-x>Cancelar</button><button class="btn primary right" id="nomOk">Aplicar nomenclatura</button></div></div>';
+  document.body.appendChild(bg);
+  bg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => bg.remove());
+  nomPintar();
+  $('nomOk').onclick = async () => {
+    const n = Number($('nomOk').dataset.n || 0), listas = nomNombres(S.NOM.N, niv);
+    if (n && !(await confirmar({ tono: 'neutral', titulo: 'Renombrar ' + n + ' unidad(es)', texto: 'Los oficiales verán los nombres nuevos al sincronizar. Las visitas ya registradas conservan el nombre que tenían.', accion: 'Renombrar' }))) return;
+    try {
+      await call('saveEdificio', { id: e.id, nomenclatura: JSON.stringify(S.NOM.N) });
+      const filas = []; niv.forEach((L, i) => L.unidades.forEach((u, j) => { if (u.nombre !== listas[i][j]) filas.push({ id: u.id, grupo: L.nombre, unidad: listas[i][j] }); }));
+      if (filas.length) await call('importarUnidades', { edificioId: e.id, filas });
+      bg.remove(); await refresh(); toast(filas.length ? '✓ ' + filas.length + ' unidad(es) renombradas' : '✓ Nomenclatura guardada');
+    } catch (err) { fail(err); }
+  };
+}
+
 /* ---------- Asistente para crear un condominio ---------- */
 function wizCondominio(){
   S.W = { step: 0, tipo: '', nombre: '', direccion: '', n: 10, inicio: 1, por: 4, iguales: true, custom: [], agrup: 'Sector', num: 'nivel', pref: '', amen: ['Administración'], otra: '' };
@@ -1144,7 +1263,10 @@ function wizGrupos(){
   wizCustom();
   const filas = (W.iguales || (!T.vertical && W.agrup === 'Ninguna')) ? W.custom.map(c => Object.assign({}, c, { cant: Number(W.por) || 0, tipo: W.tipo === 'mixto' ? (W.tipoTodos || 'apartamento') : T.ut })) : W.custom;
   let k = 0;
-  filas.forEach((f, i) => {
+  if (T.vertical) {
+    const niv = wizNiveles(filas), listas = nomNombres(W.nom || (W.nom = nomNueva(W.tipo)), niv);
+    niv.forEach((L, i) => out.push({ nombre: L.nombre, orden: L.num, unidades: L.unidades.map((u, j) => ({ nombre: listas[i][j], tipo: u.tipo })) }));
+  } else filas.forEach((f, i) => {
     const num = T.vertical ? Number(W.inicio) + i : i + 1;
     const code = T.vertical ? String(num) : (wizAg()[2] === 'letra' ? letraN(i) : String(i + 1));
     const tp = f.tipo || T.ut, pref = W.tipo === 'mixto' ? (TIPOS_UNIDAD.find(t => t[0] === tp) || [, , ''])[2] : W.pref;
@@ -1163,6 +1285,12 @@ function wizGrupos(){
   const amen = W.amen.concat(String(W.otra || '').split(',').map(x => x.trim()).filter(Boolean));
   if (amen.length) out.push({ nombre: 'Áreas comunes', orden: 0, unidades: amen.map(a => ({ nombre: a, tipo: 'area' })) });
   return out;
+}
+function wizNiveles(filas){
+  const W = S.W, T = wizT();
+  if (!filas) { wizCustom(); filas = W.iguales ? W.custom.map(c => Object.assign({}, c, { cant: Number(W.por) || 0, tipo: W.tipo === 'mixto' ? (W.tipoTodos || 'apartamento') : T.ut })) : W.custom; }
+  return filas.map((f, i) => { const cant = Math.max(0, Math.min(500, Number(f.cant) || 0)), tp = f.tipo || T.ut;
+    return { nombre: String(f.nombre || '').trim() || ('Nivel ' + (Number(W.inicio) + i)), num: Number(W.inicio) + i, renombrado: f.auto === false, unidades: Array.from({ length: cant }, () => ({ tipo: tp })) }; });
 }
 function wizSet(k, v, re){ S.W[k] = v; if (re) wizRender(); else wizHint(); }
 function wizHint(){
@@ -1201,12 +1329,19 @@ function wizRender(){
         '<label>¿Todos tienen la misma cantidad de casas?</label>' + yesNo('iguales', W.iguales, 'Sí, todos iguales', 'No, varían') +
         (W.iguales ? '<label>Casas por ' + wizAg()[0].toLowerCase() + '</label>' + num('por', W.por, 0, 500) : wizTabla());
     }
+  } else if (W.step === 3 && T.vertical) {
+    W.nom = W.nom || nomNueva(W.tipo);
+    S.NOM = { N: W.nom, tipo: W.tipo, niveles: () => wizNiveles(), ordenDesc: true, onChange: () => { wizHint(); } };
+    h = '<h2>Nomenclatura de la torre</h2><p class="muted" style="margin-top:0">Arma cómo se llamará cada ' + esc(T.unidad.toLowerCase()) + ': elige un modelo o combina bloques (texto, torre, nivel y número de unidad).</p><div id="nomBox"></div>' +
+      '<h3 style="margin-top:22px">Áreas comunes</h3><p class="muted" style="margin-top:-4px">Destinos que no son unidades, para que el oficial también pueda registrar visitas ahí.</p><div class="chips">' +
+      AREAS.map(a => '<label class="chip"><input type="checkbox" ' + (W.amen.includes(a) ? 'checked' : '') + ' onchange="wizAmen(\'' + a + '\', this.checked)">' + a + '</label>').join('') + '</div>' +
+      '<input style="margin-top:10px" value="' + esc(W.otra) + '" placeholder="Otras, separadas por coma (ej. Cancha, Bodega)" oninput="wizSet(\'otra\', this.value)">';
   } else if (W.step === 3) {
     const g = wizGrupos(), ej = (g.find(x => !esArea(x) && x.unidades.length) || { unidades: [] }).unidades.slice(0, 3).map(u => u.nombre).join(', ');
     const opts = T.vertical ? [['nivel', 'Por nivel', '101, 102 … 201, 202'], ['letra', 'Nivel + letra', '1A, 1B … 2A, 2B'], ['correlativo', 'Correlativo', '1, 2, 3 … en todo el edificio']]
       : (W.agrup === 'Ninguna' ? [['grupo', 'Correlativo', '1, 2, 3 …']] : [['grupo', 'Por ' + wizAg()[0].toLowerCase(), (wizAg()[2] === 'letra' ? 'A-1, A-2 … B-1' : '1-1, 1-2 … 2-1')], ['correlativo', 'Correlativo', '1, 2, 3 … en todo el residencial']]);
     if (!opts.find(o => o[0] === W.num)) W.num = opts[0][0];
-    h = '<h2>¿Cómo se numeran las ' + esc(T.unidades) + '?</h2><div class="opts small">' + opts.map(o => '<button class="opt ' + (W.num === o[0] ? 'on' : '') + '" onclick="wizSet(\'num\', \'' + o[0] + '\', 1)"><b>' + o[1] + '</b><span>' + o[2] + '</span></button>').join('') + '</div>' +
+    h = '<h2>¿Cómo se numeran las casas?</h2><div class="opts small">' + opts.map(o => '<button class="opt ' + (W.num === o[0] ? 'on' : '') + '" onclick="wizSet(\'num\', \'' + o[0] + '\', 1)"><b>' + o[1] + '</b><span>' + o[2] + '</span></button>').join('') + '</div>' +
       (W.tipo !== 'mixto' ? '<label>Texto antes del número</label><input value="' + esc(W.pref) + '" placeholder="Ej. ' + esc(T.pref || 'Unidad') + '" oninput="wizSet(\'pref\', this.value);wizEj()"><div class="help">Así se verá: <b id="wizEj">' + esc(ej || '—') + '</b></div>' : '<div class="help">Cada unidad lleva su tipo (Apto, Oficina, Local). Así se verá: <b>' + esc(ej || '—') + '</b></div>') +
       '<h3 style="margin-top:22px">Áreas comunes</h3><p class="muted" style="margin-top:-4px">Destinos que no son unidades, para que el oficial también pueda registrar visitas ahí.</p><div class="chips">' +
       AREAS.map(a => '<label class="chip"><input type="checkbox" ' + (W.amen.includes(a) ? 'checked' : '') + ' onchange="wizAmen(\'' + a + '\', this.checked)">' + a + '</label>').join('') + '</div>' +
@@ -1216,7 +1351,7 @@ function wizRender(){
     h = '<h2>Vista previa</h2><p class="muted">' + esc(W.nombre) + ': <b>' + g.filter(x => !esArea(x)).length + ' ' + (T.vertical ? 'niveles' : wizAg()[1]) + '</b>, <b>' + u + ' ' + esc(T.unidades) + '</b>' + (a ? ' y <b>' + a + ' áreas comunes</b>' : '') + '. Después de crearlo puedes editar cualquier unidad desde el plano o con la plantilla de Excel.</p>' +
       '<div class="wiz-prev">' + planoHTML(g.map(x => Object.assign({}, x, { unidades: x.unidades.slice(0, 120) })), { nombre: W.nombre, tipo: W.tipo, agrupacion: W.agrup }, false) + '</div>';
   }
-  b.innerHTML = h; wizHint();
+  b.innerHTML = h; if (W.step === 3 && T.vertical) nomPintar(); wizHint();
   if (W.step === 1) setTimeout(() => { const f = $('wNom'); f && f.focus(); }, 30);
 }
 function wizTabla(){
@@ -1233,6 +1368,7 @@ function wizTipo(k){
   const W = S.W, T = TIPOS_COND[k];
   W.tipo = k; W.pref = T.pref; W.num = T.vertical ? 'nivel' : 'grupo'; W.iguales = k !== 'mixto';
   if (k === 'residencial_casas') { W.n = 4; W.por = 20; } else if (k === 'edificio_oficinas') { W.n = 10; W.por = 6; } else if (k === 'comercial') { W.n = 3; W.por = 12; } else { W.n = 12; W.por = 4; }
+  W.nom = T.vertical ? nomNueva(k) : null;
   W.custom = []; W.amen = k === 'residencial_casas' ? ['Administración', 'Garita', 'Salón social'] : k === 'edificio_residencial' ? ['Administración', 'Recepción / Lobby', 'Gimnasio', 'Salón social'] : ['Administración', 'Recepción / Lobby'];
   W.step = 1; wizRender();
 }
@@ -1242,10 +1378,11 @@ async function wizGo(d){
   if (W.step === 0 && !W.tipo) return toast('Elige el tipo de condominio', true);
   if (W.step === 1 && !String(W.nombre).trim()) return toast('Escribe el nombre del condominio', true);
   if (W.step === 2) { const g = wizGrupos(), u = g.reduce((t, x) => t + x.unidades.length, 0); if (!u) return toast('Indica cuántas unidades hay', true); if (u > 6000) return toast('Son demasiadas unidades para un solo condominio', true); }
+  if (W.step === 3 && wizT().vertical && S.NOM && !S.NOM.ok) return toast('Revisa la nomenclatura: hay nombres repetidos o vacíos', true);
   if (W.step < 4) { W.step++; return wizRender(); }
   const T = wizT(), g = wizGrupos();
   await busy($('wizNext'), async () => {
-    const r = await call('crearCondominio', { condominio: { nombre: W.nombre.trim(), direccion: W.direccion.trim(), tipo: W.tipo, agrupacion: T.vertical ? '' : W.agrup }, grupos: g });
+    const r = await call('crearCondominio', { condominio: { nombre: W.nombre.trim(), direccion: W.direccion.trim(), tipo: W.tipo, agrupacion: T.vertical ? '' : W.agrup, nomenclatura: T.vertical && W.nom ? JSON.stringify(W.nom) : '' }, grupos: g });
     $('wizBg').remove(); S.bld = r.id; await refresh(); go('edif');
     toast('✓ ' + W.nombre + ' creado: ' + r.unidades + ' unidades');
   });
