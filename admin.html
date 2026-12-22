@@ -2030,7 +2030,7 @@ function renderTable(){
     (rows.length ? rows.map(v => '<tr><td data-l="Fecha">'+esc(v.fecha)+'</td><td data-l="Entrada">'+esc(v.hora)+(v.registroOffline==='SI'?' <span title="Registrado sin internet">📴</span>':'')+(v.modificado?' <span title="Editado: '+esc(v.modificado)+'">✎</span>':'')+'</td>'+
       '<td data-l="Salida">'+(v.estado==='DENEGADO'?'<span class="pill deny">Denegado</span>':v.salida?esc(v.salida):'<span class="pill">Dentro</span>')+'</td>'+
       '<td data-l="Visitante"><div><b>'+esc((v.nombres+' '+v.apellidos).trim()||'—')+'</b>'+(v.alerta?'<div style="color:var(--bad);font-size:12px">⛔ '+esc(v.alerta)+'</div>':'')+'</div></td>'+
-      '<td data-l="Documento"><div>'+esc(v.tipoDocumento)+'<div class="muted" style="font-size:12px">'+esc(v.numeroDocumento)+'</div></div></td>'+
+      '<td data-l="Documento"><div>'+esc(v.tipoDocumento)+'<div class="muted" style="font-size:12px">'+esc(v.numeroDocumento)+'</div>'+(v.codigoAcceso?'<div style="font-size:12px">🔑 '+esc(v.codigoAcceso)+'</div>':'')+'</div></td>'+
       '<td data-l="Destino"><div>'+esc(v.oficina)+'<div class="muted" style="font-size:12px">'+esc(v.nivel)+' · '+esc(v.edificio)+'</div></div></td><td data-l="Oficial">'+esc(v.oficial)+'</td>'+
       '<td data-l="Fotos">'+(v.fotoFrente?'<a href="'+esc(v.fotoFrente)+'" target="_blank">Frente</a>':'')+(v.fotoReverso?' · <a href="'+esc(v.fotoReverso)+'" target="_blank">Reverso</a>':'')+(v.fotoFrente||v.fotoReverso?'':'<span class="muted">manual</span>')+'</td>'+
       (adm?'<td class="full" style="white-space:nowrap"><button class="btn sm ghost" title="Editar" onclick="editVisit(\''+v.id+'\')">✎</button><button class="btn sm ghost" title="Marcar no grato" onclick="ngFromVisit(\''+v.id+'\')">⛔</button><button class="btn sm ghost danger" title="Anular" onclick="delVisit(\''+v.id+'\')">⊘</button></td>':'')+'</tr>').join('')
@@ -2044,8 +2044,8 @@ function editVisit(id){
     {k:'tipoDocumento',label:'Tipo de documento',type:'select',options:['','DPI','Pasaporte','Licencia de conducir','Carné de residencia','Cédula extranjera','Otro']},
     {k:'numeroDocumento',label:'Número de documento'},{k:'nombres',label:'Nombres'},{k:'apellidos',label:'Apellidos'},
     {k:'oficinaId',label:'Destino',type:'select',options:[['','(sin cambio)']].concat(ofis)},
-    {k:'motivo',label:'Motivo'},{k:'salida',label:'Hora de salida',type:'time'}], Object.assign({}, v, {oficinaId: cur?cur.id:''}),
-    async x => { const c={}; ['tipoDocumento','numeroDocumento','nombres','apellidos','oficinaId','motivo','salida'].forEach(k=>c[k]=x[k]); await call('editVisita',{id, cambios:c}); await loadVisitas(); toast('Registro actualizado (queda en auditoría)'); },
+    {k:'motivo',label:'Motivo'},{k:'codigoAcceso',label:'Código de acceso'},{k:'salida',label:'Hora de salida',type:'time'}], Object.assign({}, v, {oficinaId: cur?cur.id:''}),
+    async x => { const c={}; ['tipoDocumento','numeroDocumento','nombres','apellidos','oficinaId','motivo','codigoAcceso','salida'].forEach(k=>c[k]=x[k]); await call('editVisita',{id, cambios:c}); await loadVisitas(); toast('Registro actualizado (queda en auditoría)'); },
     'Los cambios quedan en Auditoría con el valor anterior.');
 }
 async function delVisit(id){
@@ -2310,7 +2310,7 @@ const XR = (() => {
       ['Nombres', 20, v => v.nombres, 't'], ['Apellidos', 20, v => v.apellidos, 't'], ['Tipo de documento', 19, v => v.tipoDocumento, 't'],
       ['No. de documento', 17, v => v.numeroDocumento, 't'], ['Nacionalidad', 13, v => v.nacionalidad, 't'], ['Sexo', 6, v => v.sexo, 't'],
       ['Condominio', 18, v => v.edificio, 't'], ['Nivel / sector', 12, v => v.nivel, 't'], ['Unidad / destino', 26, v => v.oficina, 't'],
-      ['Responsable', 18, v => v.responsable, 't'], ['Motivo', 20, v => v.motivo, 't'], ['Oficial', 16, v => v.oficial, 't'], ['Turno', 10, v => v.turno, 't'],
+      ['Responsable', 18, v => v.responsable, 't'], ['Motivo', 20, v => v.motivo, 't'], ['Código de acceso', 16, v => v.codigoAcceso || '', 't'], ['Oficial', 16, v => v.oficial, 't'], ['Turno', 10, v => v.turno, 't'],
       ['Alerta', 22, v => v.alerta, 't'], ['Lectura', 10, v => /manual/i.test(v.motorLectura || '') ? 'Manual' : (v.motorLectura ? 'Automática' : ''), 't'],
       ['Sin internet', 9, v => v.registroOffline === 'SI' ? 'Sí' : 'No', 't'], ['Editado', 18, v => v.modificado, 't'],
       ['Foto frente', 10, v => v.fotoFrente, 'u'], ['Foto reverso', 10, v => v.fotoReverso, 'u']

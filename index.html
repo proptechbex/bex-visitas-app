@@ -65,18 +65,6 @@
   @media(max-width:600px){ .tour-tip{left:12px!important;right:12px;width:auto} }
   .help-btn{background:none;border:1px solid var(--line);color:var(--gold);border-radius:99px;width:34px;height:34px;cursor:pointer;font:800 15px Manrope,sans-serif}
   .btn.primary:hover{filter:brightness(1.07)}
-  #destPick input[type=search]{font-size:17px;padding:13px 14px;border-color:var(--gold)}
-  .dp-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:7px;padding-top:4px} .dp-chips:empty,.dp-lbl:empty{display:none}
-  #dpTorres{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
-  .dp-lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:12px}
-  .dp-chip{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:11px 6px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .dp-chip.largo{grid-column:span 3}
-  .dp-chip.on{background:var(--gold);border-color:var(--gold);color:#1a1a1a}
-  .dp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
-  .dp-u{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;cursor:pointer;min-height:58px}
-  .dp-u:active{border-color:var(--gold);background:var(--panel2)} .dp-u b{font-size:17px} .dp-u span{font-size:12px;color:var(--muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .dp-u .dp-n{color:var(--gold)}
-  .dp-hint{grid-column:1/-1;margin:4px 0}
-  .dp-sel{display:flex;gap:10px;align-items:center;padding:13px 14px;border:1px solid var(--gold);border-radius:12px;background:var(--panel)} .dp-sel b{font-size:18px;display:block} .dp-sel span{font-size:13px;color:var(--muted)}
 </style>
 <script>
   (function(){ var t; try{ t = localStorage.getItem('bexv_theme'); }catch(e){}
@@ -369,6 +357,8 @@ window.Tour = (function(){
     <label>Motivo de la visita</label>
     <select id="d_motSel" onchange="$('d_mot').classList.toggle('hide', this.value !== '__otro'); if (this.value === '__otro') $('d_mot').focus()"></select>
     <input id="d_mot" class="hide" style="margin-top:8px" placeholder="Escribe el motivo">
+    <label>Código de acceso <span class="muted" style="text-transform:none;letter-spacing:0">(opcional)</span></label>
+    <input id="d_cod" autocomplete="off" autocapitalize="characters" maxlength="80" placeholder="Gafete, tarjeta, QR, código…">
     <div class="actions"><button class="btn primary" id="bSave" onclick="saveVisit()">✓ Registrar ingreso</button></div>
   </section>
 
@@ -386,7 +376,7 @@ window.Tour = (function(){
   <section id="vSearch" class="hide">
     <button class="back" onclick="home()">← Inicio</button>
     <h2>Buscar visitante</h2>
-    <input id="q" type="search" placeholder="Nombre, documento o unidad" style="font-size:17px;padding:14px" oninput="debSearch()">
+    <input id="q" type="search" placeholder="Nombre, documento, unidad o código" style="font-size:17px;padding:14px" oninput="debSearch()">
     <p class="muted" id="qInfo" style="font-size:13px"></p>
     <div id="results"></div>
   </section>
@@ -949,7 +939,7 @@ const DP = {
 /** d = { reading:true } (leyendo en segundo plano) | null (sin conexión) | { manualEntry:true } */
 function showForm(d){
   S.read = null; S.manual = !!(d && d.manualEntry); S.reading = !!(d && d.reading); S.savedId = null;
-  ['d_tipo', 'd_num', 'd_nom', 'd_ape', 'd_nac', 'd_sexo', 'd_nacio', 'd_venc'].forEach(id => $(id).value = '');
+  ['d_tipo', 'd_num', 'd_nom', 'd_ape', 'd_nac', 'd_sexo', 'd_nacio', 'd_venc', 'd_cod'].forEach(id => $(id).value = '');
   $('d_dest').value = ''; DP.reset();
   setReadInfo(d);
   fillMotivos();
@@ -989,7 +979,7 @@ async function saveVisit(){
   const payload = {
     id: uuid(), ts, oficinaId: dest.value,
     tipoDocumento: $('d_tipo').value, numeroDocumento: $('d_num').value.trim(), nombres: $('d_nom').value.trim(), apellidos: $('d_ape').value.trim(),
-    fechaNacimiento: $('d_nac').value, sexo: $('d_sexo').value, nacionalidad: $('d_nacio').value.trim(), vencimiento: $('d_venc').value, motivo: motivoVal()
+    fechaNacimiento: $('d_nac').value, sexo: $('d_sexo').value, nacionalidad: $('d_nacio').value.trim(), vencimiento: $('d_venc').value, motivo: motivoVal(), codigoAcceso: $('d_cod').value.trim()
   };
   if (S.manual) { payload.manual = true; payload.motorLectura = 'manual'; }
   else {
@@ -1004,7 +994,7 @@ async function saveVisit(){
   const opt = dest.selectedOptions[0], ofi = opt && opt.value ? opt.textContent : '';
   const nivel = opt && opt.parentElement.label || '';
   addLocal({ id: payload.id, fecha: today(), hora: hhmm(ts), nombres: payload.nombres, apellidos: payload.apellidos, tipoDocumento: payload.tipoDocumento,
-             numeroDocumento: payload.numeroDocumento, oficina: ofi.split(' — ')[0], nivel, oficial: S.info.oficial.nombre, salida: denied ? hhmm(ts) : '', estado: denied ? 'DENEGADO' : 'ACTIVO', pendiente: true });
+             numeroDocumento: payload.numeroDocumento, codigoAcceso: payload.codigoAcceso, oficina: ofi.split(' — ')[0], nivel, oficial: S.info.oficial.nombre, salida: denied ? hhmm(ts) : '', estado: denied ? 'DENEGADO' : 'ACTIVO', pendiente: true });
   S.front = S.back = null;
   $('doneIcon').textContent = denied ? '⛔' : '✅'; $('doneTitle').textContent = denied ? 'Acceso denegado registrado' : 'Ingreso registrado';
   $('doneInfo').innerHTML = (denied ? '<span style="color:var(--bad)">No permitas el ingreso. Se notificó a la administración.</span><br>' : '') + '<b>' + esc((payload.nombres + ' ' + payload.apellidos).trim() || 'Visitante') + '</b><br>' + esc(ofi) + '<br>Entrada: ' + hhmm(ts) + '<br><span class="muted">Registrado por ' + esc(S.info.oficial.nombre) + '</span>';
@@ -1024,7 +1014,7 @@ function startSearch(){ $('q').value = ''; view('vSearch'); doSearch(); }
 function debSearch(){ clearTimeout(tmr); tmr = setTimeout(doSearch, 350); }
 async function doSearch(){
   const q = $('q').value.trim().toLowerCase(), qn = q.replace(/\s/g, '');
-  const match = v => !q || ((v.nombres + ' ' + v.apellidos).toLowerCase().includes(q) || (qn && String(v.numeroDocumento).replace(/\s/g, '').includes(qn)) || String(v.oficina).toLowerCase().includes(q));
+  const match = v => !q || ((v.nombres + ' ' + v.apellidos).toLowerCase().includes(q) || (qn && String(v.numeroDocumento).replace(/\s/g, '').includes(qn)) || String(v.oficina).toLowerCase().includes(q) || (qn && String(v.codigoAcceso || '').toLowerCase().replace(/\s/g, '').includes(qn)));
   const pm = await pendingMap();
   const local = localRows().filter(match);
   render(local, pm, q ? 'Resultados de hoy' : 'Visitas de hoy');
@@ -1046,7 +1036,7 @@ function render(rows, pm, title){
     const salida = v.salida || (salioPend ? hhmm(salioPend.payload ? salioPend.payload.ts : pm[v.id].payload.salidaTs) : '');
     return '<div class="res"><div class="row"><b style="font-size:16px">' + esc((v.nombres + ' ' + v.apellidos).trim() || (v.pendiente && !v.numeroDocumento ? 'Visitante (por leer)' : 'Visitante sin nombre')) + '</b>' +
       (v.estado === 'DENEGADO' ? '<span class="pill deny right">Acceso denegado</span>' : salida ? '<span class="pill right">Salió ' + esc(salida) + '</span>' : '<span class="pill ok right">Dentro</span>') + '</div>' +
-      '<div class="muted" style="font-size:14px;margin-top:4px">' + [esc(v.tipoDocumento) + ' ' + esc(v.numeroDocumento), pend ? '⏳ por enviar' : ''].filter(x => x.trim()).join(' · ') + '</div>' +
+      '<div class="muted" style="font-size:14px;margin-top:4px">' + [esc(v.tipoDocumento) + ' ' + esc(v.numeroDocumento), v.codigoAcceso ? '🔑 ' + esc(v.codigoAcceso) : '', pend ? '⏳ por enviar' : ''].filter(x => x.trim()).join(' · ') + '</div>' +
       '<div style="font-size:14px;margin-top:4px">' + esc(v.oficina) + (v.nivel ? ' · ' + esc(v.nivel) : '') + '</div>' +
       '<div class="muted" style="font-size:13px;margin-top:4px">' + esc(v.fecha) + ' · entró ' + esc(v.hora) + ' · ' + esc(v.oficial) + '</div>' +
       (salida || v.estado === 'DENEGADO' ? '' : '<button class="btn primary" style="margin-top:10px;width:100%;justify-content:center" onclick="salida(\'' + v.id + '\')">Marcar salida</button>') +
