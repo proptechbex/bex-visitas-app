@@ -328,7 +328,7 @@ window.Tour = (function(){
       <div class="stepTitle"><span class="n">1</span><h2 style="margin:0">Frente del documento</h2></div>
       <p class="muted">DPI, pasaporte, licencia u otro. Completo y sin reflejos.</p>
       <div class="shot" onclick="pick('front')" id="shotFront"><span class="ic">🪪</span><b>Tocar para tomar foto</b></div>
-      <div class="actions"><button class="btn primary" id="bFrontNext" disabled onclick="goBack()">Siguiente →</button></div>
+      <div class="actions"><button class="btn primary" id="bFrontNext" disabled onclick="SOLO_FRENTE ? readDoc(true) : goBack()">Continuar →</button></div>
       <button class="linkbtn" id="t_manual" onclick="manualEntry()">✍️ Ingresar los datos a mano (sin foto)</button>
     </div>
     <div id="stepBack" class="hide">
@@ -831,9 +831,12 @@ $('cam').addEventListener('change', async e => {
     const box = $(S.target === 'front' ? 'shotFront' : 'shotBack');
     let img = box.querySelector('img'); if (!img) { img = document.createElement('img'); box.appendChild(img); }
     img.src = 'data:image/jpeg;base64,' + b64;
-    if (S.target === 'front') { S.front = b64; $('bFrontNext').disabled = false; } else { S.back = b64; $('bBackNext').disabled = false; }
+    if (S.target === 'front') { S.front = b64; $('bFrontNext').disabled = false; if (SOLO_FRENTE) setTimeout(() => { if (S.front === b64 && curView() === 'vShots') readDoc(true); }, 450); }
+    else { S.back = b64; $('bBackNext').disabled = false; }
   } catch (err) { toast('No se pudo leer la foto, intenta de nuevo', true); }
 });
+/* Por ahora solo se toma la foto del frente: al tomarla pasa directo a elegir el destino (más rápido). Poner en false para pedir también el reverso. */
+const SOLO_FRENTE = true;
 function goBack(){ $('stepFront').classList.add('hide'); $('stepBack').classList.remove('hide'); setTimeout(() => pick('back'), 200); }
 function compress(file, max, q){
   return new Promise((ok, ko) => {
@@ -1103,7 +1106,7 @@ async function salida(id){
 const TOURS = {
   home: () => [
     { title: '¡Bienvenido, ' + esc(((S.info && S.info.oficial.nombre) || '').split(' ')[0]) + '! 👋', text: 'Te enseño la app en 30 segundos. Puedes volver a verlo con el botón <b>?</b> de arriba.' },
-    { el: '#vHome .big.primary', title: 'Registrar visitante', text: 'Toma foto del frente y reverso del documento. El sistema lee los datos y tú solo eliges a dónde va. También puedes escribir los datos a mano.' },
+    { el: '#vHome .big.primary', title: 'Registrar visitante', text: 'Toma foto del frente del documento. El sistema lee los datos y tú solo eliges a dónde va. También puedes escribir los datos a mano.' },
     { el: '#vHome .big:not(.primary)', title: 'Buscar visitante', text: 'Encuentra a cualquier persona por nombre, documento o unidad, y marca su <b>salida</b> cuando se vaya.' },
     { el: '#net', title: 'Conexión', text: 'Verde: en línea. Rojo: sin internet. <b>Puedes seguir trabajando igual</b>: todo se guarda en el teléfono y se envía solo al volver la señal.' },
     { el: '#installBox .install', title: 'Instala la app', text: 'Tenla en tu pantalla de inicio para abrirla al instante, aunque no haya internet.' },
