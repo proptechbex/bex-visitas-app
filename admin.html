@@ -987,12 +987,14 @@ async function invitarResidentes(btn){
   await busy(btn, async () => { const r = await call('invitarResidentes', { edificioId: id }); toast('Enviadas: ' + r.enviados + (r.pendientes ? ' · pendientes: ' + r.pendientes : '') + (r.omitidos ? ' · ya invitados hoy: ' + r.omitidos : '')); });
 }
 /* Aviso en vivo en el panel */
-const AlertaPanel = { vistos: new Set(), t: null,
+const AlertaPanel = { vistos: new Set(), t: null, v: null,
   async revisar(){
     clearTimeout(this.t);
     if (S.token && S.data) {
       try {
-        const L = await run('api', S.token, 'alertasAbiertas', {});
+        const P = await run('api', S.token, 'pulso', {}), L = P.alertas || [];
+        if (this.v !== null && P.v !== this.v) Tablero.nuevo();   // hubo un ingreso, salida o cambio de visita
+        this.v = P.v;
         const b = $('alertBanner'), reales = L.filter(a => a.prueba !== 'SI'), lista = reales.length ? reales : L;
         $('alBadge').textContent = L.length; $('alBadge').classList.toggle('hide', !L.length);
         if (L.length) {
@@ -1985,7 +1987,15 @@ function saveSettings(btn){ busy(btn, async()=>{ await call('saveSettings',{gemi
 function testGemini(btn){ busy(btn, async()=>{ await call('testGemini'); toast('✅ Conexión con Gemini correcta'); }); }
 
 /* ================== DASHBOARD ================== */
-async function loadVisitas(){
+/* Recarga del tablero cuando el servidor avisa de un cambio en visitas (sin recargar la página) */
+const Tablero = { cargando: false,
+  async nuevo(){
+    if (this.cargando) return; this.cargando = true;
+    try { const antes = (S.visitas || []).length; await loadVisitas(true); const n = (S.visitas || []).length - antes; if (n > 0 && S.view === 'dash') toast('🟢 ' + (n === 1 ? 'Nuevo ingreso registrado' : n + ' ingresos nuevos')); }
+    finally { this.cargando = false; }
+  }
+};
+async function loadVisitas(silencioso){
   try{
     S.visitas = await call('getVisitas', { desde:$('f_desde').value, hasta:$('f_hasta').value });
     const uniq = k => [...new Set(S.visitas.map(v=>v[k]).filter(Boolean))].sort();
@@ -1994,7 +2004,7 @@ async function loadVisitas(){
     fillSelect('f_turno', uniq('turno').map(t=>[t,t]), 'Todos');
     fillSelect('f_doc', uniq('tipoDocumento').map(t=>[t,t]), 'Todos');
     applyFilters();
-  }catch(e){ fail(e); }
+  }catch(e){ if (!silencioso) fail(e); }
 }
 function applyFilters(){
   const ed=$('f_edif').value, of=$('f_ofic').value, tu=$('f_turno').value, dc=$('f_doc').value, h1=$('f_h1').value, h2=$('f_h2').value, es=$('f_est').value;
