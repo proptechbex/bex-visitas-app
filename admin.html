@@ -1143,10 +1143,14 @@ const TIPOS_COND = {
   edificio_oficinas: { n: 'Edificio de oficinas', ic: '🏬', d: 'Torre corporativa con oficinas por nivel.', grupo: 'Nivel', grupos: 'niveles', unidad: 'Oficina', unidades: 'oficinas', pref: 'Oficina', vertical: true, ut: 'oficina' },
   residencial_casas: { n: 'Residencial de casas', ic: '🏘️', d: 'Casas agrupadas por sector, manzana o calle.', grupo: 'Sector', grupos: 'sectores', unidad: 'Casa', unidades: 'casas', pref: 'Casa', vertical: false, ut: 'casa' },
   comercial: { n: 'Centro comercial', ic: '🛍️', d: 'Locales comerciales por nivel.', grupo: 'Nivel', grupos: 'niveles', unidad: 'Local', unidades: 'locales', pref: 'Local', vertical: true, ut: 'local' },
-  mixto: { n: 'Edificio mixto', ic: '🏙️', d: 'Locales, oficinas y apartamentos en una torre.', grupo: 'Nivel', grupos: 'niveles', unidad: 'Unidad', unidades: 'unidades', pref: '', vertical: true, ut: 'apartamento' }
+  mixto: { n: 'Edificio mixto', ic: '🏙️', d: 'Locales, oficinas y apartamentos en una torre.', grupo: 'Nivel', grupos: 'niveles', unidad: 'Unidad', unidades: 'unidades', pref: '', vertical: true, ut: 'apartamento' },
+  bodegas: { n: 'Complejo de bodegas', ic: '📦', d: 'Bodegas identificadas por el nombre de la empresa.', grupo: 'Módulo', grupos: 'módulos', unidad: 'Bodega', unidades: 'bodegas', pref: 'Bodega', vertical: false, ut: 'bodega', empresa: true, lugar: 'complejo' },
+  ofibodegas: { n: 'Ofibodegas', ic: '🏭', d: 'Ofibodegas identificadas por el nombre de la empresa.', grupo: 'Módulo', grupos: 'módulos', unidad: 'Ofibodega', unidades: 'ofibodegas', pref: 'Ofibodega', vertical: false, ut: 'ofibodega', empresa: true, lugar: 'complejo' }
 };
-const TIPOS_UNIDAD = [['apartamento', 'Apartamento', 'Apto'], ['oficina', 'Oficina', 'Oficina'], ['local', 'Local', 'Local'], ['casa', 'Casa', 'Casa'], ['area', 'Área común', ''], ['otro', 'Otro', '']];
-const AGRUPACIONES = { Sector: ['Sector', 'sectores', 'letra'], Manzana: ['Manzana', 'manzanas', 'letra'], Calle: ['Calle', 'calles', 'num'], Etapa: ['Etapa', 'etapas', 'num'], Ninguna: ['Casas', 'grupos', 'num'] };
+const TIPOS_UNIDAD = [['apartamento', 'Apartamento', 'Apto'], ['oficina', 'Oficina', 'Oficina'], ['local', 'Local', 'Local'], ['casa', 'Casa', 'Casa'], ['bodega', 'Bodega', 'Bodega'], ['ofibodega', 'Ofibodega', 'Ofibodega'], ['area', 'Área común', ''], ['otro', 'Otro', '']];
+const AGRUPACIONES = { Sector: ['Sector', 'sectores', 'letra'], Manzana: ['Manzana', 'manzanas', 'letra'], Calle: ['Calle', 'calles', 'num'], Etapa: ['Etapa', 'etapas', 'num'], 'Módulo': ['Módulo', 'módulos', 'num'], Nave: ['Nave', 'naves', 'num'], Ninguna: ['Casas', 'grupos', 'num'] };
+/* Bodegas y ofibodegas: lo que identifica a cada unidad es la empresa (va en "responsable") */
+const porEmpresa = e => !!tipoCond(e).empresa;
 const AREAS = ['Administración', 'Recepción / Lobby', 'Garita', 'Gimnasio', 'Salón social', 'Piscina', 'Área de BBQ', 'Parqueo de visitas'];
 const tipoCond = e => TIPOS_COND[e && e.tipo] || TIPOS_COND.edificio_oficinas;
 const grupoLbl = e => { const T = tipoCond(e); return !T.vertical && e && e.agrupacion && AGRUPACIONES[e.agrupacion] && e.agrupacion !== 'Ninguna' ? e.agrupacion : T.grupo; };
@@ -1208,7 +1212,8 @@ function planoHTML(grupos, e, editable, titulo, sinLeyenda){
   const ord = T.vertical ? main.slice().sort((a, b) => b.orden - a.orden || natCmp(b.nombre, a.nombre)) : main.slice().sort((a, b) => a.orden - b.orden || natCmp(a.nombre, b.nombre));
   const unit = u => '<button class="u t-' + esc(u.tipo || T.ut) + ((u.responsable || u.email || u.propietario) ? ' r' : '') + (ocupada(u) ? ' occ' : '') + '"' + (editable && u.id ? ' onclick="formOficina(\'' + u.id + '\')"' : ' tabindex="-1"') +
     ' data-q="' + esc([u.nombre, u.responsable, u.email, u.propietario, u.inquilino, u.propietarioNit, u.contadorAgua, u.contadorLuz, u.finca, u.modelo].filter(Boolean).join(' ').toLowerCase()) + '" title="' + esc(u.nombre + (u.propietario ? '\nPropietario: ' + u.propietario : '') + (u.inquilino ? '\nInquilino: ' + u.inquilino : '') + (!u.propietario && u.responsable ? ' — ' + u.responsable : '') + (u.ocupada ? '\n' + (ocupada(u) ? 'Ocupada' : 'Desocupada') : '')) + '">' +
-    '<b>' + esc(u.nombre) + '</b><span>' + esc(ocupante(u) || (u.tipo && u.tipo !== T.ut ? tipoUnidadLbl(u.tipo) : '')) + '</span>' + (u.tipo !== 'area' ? '<span class="cis">' + icContacto(contactoU(u)) + '</span>' : '') + (editable && u.email ? '<i>' + (String(u.notificar).toUpperCase() !== 'NO' ? '🔔' : '🔕') + '</i>' : '') + '</button>';
+    (T.empresa && u.tipo !== 'area' ? '<b>' + esc(u.responsable || u.nombre) + '</b><span>' + esc(u.responsable ? u.nombre : 'Sin empresa asignada') + '</span>'
+      : '<b>' + esc(u.nombre) + '</b><span>' + esc(ocupante(u) || (u.tipo && u.tipo !== T.ut ? tipoUnidadLbl(u.tipo) : '')) + '</span>') + (u.tipo !== 'area' ? '<span class="cis">' + icContacto(contactoU(u)) + '</span>' : '') + (editable && u.email ? '<i>' + (String(u.notificar).toUpperCase() !== 'NO' ? '🔔' : '🔕') + '</i>' : '') + '</button>';
   const fila = g => '<div class="fl' + (esArea(g) ? ' area' : '') + '"><div class="fl-h"><b>' + esc(g.nombre) + '</b><span class="muted">' + g.unidades.length + '</span>' +
     (editable ? '<span class="fl-a"><button class="btn sm ghost" title="Agregar unidades" onclick="addUnidades(\'' + g.id + '\')">＋</button><button class="btn sm ghost" title="Editar" onclick="formNivel(\'' + g.id + '\')">✎</button><button class="btn sm ghost danger" title="Archivar" onclick="delNivel(\'' + g.id + '\')">🗄</button></span>' : '') +
     '</div><div class="fl-u">' + g.unidades.map(unit).join('') + (editable && !g.unidades.length ? '<button class="u add" onclick="addUnidades(\'' + g.id + '\')">＋ Agregar</button>' : '') + '</div></div>';
@@ -1352,7 +1357,8 @@ function formOficina(id, nivelId){
     ...(T.vertical ? [{ k: 'torre', label: 'Torre', ph: 'Ej. A, B, Norte', help: 'Déjalo vacío si el proyecto tiene una sola torre.' }] : []),
     { k: 'tipo', label: 'Tipo de unidad', type: 'select', def: T.ut, options: TIPOS_UNIDAD.map(t => [t[0], t[1]]) },
     { k: 'nivelId', label: grupoLbl(e), type: 'select', options: S.data.niveles.filter(x => x.edificioId === o.edificioId).sort((a, b) => natCmp(a.orden, b.orden)).map(x => [x.id, x.nombre]) },
-    { k: 'responsable', label: 'Responsable / residente (opcional)' }, { k: 'email', label: 'Correo del responsable', type: 'email', help: 'Para avisarle cuando llegue su visita.' }, { k: 'telefono', label: 'Teléfono', type: 'tel' },
+    T.empresa ? { k: 'responsable', label: 'Empresa', ph: 'Ej. Distribuidora La Central, S.A.', help: 'Así la verá y buscará el oficial al registrar una visita.' } : { k: 'responsable', label: 'Responsable / residente (opcional)' },
+    { k: 'email', label: T.empresa ? 'Correo de la empresa' : 'Correo del responsable', type: 'email', help: 'Para avisarle cuando llegue su visita.' }, { k: 'telefono', label: 'Teléfono', type: 'tel' },
     { k: 'notificar', label: 'Avisar cuando llega una visita', type: 'select', def: 'SI', options: [['SI', 'Sí'], ['NO', 'No']] },
     { k: 'notificarSalida', label: 'Avisar cuando la visita sale', type: 'select', def: 'NO', options: [['SI', 'Sí'], ['NO', 'No']] }], o,
     async v => { if (tieneFicha(o)) { const q = ocupada(v) && v.inquilino ? 'inquilino' : 'propietario'; v[q] = v.responsable; v[q + 'Email'] = v.email; v[q + 'Tel'] = v.telefono; } await call('saveOficina', v); await refresh(); },
@@ -1572,12 +1578,12 @@ function wizRender(){
           (W.tipo === 'mixto' ? '<div><label>Tipo de unidad</label><select onchange="wizSet(\'tipoTodos\', this.value)">' + TIPOS_UNIDAD.filter(t => t[0] !== 'area').map(t => '<option value="' + t[0] + '"' + ((W.tipoTodos || 'apartamento') === t[0] ? ' selected' : '') + '>' + t[1] + '</option>').join('') + '</select></div>' : '') + '</div>'
           : wizTabla());
     } else {
-      h = '<h2>Estructura del residencial</h2><label>¿Cómo se agrupan las casas?</label><div class="seg">' +
+      h = '<h2>Estructura del ' + (T.lugar || 'residencial') + '</h2><label>¿Cómo se agrupan las ' + esc(T.unidades) + '?</label><div class="seg">' +
         Object.keys(AGRUPACIONES).map(k => '<button class="' + (W.agrup === k ? 'on' : '') + '" onclick="wizSet(\'agrup\', \'' + k + '\', 1)">' + (k === 'Ninguna' ? 'Sin agrupar' : 'Por ' + k.toLowerCase()) + '</button>').join('') + '</div>';
-      if (W.agrup === 'Ninguna') h += '<label>¿Cuántas casas hay?</label>' + num('por', W.por, 1, 3000);
+      if (W.agrup === 'Ninguna') h += '<label>¿Cuántas ' + esc(T.unidades) + ' hay?</label>' + num('por', W.por, 1, 3000);
       else h += '<div class="two"><div><label>¿Cuántos ' + wizAg()[1] + ' hay?</label>' + num('n', W.n, 1, 200) + '</div><div></div></div>' +
-        '<label>¿Todos tienen la misma cantidad de casas?</label>' + yesNo('iguales', W.iguales, 'Sí, todos iguales', 'No, varían') +
-        (W.iguales ? '<label>Casas por ' + wizAg()[0].toLowerCase() + '</label>' + num('por', W.por, 0, 500) : wizTabla());
+        '<label>¿Todos tienen la misma cantidad de ' + esc(T.unidades) + '?</label>' + yesNo('iguales', W.iguales, 'Sí, todos iguales', 'No, varían') +
+        (W.iguales ? '<label>' + esc(T.unidades[0].toUpperCase() + T.unidades.slice(1)) + ' por ' + wizAg()[0].toLowerCase() + '</label>' + num('por', W.por, 0, 500) : wizTabla());
     }
   } else if (W.step === 3 && T.vertical) {
     W.nom = W.nom || nomNueva(W.tipo);
@@ -1589,9 +1595,9 @@ function wizRender(){
   } else if (W.step === 3) {
     const g = wizGrupos(), ej = (g.find(x => !esArea(x) && x.unidades.length) || { unidades: [] }).unidades.slice(0, 3).map(u => u.nombre).join(', ');
     const opts = T.vertical ? [['nivel', 'Por nivel', '101, 102 … 201, 202'], ['letra', 'Nivel + letra', '1A, 1B … 2A, 2B'], ['correlativo', 'Correlativo', '1, 2, 3 … en todo el edificio']]
-      : (W.agrup === 'Ninguna' ? [['grupo', 'Correlativo', '1, 2, 3 …']] : [['grupo', 'Por ' + wizAg()[0].toLowerCase(), (wizAg()[2] === 'letra' ? 'A-1, A-2 … B-1' : '1-1, 1-2 … 2-1')], ['correlativo', 'Correlativo', '1, 2, 3 … en todo el residencial']]);
+      : (W.agrup === 'Ninguna' ? [['grupo', 'Correlativo', '1, 2, 3 …']] : [['grupo', 'Por ' + wizAg()[0].toLowerCase(), (wizAg()[2] === 'letra' ? 'A-1, A-2 … B-1' : '1-1, 1-2 … 2-1')], ['correlativo', 'Correlativo', '1, 2, 3 … en todo el ' + (T.lugar || 'residencial')]]);
     if (!opts.find(o => o[0] === W.num)) W.num = opts[0][0];
-    h = '<h2>¿Cómo se numeran las casas?</h2><div class="opts small">' + opts.map(o => '<button class="opt ' + (W.num === o[0] ? 'on' : '') + '" onclick="wizSet(\'num\', \'' + o[0] + '\', 1)"><b>' + o[1] + '</b><span>' + o[2] + '</span></button>').join('') + '</div>' +
+    h = '<h2>¿Cómo se numeran las ' + esc(T.unidades) + '?</h2><div class="opts small">' + opts.map(o => '<button class="opt ' + (W.num === o[0] ? 'on' : '') + '" onclick="wizSet(\'num\', \'' + o[0] + '\', 1)"><b>' + o[1] + '</b><span>' + o[2] + '</span></button>').join('') + '</div>' +
       (W.tipo !== 'mixto' ? '<label>Texto antes del número</label><input value="' + esc(W.pref) + '" placeholder="Ej. ' + esc(T.pref || 'Unidad') + '" oninput="wizSet(\'pref\', this.value);wizEj()"><div class="help">Así se verá: <b id="wizEj">' + esc(ej || '—') + '</b></div>' : '<div class="help">Cada unidad lleva su tipo (Apto, Oficina, Local). Así se verá: <b>' + esc(ej || '—') + '</b></div>') +
       '<h3 style="margin-top:22px">Áreas comunes</h3><p class="muted" style="margin-top:-4px">Destinos que no son unidades, para que el oficial también pueda registrar visitas ahí.</p><div class="chips">' +
       AREAS.map(a => '<label class="chip"><input type="checkbox" ' + (W.amen.includes(a) ? 'checked' : '') + ' onchange="wizAmen(\'' + a + '\', this.checked)">' + a + '</label>').join('') + '</div>' +
@@ -1617,7 +1623,8 @@ function wizAmen(a, on){ const s = new Set(S.W.amen); on ? s.add(a) : s.delete(a
 function wizTipo(k){
   const W = S.W, T = TIPOS_COND[k];
   W.tipo = k; W.pref = T.pref; W.num = T.vertical ? 'nivel' : 'grupo'; W.iguales = k !== 'mixto';
-  if (k === 'residencial_casas') { W.n = 4; W.por = 20; } else if (k === 'edificio_oficinas') { W.n = 10; W.por = 6; } else if (k === 'comercial') { W.n = 3; W.por = 12; } else { W.n = 12; W.por = 4; }
+  if (k === 'residencial_casas') { W.n = 4; W.por = 20; } else if (k === 'edificio_oficinas') { W.n = 10; W.por = 6; } else if (k === 'comercial') { W.n = 3; W.por = 12; } else if (T.empresa) { W.n = 2; W.por = 10; W.agrup = 'Módulo'; } else { W.n = 12; W.por = 4; }
+  if (!T.vertical && !T.empresa && (W.agrup === 'Módulo' || W.agrup === 'Nave')) W.agrup = 'Sector';
   W.nom = T.vertical ? nomNueva(k) : null;
   W.custom = []; W.amen = k === 'residencial_casas' ? ['Administración', 'Garita', 'Salón social'] : k === 'edificio_residencial' ? ['Administración', 'Recepción / Lobby', 'Gimnasio', 'Salón social'] : ['Administración', 'Recepción / Lobby'];
   W.step = 1; wizRender();
@@ -1650,6 +1657,7 @@ async function descargarPlantilla(id){
   const D = S.data, e = D.edificios.find(x => x.id === id), T = tipoCond(e), G = grupoLbl(e), viv = condResidencial(e);
   const COLS = (viv ? VIV_COLS : PLANT_COLS).map(c => c[2] === 'grupo' ? [G, c[1], 'grupo'] : c);
   if (T.vertical) COLS.splice(0, 0, ['Torre', 10, 'torre']);
+  if (T.empresa) COLS.forEach((c, i) => { if (c[2] === 'responsable') COLS[i] = ['Empresa', 30, 'responsable']; else if (c[2] === 'email') COLS[i] = ['Correo de la empresa', 28, 'email']; });
   const niv = D.niveles.filter(n => n.edificioId === id).sort((a, b) => (Number(a.orden) || 0) - (Number(b.orden) || 0) || natCmp(a.nombre, b.nombre));
   const val = (o, n, k) => k === 'grupo' ? n.nombre : k === 'orden' ? (Number(n.orden) || 0) : k === 'tipo' ? tipoUnidadLbl(o.tipo || T.ut)
     : k === 'notificar' ? (String(o.notificar).toUpperCase() === 'NO' ? 'NO' : 'SI') : k === 'notificarSalida' ? (String(o.notificarSalida).toUpperCase() === 'SI' ? 'SI' : 'NO')
@@ -1765,7 +1773,7 @@ function campoDeEncabezado(raw, ctx, viv){
   if (/^ocupad/.test(h)) return 'ocupada';
   if (/^tipodeunidad/.test(h)) return 'tipo';
   if (/^(tipo|modelo)/.test(h)) return viv ? 'modelo' : 'tipo';
-  if (/^(responsable|residente)/.test(h)) return 'responsable';
+  if (/^(responsable|residente|empresa|razon social|nombre comercial)/.test(h)) return 'responsable';
   if (/^avisaringreso|^notificar$/.test(h)) return 'notificar';
   if (/^avisarsalida/.test(h)) return 'notificarSalida';
   if (/^id/.test(h)) return 'id';

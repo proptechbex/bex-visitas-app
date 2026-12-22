@@ -914,6 +914,7 @@ const DP = {
   enTorre(u){ return this.torres.length < 2 || u.area || !this.t || (this.t === '·' ? !u.torre : u.torre === this.t); },
   pintar(){
     const multi = this.torres.length > 1, q = ($('dpQ').value || '').trim().toLowerCase();
+    $('dpQ').placeholder = this.emp() ? '🔎 Buscar empresa o número…' : '🔎 Buscar apartamento o nombre…';
     const chip = (on, txt, js) => '<button type="button" class="dp-chip' + (on ? ' on' : '') + '" onclick="' + js + '">' + txt + '</button>';
     const tLbl = t => t === '·' ? 'Otros' : (/^(torre|edificio)/i.test(t) ? esc(t) : 'Torre ' + esc(t));
     $('dpTorres').innerHTML = multi && !q ? this.torres.map(t => chip(this.t === t, tLbl(t), "DP.torre('" + t.replace(/'/g, '') + "')")).join('') : '';
@@ -934,7 +935,9 @@ const DP = {
     $('dpNivelesL').textContent = niveles.length > 1 ? 'Nivel' : '';
     $('dpUnits').innerHTML = html;
   },
-  boton(u, conNivel){ return '<button type="button" class="dp-u" onclick="DP.elegir(\'' + esc(u.id) + '\')"><b>' + esc(u.nombre) + '</b><span>' + esc(u.resp || (conNivel ? '' : ' ')) + '</span>' + (conNivel ? '<span class="dp-n">' + esc((u.torre && this.torres.length > 1 ? 'Torre ' + u.torre + ' · ' : '') + u.nivel) + '</span>' : '') + '</button>'; },
+  emp(){ return !!(S.info && S.info.edificio && S.info.edificio.empresa); },
+  titulo(u){ return this.emp() && !u.area && u.resp ? [u.resp, u.nombre] : [u.nombre, u.resp]; },
+  boton(u, conNivel){ const [t1, t2] = this.titulo(u); return '<button type="button" class="dp-u" onclick="DP.elegir(\'' + esc(u.id) + '\')"><b>' + esc(t1) + '</b><span>' + esc(t2 || (conNivel ? '' : ' ')) + '</span>' + (conNivel ? '<span class="dp-n">' + esc((u.torre && this.torres.length > 1 ? 'Torre ' + u.torre + ' · ' : '') + u.nivel) + '</span>' : '') + '</button>'; },
   torre(t){ this.t = t; this.n = ''; LS.set('dpTorre', t); this.pintar(); },
   nivel(n){ this.n = n; this.pintar(); setTimeout(() => { const g = $('dpUnits'); g && g.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30); },
   q(){ this.pintar(); },
@@ -942,7 +945,7 @@ const DP = {
     $('d_dest').value = id; const u = this.U.find(x => x.id === id);
     if (u && u.torre && this.torres.length > 1) LS.set('dpTorre', u.torre);
     $('dpSel').classList.toggle('hide', !u); $('dpBody').classList.toggle('hide', !!u);
-    if (u) $('dpSel').innerHTML = '<div class="grow"><b>✓ ' + esc(u.nombre) + '</b><span>' + esc([this.torres.length > 1 && u.torre ? 'Torre ' + u.torre : '', u.nivel, u.resp].filter(Boolean).join(' · ')) + '</span></div><button type="button" class="btn ghost sm" onclick="DP.elegir(\'\')">Cambiar</button>';
+    if (u) { const [t1, t2] = this.titulo(u); $('dpSel').innerHTML = '<div class="grow"><b>✓ ' + esc(t1) + '</b><span>' + esc([this.torres.length > 1 && u.torre ? 'Torre ' + u.torre : '', u.nivel, t2].filter(Boolean).join(' · ')) + '</span></div><button type="button" class="btn ghost sm" onclick="DP.elegir(\'\')">Cambiar</button>'; }
     else this.pintar();
     if (typeof ngCheckForm === 'function') try { ngCheckForm(); } catch (e) {}
   }
