@@ -2027,11 +2027,12 @@ function renderCharts(){
 function renderTable(){
   const q = ($('f_q').value||'').toLowerCase(), adm = isAdmin();
   const rows = S.filtered.filter(v => !q || [v.nombres,v.apellidos,v.numeroDocumento,v.oficina,v.oficial,v.edificio].join(' ').toLowerCase().includes(q)).slice().reverse().slice(0,300);
-  $('tblVis').innerHTML = '<tr><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Visitante</th><th>Documento</th><th>Destino</th><th>Oficial</th><th>Fotos</th>'+(adm?'<th></th>':'')+'</tr>' +
+  $('tblVis').innerHTML = '<tr><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Visitante</th><th>Documento</th><th>Código</th><th>Destino</th><th>Oficial</th><th>Fotos</th>'+(adm?'<th></th>':'')+'</tr>' +
     (rows.length ? rows.map(v => '<tr><td data-l="Fecha">'+esc(v.fecha)+'</td><td data-l="Entrada">'+esc(v.hora)+(v.registroOffline==='SI'?' <span title="Registrado sin internet">📴</span>':'')+(v.modificado?' <span title="Editado: '+esc(v.modificado)+'">✎</span>':'')+'</td>'+
       '<td data-l="Salida">'+(v.estado==='DENEGADO'?'<span class="pill deny">Denegado</span>':v.salida?esc(v.salida):'<span class="pill">Dentro</span>')+'</td>'+
       '<td data-l="Visitante"><div><b>'+esc((v.nombres+' '+v.apellidos).trim()||'—')+'</b>'+(v.alerta?'<div style="color:var(--bad);font-size:12px">⛔ '+esc(v.alerta)+'</div>':'')+'</div></td>'+
-      '<td data-l="Documento"><div>'+esc(v.tipoDocumento)+'<div class="muted" style="font-size:12px">'+esc(v.numeroDocumento)+'</div>'+(v.codigoAcceso?'<div style="font-size:12px">🔑 '+esc(v.codigoAcceso)+'</div>':'')+'</div></td>'+
+      '<td data-l="Documento"><div>'+esc(v.tipoDocumento)+'<div class="muted" style="font-size:12px">'+esc(v.numeroDocumento)+'</div></div></td>'+
+      '<td data-l="Código de acceso">'+(v.codigoAcceso?'<b>🔑 '+esc(v.codigoAcceso)+'</b>':'<span class="muted">—</span>')+'</td>'+
       '<td data-l="Destino"><div>'+esc(v.oficina)+'<div class="muted" style="font-size:12px">'+esc(v.nivel)+' · '+esc(v.edificio)+'</div></div></td><td data-l="Oficial">'+esc(v.oficial)+'</td>'+
       '<td data-l="Fotos">'+(v.fotoFrente?'<a href="'+esc(v.fotoFrente)+'" target="_blank">Frente</a>':'')+(v.fotoReverso?' · <a href="'+esc(v.fotoReverso)+'" target="_blank">Reverso</a>':'')+(v.fotoFrente||v.fotoReverso?'':'<span class="muted">manual</span>')+'</td>'+
       (adm?'<td class="full" style="white-space:nowrap"><button class="btn sm ghost" title="Editar" onclick="editVisit(\''+v.id+'\')">✎</button><button class="btn sm ghost" title="Marcar no grato" onclick="ngFromVisit(\''+v.id+'\')">⛔</button><button class="btn sm ghost danger" title="Anular" onclick="delVisit(\''+v.id+'\')">⊘</button></td>':'')+'</tr>').join('')
