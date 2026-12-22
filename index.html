@@ -858,6 +858,7 @@ function fillMotivos(){
   const L = (S.info && S.info.motivos) || ['Reunión', 'Entrega / paquetería', 'Proveedor', 'Mantenimiento / técnico', 'Visita personal'];
   $('d_motSel').innerHTML = '<option value="">Seleccionar motivo…</option>' + L.map(m => '<option>' + esc(m) + '</option>').join('') + '<option value="__otro">Otro…</option>';
   $('d_mot').value = ''; $('d_mot').classList.add('hide');
+  const def = L.find(m => /visita personal/i.test(m)); if (def) $('d_motSel').value = def;   // lo más común: ya viene marcado
 }
 const motivoVal = () => $('d_motSel').value === '__otro' ? $('d_mot').value.trim() : $('d_motSel').value;
 

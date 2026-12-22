@@ -216,7 +216,10 @@ window.Tour = (function(){
   .amen3{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:13px}
   .lg.ce{border-top:3px solid #2f8a5a} .lg.cw{border-top:3px solid #d99a2b} .lg.cx{background:rgba(225,150,145,.9)}
   .legend .ci{vertical-align:-3px}
-  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--muted)} .lg{display:inline-block;width:10px;height:10px;border:1px solid var(--line);border-radius:3px;margin-right:5px;vertical-align:-1px} .lg.r{border-left:3px solid var(--gold)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--muted)}
+  .toast{z-index:300}
+  @media (max-width:900px){#alertBanner{left:10px;right:10px;bottom:78px;max-width:none}}
+  .tn-row{display:flex;gap:6px;align-items:center;margin-top:6px} .tn-row [data-n]{flex:1;min-width:0} .tn-row input[type=time]{width:118px} .lg{display:inline-block;width:10px;height:10px;border:1px solid var(--line);border-radius:3px;margin-right:5px;vertical-align:-1px} .lg.r{border-left:3px solid var(--gold)}
   .modal.wiz{max-width:760px;width:100%}
   .wiz-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
   .wiz-dots{display:flex;gap:6px;flex:1;flex-wrap:wrap}
@@ -292,7 +295,7 @@ window.Tour = (function(){
   .nom-l code{display:inline-block;margin:2px 4px 2px 0;padding:2px 7px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);font-family:ui-monospace,Menlo,monospace;font-size:12px}
   .nom-l code.dup{border-color:#b23a30;color:#b23a30}
   .nom-warn{margin-top:8px;font-size:13px;color:#b23a30}
-  #alertBanner{position:fixed;top:0;left:0;right:0;z-index:250;background:#c2453b;color:#fff;padding:12px 18px;font-weight:800;display:flex;gap:12px;align-items:center;cursor:pointer;animation:abFlash 1.2s infinite;box-shadow:0 8px 30px rgba(194,69,59,.5)}
+  #alertBanner{position:fixed;bottom:18px;right:18px;max-width:440px;border-radius:14px;z-index:250;background:#c2453b;color:#fff;padding:12px 18px;font-weight:800;display:flex;gap:12px;align-items:center;cursor:pointer;animation:abFlash 1.2s infinite;box-shadow:0 8px 30px rgba(194,69,59,.5)}
   #alertBanner small{font-weight:600;opacity:.9} @keyframes abFlash{50%{background:#e5473d}}
   .st-pill{font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
   .st-ACTIVA{background:#c2453b;color:#fff;border-color:#c2453b} .st-EN_CAMINO{background:#d6a23a;color:#111;border-color:#d6a23a} .st-EN_SITIO{background:#5f9e7f;color:#fff;border-color:#5f9e7f}
@@ -648,6 +651,35 @@ function apiUrl(){ try{ return JSON.parse(localStorage.getItem('bexv_api')) || (
 
 const S = { token:null, data:null, visitas:[], filtered:[], audit:[], charts:{}, bld:null, step:0, view:'dash' };
 const TURNOS = ['Mañana (06:00–14:00)','Tarde (14:00–22:00)','Noche (22:00–06:00)','Día (07:00–19:00)','Noche (19:00–07:00)','24 horas','Administrativo'];
+/* Turnos propios de cada condominio: [{n:'Día', d:'07:00', h:'19:00'}]. Sin configurar, se usa la lista general. */
+const turnoLbl = t => t.d && t.h && !(t.d === t.h) ? t.n + ' (' + t.d + '–' + t.h + ')' : t.n;
+function turnosObj(e){ try { const L = JSON.parse((e && e.turnos) || '[]'); return Array.isArray(L) ? L.filter(t => t && t.n) : []; } catch (x) { return []; } }
+function turnosDe(edificioId){ const L = turnosObj((S.data.edificios || []).find(e => e.id === edificioId)); return L.length ? L.map(turnoLbl) : TURNOS; }
+const TURNO_PRESETS = { '3x8': [{ n: 'Mañana', d: '06:00', h: '14:00' }, { n: 'Tarde', d: '14:00', h: '22:00' }, { n: 'Noche', d: '22:00', h: '06:00' }],
+  '2x12': [{ n: 'Día', d: '07:00', h: '19:00' }, { n: 'Noche', d: '19:00', h: '07:00' }], '24': [{ n: '24 horas', d: '', h: '' }] };
+function formTurnos(edificioId){
+  const e = S.data.edificios.find(x => x.id === edificioId); let L = turnosObj(e); if (!L.length) L = TURNO_PRESETS['3x8'].map(t => Object.assign({}, t));
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  const fila = t => '<div class="tn-row"><input data-n placeholder="Nombre (ej. Día)" value="' + esc(t.n || '') + '"><input data-d type="time" value="' + esc(t.d || '') + '"><span class="muted">a</span><input data-h type="time" value="' + esc(t.h || '') + '"><button class="btn sm ghost" type="button" title="Quitar" onclick="this.parentNode.remove()">✕</button></div>';
+  bg.innerHTML = '<div class="modal"><h2>🕐 Turnos · ' + esc(e.nombre) + '</h2><p class="muted">Define los turnos como se trabajan en este condominio. Se usan al asignar oficiales, en los reportes y para llamar solo a los oficiales de turno cuando alguien presiona el botón de pánico.</p>' +
+    '<div class="row" style="gap:6px;margin-bottom:10px"><span class="muted" style="font-size:13px">Plantillas:</span><button class="btn sm" type="button" data-p="3x8">3 turnos de 8 h</button><button class="btn sm" type="button" data-p="2x12">2 turnos de 12 h</button><button class="btn sm" type="button" data-p="24">24 horas</button></div>' +
+    '<div id="tnRows">' + L.map(fila).join('') + '</div><button class="btn sm" type="button" id="tnAdd" style="margin-top:8px">+ Agregar turno</button>' +
+    '<p class="muted" style="font-size:12px">Deja las horas vacías para un turno sin horario fijo (ej. "Administrativo"): sus oficiales siempre reciben las llamadas.</p>' +
+    '<div class="row" style="margin-top:16px"><button class="btn ghost" data-x>Cancelar</button><button class="btn primary right" data-ok>Guardar turnos</button></div></div>';
+  document.body.appendChild(bg);
+  bg.querySelector('[data-x]').onclick = () => bg.remove();
+  bg.querySelector('#tnAdd').onclick = () => bg.querySelector('#tnRows').insertAdjacentHTML('beforeend', fila({}));
+  bg.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { bg.querySelector('#tnRows').innerHTML = TURNO_PRESETS[b.dataset.p].map(fila).join(''); });
+  const ok = bg.querySelector('[data-ok]');
+  ok.onclick = () => busy(ok, async () => {
+    const T = [...bg.querySelectorAll('.tn-row')].map(r => ({ n: r.querySelector('[data-n]').value.trim(), d: r.querySelector('[data-d]').value, h: r.querySelector('[data-h]').value })).filter(t => t.n);
+    if (!T.length) throw new Error('Agrega al menos un turno');
+    if (T.some(t => !!t.d !== !!t.h)) throw new Error('Cada turno necesita hora de inicio y de fin (o ninguna)');
+    await call('saveEdificio', { id: e.id, turnos: JSON.stringify(T) }); e.turnos = JSON.stringify(T);
+    const viejos = S.data.oficiales.filter(o => o.edificioId === e.id && o.turno && !T.map(turnoLbl).includes(o.turno)).length;
+    bg.remove(); await refresh(); toast('Turnos guardados' + (viejos ? '. ' + viejos + ' oficial(es) tienen un turno que ya no existe: edítalos para asignarles uno nuevo.' : ''));
+  });
+}
 const PERMISO_TXT = { crear:'Crear y ver', editar:'Crear, ver y editar', eliminar:'Crear, ver, editar y eliminar' };
 const $ = id => document.getElementById(id);
 const show = id => $(id).classList.remove('hide'), hide = id => $(id).classList.add('hide');
@@ -906,7 +938,7 @@ function renderAlertas(){
   $('tblAler').innerHTML = '<tr><th>Fecha</th><th>Vivienda</th><th>Residente</th><th>Estado</th><th>En camino</th><th>Llegada</th><th>Cierre</th><th></th></tr>' + (T.length ? T.map(a =>
     '<tr><td data-l="Fecha">' + esc(String(a.fechaHora).slice(0, 16)) + '</td><td data-l="Vivienda"><b>' + esc(a.unidad) + '</b><div class="muted" style="font-size:12px">' + esc([a.nivel, a.edificio].filter(Boolean).join(' · ')) + (a.prueba === 'SI' ? ' · prueba' : '') + '</div></td>' +
     '<td data-l="Residente">' + esc(a.residente) + (a.telefono ? '<div class="muted" style="font-size:12px">' + esc(a.telefono) + '</div>' : '') + '</td>' +
-    '<td data-l="Estado"><span class="st-pill st-' + esc(a.estado) + '">' + esc(ESTADO_AL[a.estado] || a.estado) + '</span></td>' +
+    '<td data-l="Estado"><span class="st-pill st-' + esc(a.estado) + '">' + esc(ESTADO_AL[a.estado] || a.estado) + '</span>' + (a.contesto ? '<div class="muted" style="font-size:12px;margin-top:3px">📞 Contestó ' + esc(a.contesto) + '</div>' : '') + '</td>' +
     '<td data-l="En camino">' + (a.enCaminoHora ? esc(a.enCaminoPor) + '<div class="muted" style="font-size:12px">' + fmtMin(minEntre(a.fechaHora, a.enCaminoHora)) + '</div>' : '—') + '</td>' +
     '<td data-l="Llegada">' + (a.llegoHora ? esc(a.llegoPor) + '<div class="muted" style="font-size:12px">' + fmtMin(minEntre(a.fechaHora, a.llegoHora)) + '</div>' : '—') + '</td>' +
     '<td data-l="Cierre">' + esc(a.cierre || '') + (a.nota ? '<div class="muted" style="font-size:12px">' + esc(a.nota) + '</div>' : '') + '</td>' +
@@ -921,7 +953,8 @@ async function cerrarAlertaPanel(id){
 }
 async function probarPanico(btn){
   const eds = S.data.edificios; if (!eds.length) return toast('Primero crea un condominio', true);
-  const ok = await confirmar({ tono: 'neutral', titulo: 'Enviar alerta de prueba', texto: 'Sonará la alarma en la app de garita' + (eds.length > 1 ? ' del condominio <b>' + esc(eds.find(e => e.id === S.bld) ? eds.find(e => e.id === S.bld).nombre : eds[0].nombre) + '</b>' : '') + ' y se enviarán los avisos configurados (correo, Telegram y llamada), marcados como PRUEBA. Un oficial debe atenderla para cerrarla.', accion: 'Enviar prueba' });
+  let quienes = []; try { quienes = await call('destinosLlamada', { edificioId: S.bld || eds[0].id }); } catch (e) {}
+  const ok = await confirmar({ tono: 'neutral', titulo: 'Enviar alerta de prueba', impacto: quienes.length ? quienes.map(q => '📞 Llamará a ' + esc(q)) : undefined, texto: 'Sonará la alarma en la app de garita' + (eds.length > 1 ? ' del condominio <b>' + esc(eds.find(e => e.id === S.bld) ? eds.find(e => e.id === S.bld).nombre : eds[0].nombre) + '</b>' : '') + ' y se enviarán los avisos configurados (correo, Telegram y llamada), marcados como PRUEBA. Un oficial debe atenderla para cerrarla.', accion: 'Enviar prueba' });
   if (!ok) return;
   try { const r = await call('pruebaPanico', { edificioId: S.bld || eds[0].id }); await refresh(); renderAlertas(); toast('Prueba enviada: ' + r.canales); } catch (e) { fail(e); }
 }
@@ -937,11 +970,13 @@ function formPanico(){
     { type: 'sec', label: 'Telegram (gratis, suena con el celular bloqueado)', help: '1) En Telegram abre @BotFather → /newbot y copia el token. 2) Crea un grupo con los oficiales y agrega el bot. 3) Escribe "hola" en el grupo y toca "Buscar grupos".' },
     { k: 'telegramToken', label: 'Token del bot', ph: '123456789:ABC…', half: 1 },
     { k: 'telegramChat', label: 'ID del grupo o chat', ph: '-1001234567890', half: 1, help: '<a href="#" onclick="buscarTelegram(this);return false">🔎 Buscar grupos</a><span id="tgList"></span>' },
-    { type: 'sec', label: 'Llamada telefónica (Twilio)', help: 'Llama a los números indicados con un mensaje de voz de máximo 2 minutos. Costo aproximado: US$0.27 por minuto a celular en Guatemala.' },
+    { type: 'sec', label: 'Llamada telefónica (Twilio)', help: 'Suenan todos a la vez con un mensaje de voz de máximo 2 minutos. Cuando una persona contesta, se cuelga a los demás (si contesta un buzón de voz, se ignora). Costo aproximado: US$0.27 por minuto a celular en Guatemala.' },
     { k: 'llamar', label: 'Hacer llamada al presionar el botón', type: 'check' },
+    { k: 'oficiales', label: 'Llamar a los oficiales del condominio', type: 'check', def: true, help: 'Los que tengan marcado "Recibe llamadas" en Oficiales.' },
+    { k: 'soloTurno', label: 'Solo a los que estén de turno', type: 'check', def: true, help: 'Según los turnos del condominio. Si no hay nadie de turno, se llama a todos.' },
     { k: 'twilioSid', label: 'Account SID', half: 1, ph: 'AC…' }, { k: 'twilioToken', label: 'Auth Token', half: 1 },
     { k: 'twilioFrom', label: 'Número de Twilio (origen)', half: 1, ph: '+1 555 123 4567' },
-    { k: 'telefonos', label: 'Números a llamar (separados por coma)', half: 1, ph: '5555 1234, 4444 5678' }
+    { k: 'telefonos', label: 'Números adicionales (separados por coma)', half: 1, ph: 'Jefe de seguridad, administración…', help: 'Siempre se les llama, además de los oficiales.' }
   ], P, async v => { const r = await call('savePanico', v); S.data.panico = r; toast('Configuración guardada'); }, 'Elige quién recibe el aviso cuando un residente presiona el botón de pánico.');
 }
 async function buscarTelegram(a){
@@ -1173,6 +1208,7 @@ function renderEdificios(){
       '<div class="right row"><button class="btn sm" onclick="descargarPlantilla(\'' + e.id + '\')" title="Excel con todas las unidades para editar">⬇ Plantilla Excel</button>' +
       '<button class="btn sm" onclick="$(\'impFile\').click()" title="Sube la plantilla con los cambios">⬆ Cargar Excel</button>' +
       (T.vertical ? '<button class="btn sm" onclick="formNomenclatura(\'' + e.id + '\')" title="Arma o cambia cómo se llaman las unidades">🏷 Nomenclatura</button>' : '') +
+      '<button class="btn sm" onclick="formTurnos(\'' + e.id + '\')" title="Turnos de los oficiales en este condominio">🕐 Turnos</button>' +
       '<button class="btn sm primary" id="t_newLvl" onclick="formNivel(null,\'' + e.id + '\')">+ ' + esc(G) + '</button></div></div>' +
     (T.vertical && grupos.length ? '<div class="vseg" role="tablist"><button class="' + (vista3D() ? 'on' : '') + '" onclick="cambiarVista(\'3d\')">🏢 Vista 3D</button><button class="' + (vista3D() ? '' : 'on') + '" onclick="cambiarVista(\'plano\')">▦ Plano</button></div>' : '') +
     (grupos.length ? (T.vertical && vista3D() ? torre3D(grupos, e) : planoHTML(grupos, e, true)) : '<div class="empty"><span class="ic">🧱</span>Este condominio aún no tiene ' + esc(T.grupos) + '. Agrega uno o carga la plantilla de Excel.</div>');
@@ -1799,7 +1835,8 @@ function renderOficiales(){
   $('tblOfi').innerHTML = '<tr><th>Oficial</th><th>Condominio</th><th>Turno</th><th>Permisos</th><th>Código</th><th>Estado</th><th>Acceso</th><th></th></tr>' +
     (D.oficiales.length ? D.oficiales.map(o => {
       const activo = String(o.activo).toUpperCase()==='SI';
-      return '<tr><td class="full"><b>'+esc(o.nombre)+'</b><div class="muted" style="font-size:13px">'+esc(o.telefono||'')+(o.email?' · '+esc(o.email):'')+'</div></td>'+
+      const llama = o.llamadas !== 'NO' && String(o.telefono||'').replace(/\D/g,'').length >= 8;
+      return '<tr><td class="full"><b>'+esc(o.nombre)+'</b> <span class="pill '+(llama?'ok':'')+'" style="font-size:11px" title="Llamadas del botón de pánico">'+(llama?'📞 Recibe llamadas':o.llamadas==='NO'?'🔕 Sin llamadas':'📵 Sin teléfono')+'</span><div class="muted" style="font-size:13px">'+esc(o.telefono||'')+(o.email?' · '+esc(o.email):'')+'</div></td>'+
         '<td data-l="Condominio">'+esc(ed(o.edificioId))+'</td><td data-l="Turno">'+esc(o.turno||'')+'</td>'+
         '<td data-l="Permisos"><span class="pill">'+esc(PERMISO_TXT[o.permiso]||o.permiso)+'</span></td>'+
         '<td data-l="Código"><span class="code t_code">'+esc(o.codigo||'')+'</span></td>'+
@@ -1814,15 +1851,20 @@ function renderOficiales(){
 function formOficial(id){
   const D = S.data;
   if (!D.edificios.length) return toast('Primero crea un condominio', true);
-  const o = id ? D.oficiales.find(x=>x.id===id) : { activo:'SI', edificioId: D.edificios[0].id, permiso: (D.ajustes||{}).permisoDefault || 'crear', enviarCorreo: true };
+  const o0 = id ? D.oficiales.find(x=>x.id===id) : { activo:'SI', edificioId: D.edificios[0].id, permiso: (D.ajustes||{}).permisoDefault || 'crear', enviarCorreo: true };
+  const o = Object.assign({}, o0, { llamadas: o0.llamadas !== 'NO' });
   openForm(id?'Editar oficial':'Nuevo oficial', [
     {k:'nombre',label:'Nombre completo',req:1},{k:'telefono',label:'WhatsApp / teléfono',type:'tel',ph:'5555 5555'},{k:'email',label:'Correo',type:'email',help:'Opcional. Si lo pones, le enviamos su acceso por correo.'},
     {k:'edificioId',label:'Condominio asignado',type:'select',options:D.edificios.map(e=>[e.id,e.nombre])},
-    {k:'turno',label:'Turno',type:'select',options:TURNOS},
+    {k:'turno',label:'Turno',type:'select',options:(L => o.turno && !L.includes(o.turno) ? [o.turno].concat(L) : L)(turnosDe(o.edificioId)),help:'Los turnos se configuran en cada condominio (botón 🕐 Turnos).'},
+    {k:'llamadas',label:'Recibe llamadas del botón de pánico',type:'check',def:true,help:'Le suena el celular cuando un residente de su condominio presiona el botón (solo si está de turno). Desmárcalo para que no reciba llamadas.'},
     {k:'permiso',label:'Permisos sobre los registros',type:'select',options:Object.entries(PERMISO_TXT),help:'Toda edición o eliminación queda en Auditoría con el valor anterior.'},
     {k:'activo',label:'Estado',type:'select',options:[['SI','Activo'],['NO','Inactivo (bloquea su app)']]},
     !id && {k:'enviarCorreo',label:'Enviar su acceso por correo al guardar',type:'check',help:'Si tiene correo. También puedes enviarlo por WhatsApp desde la lista.'}], o,
     async v => { await call('saveOficial', v); await refresh(); toast(id ? 'Oficial actualizado' : (v.enviarCorreo && v.email ? 'Oficial creado y acceso enviado ✓' : 'Oficial creado. Envíale su acceso por WhatsApp.')); });
+  // al cambiar de condominio, mostrar sus turnos
+  const sE = document.querySelector('.modal [data-k=edificioId]'), sT = document.querySelector('.modal [data-k=turno]');
+  if (sE && sT) sE.addEventListener('change', () => { const L = turnosDe(sE.value); sT.innerHTML = L.map(t => '<option value="' + esc(t) + '">' + esc(t) + '</option>').join(''); });
 }
 function shareWA(id){
   const o = S.data.oficiales.find(x=>x.id===id), ed = (S.data.edificios.find(e=>e.id===o.edificioId)||{}).nombre||'';
