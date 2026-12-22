@@ -622,26 +622,27 @@ const INVITE = new URLSearchParams(location.search).get('invite') || '';
 function apiUrl(){ try{ return JSON.parse(localStorage.getItem('bexv_api')) || (window.BEXV_CONFIG||{}).apiUrl || ''; }catch(e){ return (window.BEXV_CONFIG||{}).apiUrl || ''; } }
 
 const S = { token:null, data:null, visitas:[], filtered:[], audit:[], charts:{}, bld:null, step:0, view:'dash' };
-const TURNOS = ['Mañana (06:00–14:00)','Tarde (14:00–22:00)','Noche (22:00–06:00)','Día (07:00–19:00)','Noche (19:00–07:00)','24 horas','Administrativo'];
+const TURNOS = ['Mañana (06:00–14:00)','Tarde (14:00–22:00)','Noche (22:00–06:00)','Día (07:00–19:00)','Noche (19:00–07:00)','24 horas','48 horas (07:00–07:00)','Administrativo'];
 /* Turnos propios de cada condominio: [{n:'Día', d:'07:00', h:'19:00'}]. Sin configurar, se usa la lista general. */
-const turnoLbl = t => t.d && t.h && !(t.d === t.h) ? t.n + ' (' + t.d + '–' + t.h + ')' : t.n;
+const turnoLbl = t => t.d && t.h ? t.n + ' (' + t.d + '–' + t.h + ')' : t.n;
 function turnosObj(e){ try { const L = JSON.parse((e && e.turnos) || '[]'); return Array.isArray(L) ? L.filter(t => t && t.n) : []; } catch (x) { return []; } }
 function turnosDe(edificioId){ const L = turnosObj((S.data.edificios || []).find(e => e.id === edificioId)); return L.length ? L.map(turnoLbl) : TURNOS; }
 const TURNO_PRESETS = { '3x8': [{ n: 'Mañana', d: '06:00', h: '14:00' }, { n: 'Tarde', d: '14:00', h: '22:00' }, { n: 'Noche', d: '22:00', h: '06:00' }],
-  '2x12': [{ n: 'Día', d: '07:00', h: '19:00' }, { n: 'Noche', d: '19:00', h: '07:00' }], '24': [{ n: '24 horas', d: '', h: '' }] };
+  '2x12': [{ n: 'Día', d: '07:00', h: '19:00' }, { n: 'Noche', d: '19:00', h: '07:00' }], '24': [{ n: '24 horas', d: '', h: '' }],
+  '48': [{ n: '48 horas', d: '07:00', h: '07:00' }] };
 function formTurnos(edificioId){
   const e = S.data.edificios.find(x => x.id === edificioId); let L = turnosObj(e); if (!L.length) L = TURNO_PRESETS['3x8'].map(t => Object.assign({}, t));
   const bg = document.createElement('div'); bg.className = 'modal-bg';
   const fila = t => '<div class="tn-row"><input data-n placeholder="Nombre (ej. Día)" value="' + esc(t.n || '') + '"><input data-d type="time" value="' + esc(t.d || '') + '"><span class="muted">a</span><input data-h type="time" value="' + esc(t.h || '') + '"><button class="btn sm ghost" type="button" title="Quitar" onclick="this.parentNode.remove()">✕</button></div>';
   bg.innerHTML = '<div class="modal"><h2>🕐 Turnos · ' + esc(e.nombre) + '</h2><p class="muted">Define los turnos como se trabajan en este condominio. Se usan al asignar oficiales, en los reportes y para llamar solo a los oficiales de turno cuando alguien presiona el botón de pánico.</p>' +
-    '<div class="row" style="gap:6px;margin-bottom:10px"><span class="muted" style="font-size:13px">Plantillas:</span><button class="btn sm" type="button" data-p="3x8">3 turnos de 8 h</button><button class="btn sm" type="button" data-p="2x12">2 turnos de 12 h</button><button class="btn sm" type="button" data-p="24">24 horas</button></div>' +
+    '<div class="row" style="gap:6px;margin-bottom:10px"><span class="muted" style="font-size:13px">Plantillas:</span><button class="btn sm" type="button" data-p="3x8">3 turnos de 8 h</button><button class="btn sm" type="button" data-p="2x12">2 turnos de 12 h</button><button class="btn sm" type="button" data-p="24">24 horas</button><button class="btn sm" type="button" data-p="48">48 horas (7 a 7)</button></div>' +
     '<div id="tnRows">' + L.map(fila).join('') + '</div><button class="btn sm" type="button" id="tnAdd" style="margin-top:8px">+ Agregar turno</button>' +
-    '<p class="muted" style="font-size:12px">Deja las horas vacías para un turno sin horario fijo (ej. "Administrativo"): sus oficiales siempre reciben las llamadas.</p>' +
+    '<p class="muted" style="font-size:12px">Deja las horas vacías para un turno sin horario fijo (ej. "Administrativo"). Si la entrada y la salida son a la misma hora (24 o 48 horas seguidas), el oficial cuenta como de turno a cualquier hora para las llamadas.</p>' +
     '<div class="row" style="margin-top:16px"><button class="btn ghost" data-x>Cancelar</button><button class="btn primary right" data-ok>Guardar turnos</button></div></div>';
   document.body.appendChild(bg);
   bg.querySelector('[data-x]').onclick = () => bg.remove();
   bg.querySelector('#tnAdd').onclick = () => bg.querySelector('#tnRows').insertAdjacentHTML('beforeend', fila({}));
-  bg.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { bg.querySelector('#tnRows').innerHTML = TURNO_PRESETS[b.dataset.p].map(fila).join(''); });
+  bg.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const rows = bg.querySelector('#tnRows'); if (b.dataset.p === '48') rows.insertAdjacentHTML('beforeend', TURNO_PRESETS['48'].map(fila).join('')); else rows.innerHTML = TURNO_PRESETS[b.dataset.p].map(fila).join(''); });
   const ok = bg.querySelector('[data-ok]');
   ok.onclick = () => busy(ok, async () => {
     const T = [...bg.querySelectorAll('.tn-row')].map(r => ({ n: r.querySelector('[data-n]').value.trim(), d: r.querySelector('[data-d]').value, h: r.querySelector('[data-h]').value })).filter(t => t.n);
