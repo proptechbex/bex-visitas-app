@@ -181,41 +181,11 @@ window.Tour = (function(){
   .u .cis{display:flex;gap:3px;min-height:12px;margin-top:1px}
   .ci{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:4px;font-size:10px;font-style:normal;line-height:1;color:#fff}
   .ci svg{width:11px;height:11px} .ci.m{background:#2f8a5a} .ci.w{background:#25a85a} .ci.x{background:var(--bad)}
-  .vseg{display:inline-flex;margin-top:12px;border:1px solid var(--line);border-radius:99px;padding:3px;background:var(--panel2)}
-  .vseg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;padding:7px 14px;border-radius:99px;cursor:pointer} .vseg button.on{background:var(--gold);color:#1a1a1a}
-  .b3d-kpis{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px} .b3d-kpis svg{width:12px;height:12px;vertical-align:-2px}
-  .b3d{position:relative;margin-top:10px;border:1px solid var(--line);border-radius:18px;overflow:hidden;cursor:grab;user-select:none;touch-action:pan-y;
-    background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--gold) 10%,var(--panel)) 0%,var(--panel) 60%)} .b3d.drag{cursor:grabbing}
-  .b3d-ctl{position:absolute;top:10px;right:10px;z-index:5;display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:2px}
-  .b3d-ctl .btn{border:0;border-radius:99px;padding:4px 10px;font-size:15px}
-  .b3d-hint{padding:0 14px 10px;font-size:11px}
-  .b3d-stage{position:relative;perspective:2200px;perspective-origin:50% 30%}
-  .b3d-scene{position:absolute;left:50%;width:0;transform-style:preserve-3d;transform-origin:0 0;transition:transform .35s ease-out}
-  .b3d.drag .b3d-scene{transition:none}
-  .p3{position:absolute;left:0;height:0;transform-style:preserve-3d}
-  .b3d.anim .p3{animation:sube .55s cubic-bezier(.2,.8,.3,1.2) both;animation-delay:var(--d)}
-  @keyframes sube{from{opacity:0;transform:translateY(-60px)}}
-  .fz{position:absolute;top:0;box-sizing:border-box;backface-visibility:hidden}
-  .fz.fr{display:flex;gap:4px;padding:5px 5px 6px;background:color-mix(in srgb,var(--panel2) 80%,var(--muted));border-bottom:5px solid color-mix(in srgb,var(--panel2) 55%,var(--muted))}
-  .fz.bk,.fz.sd{display:flex;gap:5px;padding:7px 7px 11px;background:color-mix(in srgb,var(--panel2) 62%,var(--muted));border-bottom:5px solid color-mix(in srgb,var(--panel2) 45%,var(--muted))}
-  .fz.bk i,.fz.sd i{flex:1;border-radius:3px;background:linear-gradient(160deg,rgba(150,190,230,.55),rgba(60,90,130,.55))}
-  .fz.roof3{background:color-mix(in srgb,var(--panel2) 70%,var(--muted));border:2px solid color-mix(in srgb,var(--panel2) 45%,var(--muted))}
-  .fz.ground3{background:radial-gradient(closest-side,color-mix(in srgb,var(--gold) 30%,transparent),transparent);backface-visibility:visible}
-  .fz.rf{height:26px;display:flex;align-items:center;justify-content:center;background:var(--gold);color:#1a1a1a;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;border-radius:6px 6px 0 0}
-  .fz.rf span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
-  .p3-l{width:76px;flex:none;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:0 6px;border-radius:5px;background:var(--panel);position:relative}
-  .p3-l b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .p3-l span{font-size:10px;color:var(--muted)}
-  .p3-add{position:absolute;right:3px;top:3px;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:13px;padding:0;opacity:.4} .p3-add:hover{opacity:1;color:var(--gold)}
-  .c3{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:3px 7px;border-radius:5px;border:1px solid rgba(255,255,255,.18);border-top:4px solid var(--bad);
-    background:linear-gradient(160deg,rgba(190,220,250,.95),rgba(140,175,215,.9));color:#10202f;cursor:pointer;font:inherit;text-align:left;transition:filter .15s,box-shadow .15s}
-  .c3:hover{filter:brightness(1.08);box-shadow:0 0 0 2px var(--gold)}
-  .c3 b{font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .c3>span{font-size:10px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
-  .c3 .cis{display:flex;gap:3px;opacity:1} .c3.ce{border-top-color:#2f8a5a} .c3.cw{border-top-color:#d99a2b} .c3.cx{background:linear-gradient(160deg,rgba(250,205,200,.95),rgba(225,150,145,.9))}
-  .c3.vacio{cursor:default;border:0;background:linear-gradient(160deg,rgba(150,190,230,.35),rgba(60,90,130,.35))} .c3.vacio:hover{box-shadow:none;filter:none}
-  .c3.dim{opacity:.25} .c3.hit{box-shadow:0 0 0 3px var(--gold)}
-  .amen3{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:13px}
-  .lg.ce{border-top:3px solid #2f8a5a} .lg.cw{border-top:3px solid #d99a2b} .lg.cx{background:rgba(225,150,145,.9)}
   .legend .ci{vertical-align:-3px}
+  .pfiltros{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+  .pf{display:flex;flex-direction:column;gap:3px;min-width:120px;max-width:200px} .pf span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)} .pf select{padding:8px 10px}
+  .pf-q{flex:1;min-width:160px;max-width:none} .pf-q input{padding:8px 10px}
+  .pf-n{width:100%;text-align:right;font-size:12px}
   .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--muted)}
   .toast{z-index:300}
   @media (max-width:900px){#alertBanner{left:10px;right:10px;bottom:78px;max-width:none}}
@@ -1199,20 +1169,23 @@ function renderEdificios(){
   const T = tipoCond(e), G = grupoLbl(e);
   const grupos = D.niveles.filter(n => n.edificioId === e.id).map(n => ({ id: n.id, nombre: n.nombre, orden: Number(n.orden) || 0, unidades: D.oficinas.filter(o => o.nivelId === n.id).sort((a, b) => natCmp(a.nombre, b.nombre)) }));
   const nU = grupos.reduce((t, g) => t + g.unidades.length, 0), nR = grupos.reduce((t, g) => t + g.unidades.filter(u => u.responsable || u.email).length, 0);
+  // filtros: nivel y contacto
+  if (S.fNiv && !grupos.some(g => g.id === S.fNiv)) S.fNiv = '';
+  const okCto = u => { if (!S.fCto) return true; if (u.tipo === 'area') return false; const c = contactoU(u); return S.fCto === 'correo' ? !!c.email : S.fCto === 'wa' ? c.wa : S.fCto === 'sin' ? !c.email && !c.wa : S.fCto === 'occ' ? ocupada(u) : S.fCto === 'libre' ? !ocupada(u) : true; };
+  const gruposF = grupos.filter(g => !S.fNiv || g.id === S.fNiv).map(g => Object.assign({}, g, { unidades: g.unidades.filter(okCto) })).filter(g => g.unidades.length || !S.fCto);
+  S.fTot = [nU, gruposF.reduce((t, g) => t + g.unidades.length, 0)];
   $('bldDetail').innerHTML =
     '<div class="row" style="align-items:flex-start"><div class="grow"><div class="muted" style="font-size:12px;letter-spacing:.08em;text-transform:uppercase">' + T.ic + ' ' + esc(T.n) + '</div><h2 style="margin:2px 0 0">' + esc(e.nombre) + '</h2>' +
       '<div class="muted" style="font-size:13px">' + esc(e.direccion || '') + '</div></div>' +
       '<div class="row right"><button class="btn sm" onclick="formEdificio(\'' + e.id + '\')">✎ Datos</button><button class="btn sm danger" onclick="delEdificio(\'' + e.id + '\')">🗄 Archivar</button></div></div>' +
     '<div class="row" style="margin-top:12px"><span class="pill">' + (k => k + ' ' + esc(k === 1 ? G.toLowerCase() : plural(G)))(grupos.filter(g => !esArea(g)).length) + '</span><span class="pill">' + nU + (nU === 1 ? ' unidad' : ' unidades') + '</span><span class="pill ok">' + nR + ' con responsable</span></div>' +
-    '<div class="row plano-tools"><input id="planoQ" placeholder="Buscar unidad o responsable…" oninput="planoBuscar(this.value)" style="max-width:260px">' +
+    '<div class="row plano-tools">' +
       '<div class="right row"><button class="btn sm" onclick="descargarPlantilla(\'' + e.id + '\')" title="Excel con todas las unidades para editar">⬇ Plantilla Excel</button>' +
       '<button class="btn sm" onclick="$(\'impFile\').click()" title="Sube la plantilla con los cambios">⬆ Cargar Excel</button>' +
       (T.vertical ? '<button class="btn sm" onclick="formNomenclatura(\'' + e.id + '\')" title="Arma o cambia cómo se llaman las unidades">🏷 Nomenclatura</button>' : '') +
       '<button class="btn sm" onclick="formTurnos(\'' + e.id + '\')" title="Turnos de los oficiales en este condominio">🕐 Turnos</button>' +
       '<button class="btn sm primary" id="t_newLvl" onclick="formNivel(null,\'' + e.id + '\')">+ ' + esc(G) + '</button></div></div>' +
-    (T.vertical && grupos.length ? '<div class="vseg" role="tablist"><button class="' + (vista3D() ? 'on' : '') + '" onclick="cambiarVista(\'3d\')">🏢 Vista 3D</button><button class="' + (vista3D() ? '' : 'on') + '" onclick="cambiarVista(\'plano\')">▦ Plano</button></div>' : '') +
-    (grupos.length ? (T.vertical && vista3D() ? torre3D(grupos, e) : planoHTML(grupos, e, true)) : '<div class="empty"><span class="ic">🧱</span>Este condominio aún no tiene ' + esc(T.grupos) + '. Agrega uno o carga la plantilla de Excel.</div>');
-  if (T.vertical && vista3D()) iniciarTorre3D(e.id);
+    (grupos.length ? filtrosPlano(e, grupos) + (gruposF.length ? planoHTML(gruposF, e, true) : '<div class="empty"><span class="ic">🔍</span>Ninguna unidad coincide con los filtros. <button class="btn sm" onclick="S.fNiv=\'\';S.fCto=\'\';renderEdificios()">Quitar filtros</button></div>') : '<div class="empty"><span class="ic">🧱</span>Este condominio aún no tiene ' + esc(T.grupos) + '. Agrega uno o carga la plantilla de Excel.</div>');
   if ($('planoQ') && S.planoQ) { $('planoQ').value = S.planoQ; planoBuscar(S.planoQ); }
 }
 
@@ -1231,66 +1204,25 @@ function planoHTML(grupos, e, editable){
   return '<div class="plano ' + (T.vertical ? 'vert' : 'horiz') + '">' +
     (T.vertical ? '<div class="roof"><span>' + esc(e.nombre || '') + '</span></div><div class="tower">' + ord.map(fila).join('') + '</div><div class="ground"></div>' : '<div class="blocks">' + ord.map(fila).join('') + '</div>') +
     (areas.length ? '<div class="amen">' + areas.map(fila).join('') + '</div>' : '') +
-    '<div class="legend"><span><i class="lg r"></i>Con responsable</span><span><i class="lg"></i>Sin responsable</span><span><i class="lg occ"></i>Ocupada</span>' + (editable ? '<span>Toca una unidad para editarla</span>' : '') + '</div></div>';
+    '<div class="legend"><span><i class="lg r"></i>Con responsable</span><span><i class="lg"></i>Sin responsable</span><span><i class="lg occ"></i>Ocupada</span><span><em class="ci m">✉</em> correo · <em class="ci w">' + WA_SVG + '</em> WhatsApp · <em class="ci x">✕</em> sin contacto</span>' + (editable ? '<span>Toca una unidad para editarla</span>' : '') + '</div></div>';
+}
+function filtrosPlano(e, grupos){
+  const D = S.data, T = tipoCond(e), G = grupoLbl(e);
+  const niv = grupos.slice().sort((a, b) => esArea(a) - esArea(b) || a.orden - b.orden || natCmp(a.nombre, b.nombre));
+  const sel = (lbl, on, opts, val) => '<label class="pf"><span>' + lbl + '</span><select onchange="' + on + '">' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === val ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
+  const filtrando = S.fNiv || S.fCto;
+  return '<div class="pfiltros">' +
+    sel(T.vertical ? 'Torre' : 'Condominio', "S.bld=this.value;S.fNiv='';renderEdificios()", D.edificios.map(x => [x.id, x.nombre]), e.id) +
+    sel(G, "S.fNiv=this.value;renderEdificios()", [['', 'Todos']].concat(niv.map(g => [g.id, g.nombre + ' (' + g.unidades.length + ')'])), S.fNiv || '') +
+    sel('Contacto', "S.fCto=this.value;renderEdificios()", [['', 'Todos'], ['correo', '✉ Con correo'], ['wa', '📱 Con WhatsApp'], ['sin', '✕ Sin correo ni celular'], ['occ', 'Ocupadas'], ['libre', 'Desocupadas']], S.fCto || '') +
+    '<label class="pf pf-q"><span>Buscar</span><input id="planoQ" placeholder="Unidad, nombre, correo…" oninput="planoBuscar(this.value)"></label>' +
+    '<span class="pf-n muted">' + (filtrando ? 'Mostrando ' + S.fTot[1] + ' de ' + S.fTot[0] + ' unidades · <a href="#" onclick="S.fNiv=\'\';S.fCto=\'\';renderEdificios();return false">Quitar filtros</a>' : S.fTot[0] + ' unidades') + '</span></div>';
 }
 function planoBuscar(q){
   S.planoQ = q; q = String(q || '').trim().toLowerCase(); let n = 0;
-  document.querySelectorAll('#bldDetail .u[data-q], #bldDetail .c3[data-q]').forEach(b => { const hit = !q || b.dataset.q.includes(q); b.classList.toggle('dim', !!q && !hit); b.classList.toggle('hit', !!q && hit); if (q && hit) n++; });
-  if (q && n) { const f = document.querySelector('#bldDetail .u.hit, #bldDetail .c3.hit'); f && f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  document.querySelectorAll('#bldDetail .u[data-q]').forEach(b => { const hit = !q || b.dataset.q.includes(q); b.classList.toggle('dim', !!q && !hit); b.classList.toggle('hit', !!q && hit); if (q && hit) n++; });
+  if (q && n) { const f = document.querySelector('#bldDetail .u.hit'); f && f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
 }
-/* ---------- Torre en 3D: cada nivel es un piso con sus unidades en la fachada ---------- */
-const vista3D = () => (load('bexv_vista') || (innerWidth > 700 ? '3d' : 'plano')) === '3d';
-function cambiarVista(v){ store('bexv_vista', v); renderEdificios(); }
-function torre3D(grupos, e){
-  const T = tipoCond(e), editable = true;
-  const pisos = grupos.filter(g => !esArea(g)).sort((a, b) => b.orden - a.orden || natCmp(b.nombre, a.nombre)), areas = grupos.filter(esArea);
-  const F = Math.max(1, ...pisos.map(g => g.unidades.length)), CW = 132, FH = 70, LW = 86, W = LW + F * CW, D = Math.round(Math.min(360, Math.max(180, W * .3))), H = pisos.length * FH;
-  const todas = pisos.flatMap(g => g.unidades), cs = todas.map(contactoU);
-  const nE = cs.filter(c => c.email).length, nW = cs.filter(c => c.wa).length, nX = cs.filter(c => !c.email && !c.wa).length;
-  const ventanas = n => '<i></i>'.repeat(n), vSide = Math.max(2, Math.round(D / 60));
-  const celda = u => { const c = contactoU(u), occ = ocupante(u);
-    return '<button class="c3 ' + (c.email ? 'ce' : c.wa ? 'cw' : 'cx') + '" onclick="formOficina(\'' + u.id + '\')" data-q="' + esc([u.nombre, u.responsable, u.email, u.propietario, u.inquilino, c.tel].filter(Boolean).join(' ').toLowerCase()) + '" title="' + esc(u.nombre + (occ ? ' — ' + occ : '') + (c.email ? '\n✉ ' + c.email : '\nSin correo') + (c.tel ? '\n☎ ' + c.tel : '\nSin celular')) + '">' +
-      '<b>' + esc(u.nombre) + '</b><span>' + esc(occ || 'Sin responsable') + '</span><span class="cis">' + icContacto(c) + '</span></button>'; };
-  const piso = (g, i) => '<div class="p3" style="top:' + (i * FH) + 'px;--d:' + ((pisos.length - i) * 55) + 'ms">' +
-    '<div class="fz fr" style="width:' + W + 'px;height:' + FH + 'px;left:' + (-W / 2) + 'px;transform:translateZ(' + D / 2 + 'px)"><div class="p3-l"><b>' + esc(g.nombre) + '</b><span>' + g.unidades.length + ' ' + (g.unidades.length === 1 ? 'unidad' : 'unid.') + '</span>' +
-      '<button class="p3-add" title="Agregar unidades" onclick="addUnidades(\'' + g.id + '\')">＋</button></div>' + g.unidades.map(celda).join('') + '<div class="c3 vacio" style="flex:' + (F - g.unidades.length) + '"></div></div>' +
-    '<div class="fz bk" style="width:' + W + 'px;height:' + FH + 'px;left:' + (-W / 2) + 'px;transform:rotateY(180deg) translateZ(' + D / 2 + 'px)">' + ventanas(F + 1) + '</div>' +
-    '<div class="fz sd" style="width:' + D + 'px;height:' + FH + 'px;left:' + (-D / 2) + 'px;transform:rotateY(90deg) translateZ(' + W / 2 + 'px)">' + ventanas(vSide) + '</div>' +
-    '<div class="fz sd" style="width:' + D + 'px;height:' + FH + 'px;left:' + (-D / 2) + 'px;transform:rotateY(-90deg) translateZ(' + W / 2 + 'px)">' + ventanas(vSide) + '</div></div>';
-  const losa = (y, w, d, cls) => '<div class="fz ' + cls + '" style="width:' + w + 'px;height:' + d + 'px;left:' + (-w / 2) + 'px;top:' + (y - d / 2) + 'px;transform:rotateX(90deg)"></div>';
-  const anim = !(S.anim3d = S.anim3d || {})[e.id]; S.anim3d[e.id] = 1;
-  return '<div class="b3d-kpis"><span class="pill ok">✉ ' + nE + ' con correo</span><span class="pill ok">' + WA_SVG + ' ' + nW + ' con WhatsApp</span><span class="pill ' + (nX ? 'bad' : 'ok') + '">' + nX + ' sin contacto</span></div>' +
-    '<div class="b3d' + (anim ? ' anim' : '') + '" id="b3d" data-w="' + W + '" data-d="' + D + '" data-h="' + H + '">' +
-      '<div class="b3d-ctl"><button class="btn sm ghost" onclick="girarTorre(-15)" title="Girar a la izquierda">⟲</button><button class="btn sm ghost" onclick="girarTorre(0, 1)" title="De frente">◎</button><button class="btn sm ghost" onclick="girarTorre(15)" title="Girar a la derecha">⟳</button></div>' +
-      '<div class="b3d-stage"><div class="b3d-scene" style="height:' + H + 'px">' +
-        losa(0, W + 16, D + 16, 'roof3') + '<div class="fz rf" style="width:' + (W + 16) + 'px;left:' + (-(W + 16) / 2) + 'px;transform:translate3d(0,-26px,' + (D / 2 + 8) + 'px)"><span>' + esc(e.nombre) + '</span></div>' +
-        pisos.map(piso).join('') + losa(H, W + 150, D + 150, 'ground3') +
-      '</div></div>' +
-      '<div class="b3d-hint muted">Arrastra para girar · toca una unidad para editarla</div></div>' +
-    (areas.length ? '<div class="amen3"><b>Áreas comunes</b>' + areas.flatMap(g => g.unidades).map(u => '<button class="btn sm ghost" onclick="formOficina(\'' + u.id + '\')">' + esc(u.nombre) + '</button>').join('') + '</div>' : '') +
-    '<div class="legend"><span><i class="lg ce"></i>Con correo</span><span><i class="lg cw"></i>Solo celular / WhatsApp</span><span><i class="lg cx"></i>Sin correo ni celular</span><span><em class="ci m">✉</em> correo · <em class="ci w">' + WA_SVG + '</em> WhatsApp</span></div>';
-}
-function iniciarTorre3D(id){
-  const b = $('b3d'); if (!b) return;
-  S.rot3d = S.rot3d || {}; if (S.rot3d[id] == null) S.rot3d[id] = -22;
-  const W = +b.dataset.w, D = +b.dataset.d, H = +b.dataset.h, st = b.querySelector('.b3d-stage'), sc = b.querySelector('.b3d-scene');
-  const pintar = () => {
-    const ry = S.rot3d[id], rad = Math.abs(ry) * Math.PI / 180, ancho = W * Math.cos(rad) + D * Math.sin(rad) + 60;
-    const k = Math.max(.42, Math.min(1, (b.clientWidth - 20) / ancho));
-    sc.style.transform = 'scale(' + k + ') rotateX(-12deg) rotateY(' + ry + 'deg)';
-    st.style.height = Math.max(190, Math.round((H + D * .35 + 90) * k + (k < .8 ? 26 : 0))) + 'px'; sc.style.top = Math.round((D * .2 + 44) * k + (k < .8 ? 26 : 0)) + 'px';
-  };
-  S.girar3d = (d, reset) => { S.rot3d[id] = reset ? -22 : Math.max(-60, Math.min(60, S.rot3d[id] + d)); pintar(); };
-  pintar(); setTimeout(() => b.classList.remove('anim'), 2500);
-  let x0 = null, r0 = 0, movio = false;
-  b.addEventListener('pointerdown', ev => { if (ev.button) return; x0 = ev.clientX; r0 = S.rot3d[id]; movio = false; });
-  b.addEventListener('pointermove', ev => { if (x0 == null) return; const dx = ev.clientX - x0; if (Math.abs(dx) > 6) { movio = true; b.classList.add('drag'); S.rot3d[id] = Math.max(-60, Math.min(60, r0 + dx / 4)); pintar(); } });
-  const fin = () => { x0 = null; b.classList.remove('drag'); };
-  b.addEventListener('pointerup', fin); b.addEventListener('pointerleave', fin);
-  b.addEventListener('click', ev => { if (movio) { ev.stopPropagation(); ev.preventDefault(); movio = false; } }, true);
-  if (!S.ro3d) { S.ro3d = 1; let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { const bb = $('b3d'); bb && S.girar3d && S.girar3d(0); }, 150); }); }
-}
-function girarTorre(d, reset){ S.girar3d && S.girar3d(d, reset); }
 
 function formEdificio(id){
   const e = id ? S.data.edificios.find(x => x.id === id) : {};
