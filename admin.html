@@ -503,7 +503,7 @@ window.Tour = (function(){
         <p class="muted">Cada usuario recibe un correo con su acceso, un enlace para crear su contraseña y cómo recuperarla. Puede entrar desde computadora, tablet o celular.</p>
         <div class="card tblwrap"><table id="tblUsr" class="cards"></table></div>
         <div class="card" style="margin-top:12px"><h3>Roles</h3>
-          <p class="muted" style="margin:0"><b>Propietario</b>: dueño de la instalación, no se puede eliminar.<br><b>Administrador</b>: todo (condominios, oficiales, usuarios, no gratos, ajustes, auditoría).<br><b>Supervisor</b>: solo ve el dashboard y los registros.</p></div>
+          <p class="muted" style="margin:0"><b>Propietario</b>: dueño de la instalación, no se puede eliminar.<br><b>Administrador</b>: todo (condominios, oficiales, usuarios, no gratos, ajustes, auditoría).<br><b>Supervisor</b>: solo ve el dashboard y los registros.<br><b>Condominios</b>: al editar un usuario puedes marcar a qué condominios tiene acceso; solo verá y manejará esos. Sin marcar ninguno, ve todos.</p></div>
       </section>
 
       <!-- ALERTAS DE PÁNICO -->
@@ -1910,9 +1910,10 @@ async function delNoGrato(id){
 /* ================== USUARIOS ================== */
 function renderUsuarios(){
   const L = S.data.usuarios, me = S.data.yo.id;
-  $('tblUsr').innerHTML = '<tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Último acceso</th><th></th></tr>' +
+  $('tblUsr').innerHTML = '<tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Condominios</th><th>Estado</th><th>Último acceso</th><th></th></tr>' +
     L.map(u => '<tr><td class="full"><b>'+esc(u.nombre||u.usuario)+'</b>'+(u.id===me?' <span class="pill">tú</span>':'')+'<div class="muted" style="font-size:13px">@'+esc(u.usuario)+'</div></td>'+
-      '<td data-l="Correo">'+esc(u.email)+'</td><td data-l="Rol"><span class="pill">'+esc(u.rol)+'</span>'+(u.rol!=='Propietario'?'<div class="muted" style="font-size:12px;margin-top:3px">'+((u.condominios||[]).length ? '🏢 '+esc((u.condominios||[]).map(id=>(S.data.edificios.find(e=>e.id===id)||{}).nombre||'(archivado)').join(', ')) : 'Todos los condominios')+'</div>':'')+'</td>'+
+      '<td data-l="Correo">'+esc(u.email)+'</td><td data-l="Rol"><span class="pill">'+esc(u.rol)+'</span></td>'+
+      '<td data-l="Condominios">'+((u.condominios||[]).length && u.rol!=='Propietario' ? (u.condominios||[]).map(id=>'<span class="pill" style="margin:2px">🏢 '+esc((S.data.edificios.find(e=>e.id===id)||{}).nombre||'(archivado)')+'</span>').join('') : '<span class="pill ok">Todos</span>')+'</td>'+
       '<td data-l="Estado">'+(String(u.activo).toUpperCase()!=='SI'?'<span class="pill bad">Inactivo</span>':u.pendiente?'<span class="pill">Pendiente de activar</span>':'<span class="pill ok">Activo</span>')+'</td>'+
       '<td data-l="Último acceso">'+esc(u.ultimoAcceso||'—')+'</td>'+
       '<td class="full" style="white-space:nowrap"><button class="btn sm t_resend" onclick="resendUser(\''+u.id+'\',this)">✉ Reenviar acceso</button>'+
