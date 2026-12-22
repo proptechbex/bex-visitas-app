@@ -191,6 +191,8 @@ window.Tour = (function(){
   .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--muted)}
   .toast{z-index:300}
   @media (max-width:900px){#alertBanner{left:10px;right:10px;bottom:78px;max-width:none}}
+  body.scoped .solo-global{display:none !important}
+  .checks{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)} .chk{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;text-transform:none;letter-spacing:0;font-size:15px;color:var(--text);margin:0} .chk input{width:18px;height:18px}
   .tn-row{display:flex;gap:6px;align-items:center;margin-top:6px} .tn-row [data-n]{flex:1;min-width:0} .tn-row input[type=time]{width:118px} .lg{display:inline-block;width:10px;height:10px;border:1px solid var(--line);border-radius:3px;margin-right:5px;vertical-align:-1px} .lg.r{border-left:3px solid var(--gold)}
   .modal.wiz{max-width:760px;width:100%}
   .wiz-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
@@ -417,9 +419,9 @@ window.Tour = (function(){
       <div class="nav adm" data-v="nogr" onclick="go('nogr')">⛔ No gratos</div>
       <div class="nav" data-v="aler" onclick="go('aler')">🚨 Alertas <span class="badge hide" id="alBadge"></span></div>
       <div class="navsep adm">Administración</div>
-      <div class="nav adm" data-v="usua" onclick="go('usua')">👥 Usuarios</div>
-      <div class="nav adm" data-v="audi" onclick="go('audi')">🧾 Auditoría</div>
-      <div class="nav adm" data-v="ajus" onclick="go('ajus')">⚙️ Ajustes</div>
+      <div class="nav adm solo-global" data-v="usua" onclick="go('usua')">👥 Usuarios</div>
+      <div class="nav adm solo-global" data-v="audi" onclick="go('audi')">🧾 Auditoría</div>
+      <div class="nav adm solo-global" data-v="ajus" onclick="go('ajus')">⚙️ Ajustes</div>
       <div class="nav" data-v="perf" onclick="go('perf')">👤 Mi perfil</div>
       <div style="margin-top:auto;padding:10px" class="muted">
         <div id="sideName" style="color:var(--text);font-weight:700"></div>
@@ -472,7 +474,7 @@ window.Tour = (function(){
 
       <!-- CONDOMINIOS -->
       <section id="s_edif" class="hide">
-        <div class="sechead"><h1>Condominios</h1><div class="right"><button class="btn ghost" id="arch_cond" onclick="verArchivados('cond')">🗄 Archivados</button><button class="btn primary" id="t_newBld" onclick="wizCondominio()">+ Nuevo condominio</button></div></div>
+        <div class="sechead"><h1>Condominios</h1><div class="right"><button class="btn ghost" id="arch_cond" onclick="verArchivados('cond')">🗄 Archivados</button><button class="btn primary solo-global" id="t_newBld" onclick="wizCondominio()">+ Nuevo condominio</button></div></div>
         <p class="muted">Crea el condominio con el asistente y luego revisa su <b>plano</b>: toca cualquier unidad para editarla, o descarga la plantilla de Excel para cargar responsables y correos de una vez.</p>
         <input type="file" id="impFile" accept=".xlsx,.csv" class="hide" onchange="importarPlantilla(this)">
         <div class="grid3 condgrid" style="grid-template-columns:minmax(240px,1fr) 3fr">
@@ -506,7 +508,7 @@ window.Tour = (function(){
 
       <!-- ALERTAS DE PÁNICO -->
       <section id="s_aler" class="hide">
-        <div class="sechead"><h1>Alertas de pánico</h1><div class="right"><button class="btn adm" onclick="formPanico()">⚙️ Configurar</button><button class="btn primary adm" onclick="probarPanico(this)">🔔 Enviar prueba</button></div></div>
+        <div class="sechead"><h1>Alertas de pánico</h1><div class="right"><button class="btn adm solo-global" onclick="formPanico()">⚙️ Configurar</button><button class="btn primary adm solo-global" onclick="probarPanico(this)">🔔 Enviar prueba</button></div></div>
         <p class="muted">Cuando un residente presiona el botón de pánico en su portal, la garita recibe una alarma y los oficiales registran con un toque cuándo van en camino y cuándo llegan.</p>
         <div class="kpis" id="alKpis"></div>
         <div class="card tblwrap"><table id="tblAler" class="cards"></table></div>
@@ -807,7 +809,8 @@ function isoDate(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(
 async function refresh(){
   S.data = await call('getAll');
   const D = S.data, y = D.yo;
-  $('sideName').textContent = y.nombre || y.usuario; $('sideRole').textContent = y.rol + (D.org ? ' · ' + D.org : '');
+  $('sideName').textContent = y.nombre || y.usuario; $('sideRole').textContent = y.rol + (D.alcance ? ' · ' + (D.edificios.length === 1 ? D.edificios[0].nombre : D.edificios.length + ' condominios') : D.org ? ' · ' + D.org : '');
+  document.body.classList.toggle('scoped', !!D.alcance);   // asignado a condominios específicos: sin opciones globales
   $('lnkSheet').href = D.links.sheet; $('lnkDrive').href = D.links.drive;
   applyLogo(D.logo, D.logoFondo, D.org);
   fillSelect('f_edif', D.edificios.map(e=>[e.id,e.nombre]), 'Todos');
@@ -815,7 +818,7 @@ async function refresh(){
   if (S.view === 'aler') renderAlertas();
   if (!AlertaPanel.t) AlertaPanel.revisar();
   fillProfile(); renderChecklist();
-  if (isAdmin() && !S.dirSynced) { S.dirSynced = true; call('syncDir').catch(()=>{}); }   // registra códigos de oficiales en segundo plano
+  if (isAdmin() && !D.alcance && !S.dirSynced) { S.dirSynced = true; call('syncDir').catch(()=>{}); }   // registra códigos de oficiales en segundo plano
 }
 function fillSelect(id, pairs, all){ const el=$(id), cur=el.value; el.innerHTML=(all?'<option value="">'+all+'</option>':'')+pairs.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join(''); if(cur) el.value=cur; }
 
@@ -831,7 +834,7 @@ function go(v){
 }
 function moreSheet(){
   const bg = document.createElement('div'); bg.className='modal-bg more-bg'; bg.style.alignItems='flex-end'; bg.style.padding='0';
-  const items = [['aler','🚨 Alertas']].concat(isAdmin() ? [['nogr','⛔ No gratos'],['usua','👥 Usuarios'],['audi','🧾 Auditoría'],['ajus','⚙️ Ajustes']] : []).concat([['perf','👤 Mi perfil']]);
+  const items = [['aler','🚨 Alertas']].concat(isAdmin() ? [['nogr','⛔ No gratos']].concat(S.data.alcance ? [] : [['usua','👥 Usuarios'],['audi','🧾 Auditoría'],['ajus','⚙️ Ajustes']]) : []).concat([['perf','👤 Mi perfil']]);
   bg.innerHTML = '<div class="more-sheet">' + items.map(([v,t])=>'<div class="nav" onclick="go(\''+v+'\')">'+t+'</div>').join('') +
     '<div class="nav" onclick="this.closest(\'.more-bg\').remove();helpTour()">❓ Ayuda de esta pantalla</div><div class="nav" onclick="doLogout()">⎋ Cerrar sesión</div></div>';
   bg.onclick = e => { if (e.target===bg) bg.remove(); };
@@ -851,6 +854,7 @@ function openForm(title, fields, values, onSave, intro){
     if (f.type==='select') return '<label>'+f.label+'</label><select data-k="'+f.k+'">'+f.options.map(o=>{const [ov,ot]=Array.isArray(o)?o:[o,o]; return '<option value="'+esc(ov)+'"'+(String(ov)===String(v)?' selected':'')+'>'+esc(ot)+'</option>';}).join('')+'</select>'+help;
     if (f.type==='check') return '<label class="switch" style="margin-top:12px"><input type="checkbox" data-k="'+f.k+'"'+(v?' checked':'')+'><div><b>'+f.label+'</b><span>'+(f.help||'')+'</span></div></label>';
     if (f.type==='textarea') return '<label>'+f.label+'</label><textarea data-k="'+f.k+'" rows="3">'+esc(v)+'</textarea>'+help;
+    if (f.type==='checks') { const sel = Array.isArray(v) ? v : String(v||'').split(',').filter(Boolean); return '<label>'+f.label+'</label><div class="checks">'+(f.options.length ? f.options.map(([ov,ot])=>'<label class="chk"><input type="checkbox" data-kc="'+f.k+'" value="'+esc(ov)+'"'+(sel.includes(ov)?' checked':'')+'> '+esc(ot)+'</label>').join('') : '<span class="muted">No hay condominios todavía.</span>')+'</div>'+help; }
     return '<label>'+f.label+'</label><input data-k="'+f.k+'" type="'+(f.type||'text')+'" value="'+esc(v)+'" placeholder="'+esc(f.ph||'')+'"'+(f.step?' step="'+f.step+'"':'')+'>'+help;
   }
   document.body.appendChild(bg);
@@ -860,6 +864,7 @@ function openForm(title, fields, values, onSave, intro){
   okBtn.onclick = () => busy(okBtn, async () => {
     const out = Object.assign({}, values);
     bg.querySelectorAll('[data-k]').forEach(el => out[el.dataset.k] = el.type==='checkbox' ? el.checked : el.value.trim());
+    fields.filter(f => f && f.type === 'checks').forEach(f => { out[f.k] = [...bg.querySelectorAll('[data-kc="'+f.k+'"]:checked')].map(x => x.value); });
     const req = fields.filter(Boolean).find(f => f.req && !out[f.k]); if (req) throw new Error(req.label+' es obligatorio');
     await onSave(out); bg.remove();
   });
@@ -967,7 +972,7 @@ function pintarPortal(){
   $('portalCard').innerHTML = '<h3>🏠 Portal de residentes</h3><p class="muted" style="margin-top:0">Los propietarios e inquilinos entran con el correo registrado en su vivienda. Si la vivienda tiene inquilino, solo él ve las visitas y usa el botón de pánico.</p>' +
     '<label>Enlace del portal</label><div class="row"><input readonly value="' + esc(url) + '" onclick="this.select()" style="flex:1;min-width:220px"><button class="btn sm" onclick="navigator.clipboard.writeText(\'' + esc(url) + '\');toast(\'Enlace copiado\')">Copiar</button></div>' +
     '<div class="row" style="margin-top:12px"><select id="invCond" style="max-width:260px">' + S.data.edificios.map(e => '<option value="' + esc(e.id) + '">' + esc(e.nombre) + '</option>').join('') + '</select>' +
-    '<button class="btn sm primary" onclick="invitarResidentes(this)">📨 Enviar invitación por correo</button><button class="btn sm" onclick="activarPortal(this)">🔄 Activar acceso desde la portada</button></div>' +
+    '<button class="btn sm primary" onclick="invitarResidentes(this)">📨 Enviar invitación por correo</button><button class="btn sm solo-global" onclick="activarPortal(this)">🔄 Activar acceso desde la portada</button></div>' +
     '<div class="help">La invitación llega a cada correo de propietario e inquilino del condominio. "Activar acceso" permite que entren escribiendo su correo en la portada, sin el enlace.</div>';
 }
 async function activarPortal(btn){
@@ -1183,7 +1188,7 @@ function renderEdificios(){
   $('bldDetail').innerHTML =
     '<div class="row" style="align-items:flex-start"><div class="grow"><div class="muted" style="font-size:12px;letter-spacing:.08em;text-transform:uppercase">' + T.ic + ' ' + esc(T.n) + '</div><h2 style="margin:2px 0 0">' + esc(e.nombre) + '</h2>' +
       '<div class="muted" style="font-size:13px">' + esc(e.direccion || '') + '</div></div>' +
-      '<div class="row right"><button class="btn sm" onclick="formEdificio(\'' + e.id + '\')">✎ Datos</button><button class="btn sm danger" onclick="delEdificio(\'' + e.id + '\')">🗄 Archivar</button></div></div>' +
+      '<div class="row right"><button class="btn sm" onclick="formEdificio(\'' + e.id + '\')">✎ Datos</button><button class="btn sm danger solo-global" onclick="delEdificio(\'' + e.id + '\')">🗄 Archivar</button></div></div>' +
     '<div class="row" style="margin-top:12px"><span class="pill">' + (k => k + ' ' + esc(k === 1 ? G.toLowerCase() : plural(G)))(grupos.filter(g => !esArea(g)).length) + '</span><span class="pill">' + nU + (nU === 1 ? ' unidad' : ' unidades') + '</span><span class="pill ok">' + nR + ' con responsable</span></div>' +
     '<div class="row plano-tools">' +
       '<div class="right row"><button class="btn sm" onclick="descargarPlantilla(\'' + e.id + '\')" title="Excel con todas las unidades para editar">⬇ Plantilla Excel</button>' +
@@ -1907,7 +1912,7 @@ function renderUsuarios(){
   const L = S.data.usuarios, me = S.data.yo.id;
   $('tblUsr').innerHTML = '<tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Último acceso</th><th></th></tr>' +
     L.map(u => '<tr><td class="full"><b>'+esc(u.nombre||u.usuario)+'</b>'+(u.id===me?' <span class="pill">tú</span>':'')+'<div class="muted" style="font-size:13px">@'+esc(u.usuario)+'</div></td>'+
-      '<td data-l="Correo">'+esc(u.email)+'</td><td data-l="Rol"><span class="pill">'+esc(u.rol)+'</span></td>'+
+      '<td data-l="Correo">'+esc(u.email)+'</td><td data-l="Rol"><span class="pill">'+esc(u.rol)+'</span>'+(u.rol!=='Propietario'?'<div class="muted" style="font-size:12px;margin-top:3px">'+((u.condominios||[]).length ? '🏢 '+esc((u.condominios||[]).map(id=>(S.data.edificios.find(e=>e.id===id)||{}).nombre||'(archivado)').join(', ')) : 'Todos los condominios')+'</div>':'')+'</td>'+
       '<td data-l="Estado">'+(String(u.activo).toUpperCase()!=='SI'?'<span class="pill bad">Inactivo</span>':u.pendiente?'<span class="pill">Pendiente de activar</span>':'<span class="pill ok">Activo</span>')+'</td>'+
       '<td data-l="Último acceso">'+esc(u.ultimoAcceso||'—')+'</td>'+
       '<td class="full" style="white-space:nowrap"><button class="btn sm t_resend" onclick="resendUser(\''+u.id+'\',this)">✉ Reenviar acceso</button>'+
@@ -1920,7 +1925,8 @@ function formUsuario(id){
     {k:'nombre',label:'Nombre completo',req:1},{k:'email',label:'Correo',type:'email',req:1,help:'Aquí recibe su acceso y la recuperación de contraseña.'},
     {k:'telefono',label:'Teléfono',type:'tel'},{k:'usuario',label:'Usuario',req:1,ph:'ej. maria.lopez'},
     !owner && {k:'rol',label:'Rol',type:'select',options:[['Administrador','Administrador — todo'],['Supervisor','Supervisor — solo dashboard y registros']]},
-    !owner && id && {k:'activo',label:'Estado',type:'select',options:[['SI','Activo'],['NO','Inactivo (no puede entrar)']]}], u,
+    !owner && id && {k:'activo',label:'Estado',type:'select',options:[['SI','Activo'],['NO','Inactivo (no puede entrar)']]},
+    !owner && {k:'condominios',label:'Condominios a los que tiene acceso',type:'checks',options:S.data.edificios.map(e=>[e.id,e.nombre]),help:'Marca uno o varios: solo verá y manejará esos condominios (visitas, unidades, oficiales, alertas y reportes). Sin ninguno marcado, ve todos.'}], u,
     async v => { await call('saveUser', v); await refresh(); toast(id ? 'Usuario actualizado' : 'Invitación enviada a '+v.email+' ✓'); },
     id ? '' : 'Le enviaremos un correo con su usuario, un enlace para crear su contraseña (vence en 72 h) y cómo recuperarla.');
 }
