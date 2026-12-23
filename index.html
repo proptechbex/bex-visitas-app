@@ -621,6 +621,10 @@ async function boot(){
       const busy = ['vShots', 'vForm'].includes(curView());
       if (!busy) { reloaded = true; location.reload(); } else S.updateReady = true;
     });
+    // Buscar versión nueva cada 20 min y al volver a la app, sin que el oficial tenga que cerrarla (el acceso y la sesión se conservan)
+    const buscarVersion = () => navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+    setInterval(buscarVersion, 20 * 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) buscarVersion(); });
   }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   await refreshPending();
