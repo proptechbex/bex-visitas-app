@@ -819,6 +819,7 @@ async function doInstall(){ if (!deferredPrompt) return; deferredPrompt.prompt()
 
 /* =================== Registrar visitante =================== */
 function startRegister(){
+  S.inicio = Date.now();   // para medir cuánto tarda el registro con BEX
   S.front = S.back = null; S.read = null;
   ['shotFront', 'shotBack'].forEach(id => { const im = $(id).querySelector('img'); if (im) im.remove(); });
   $('bFrontNext').disabled = true; $('bBackNext').disabled = true;
@@ -899,7 +900,7 @@ function setReadInfo(d, failed){
   else { info.className = 'note warn'; info.innerHTML = '📴 <b>Sin conexión.</b> Solo elige el destino: las fotos quedan guardadas y el documento se leerá solo al volver el internet.'; }
 }
 
-function manualEntry(){ S.front = S.back = null; S.readSeq = (S.readSeq || 0) + 1; showForm({ manualEntry: true }); }
+function manualEntry(){ if (!S.inicio || Date.now() - S.inicio > 15 * 60000) S.inicio = Date.now(); S.front = S.back = null; S.readSeq = (S.readSeq || 0) + 1; showForm({ manualEntry: true }); }
 
 /* ---------- Selector rápido de destino: Torre → Nivel → Apartamento, o buscador ---------- */
 const DP = {
@@ -996,6 +997,7 @@ async function saveVisit(){
     tipoDocumento: $('d_tipo').value, numeroDocumento: $('d_num').value.trim(), nombres: $('d_nom').value.trim(), apellidos: $('d_ape').value.trim(),
     fechaNacimiento: $('d_nac').value, sexo: $('d_sexo').value, nacionalidad: $('d_nacio').value.trim(), vencimiento: $('d_venc').value, motivo: motivoVal(), codigoAcceso: $('d_cod').value.trim()
   };
+  const dur = S.inicio ? Math.round((ts - S.inicio) / 1000) : 0; if (dur >= 3 && dur <= 900) payload.duracionSeg = dur; S.inicio = 0;
   if (S.manual) { payload.manual = true; payload.motorLectura = 'manual'; }
   else {
     payload.frente = S.front; payload.reverso = S.back;            // las fotos se guardan en Drive al enviar
