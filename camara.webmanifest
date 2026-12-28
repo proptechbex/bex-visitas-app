@@ -1,0 +1,17 @@
+{
+  "id": "camara",
+  "name": "BEX Visitas — Cámara de placas",
+  "short_name": "Cámara placas",
+  "description": "Toma la foto del vehículo cuando el oficial registra una visita.",
+  "lang": "es",
+  "start_url": "./camara.html",
+  "scope": "./camara.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0d0d0f",
+  "theme_color": "#111111",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -488,6 +488,11 @@ window.Tour = (function(){
         <div class="sechead"><h1>Oficiales</h1><div class="right"><button class="btn ghost" id="arch_ofic" onclick="verArchivados('ofic')">🗄 Archivados</button><button class="btn primary" id="t_newOfi" onclick="formOficial()">+ Nuevo oficial</button></div></div>
         <p class="muted">Envía a cada oficial su enlace por WhatsApp o correo. Al abrirlo instala la app en su celular (funciona sin internet) y todo lo que registre queda a su nombre. Define qué puede hacer con sus registros en <b>Permisos</b>.</p>
         <div class="card tblwrap"><table id="tblOfi" class="cards"></table></div>
+        <div class="card" id="camCard" style="margin-top:16px">
+          <div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">📷 Cámaras de placas <span class="pill" style="font-size:11px">Opcional</span></h3><button class="btn sm" onclick="formCamara()">+ Agregar cámara</button></div>
+          <p class="muted">Un celular fijo frente a la garita toma la foto del vehículo cuando el oficial inicia un registro, y la IA lee placa, marca, modelo y color. Solo funciona en el condominio donde la agregues; en los demás todo sigue igual.</p>
+          <div id="camList"></div>
+        </div>
       </section>
 
       <!-- NO GRATOS -->
@@ -1855,6 +1860,7 @@ async function importarPlantilla(input){
 /* ================== OFICIALES ================== */
 function waPhone(t){ let d=String(t||'').replace(/\D/g,''); if(d.length===8) d='502'+d; return d; }
 function renderOficiales(){
+  renderCamaras();
   const D = S.data, ed = id => (D.edificios.find(e=>e.id===id)||{}).nombre || '—';
   $('tblOfi').innerHTML = '<tr><th>Oficial</th><th>Condominio</th><th>Turno</th><th>Permisos</th><th>Código</th><th>Estado</th><th>Acceso</th><th></th></tr>' +
     (D.oficiales.length ? D.oficiales.map(o => {
@@ -1872,6 +1878,28 @@ function renderOficiales(){
           '<button class="btn sm ghost danger" title="Archivar" onclick="delOficial(\''+o.id+'\')">🗄</button></td></tr>';
     }).join('') : '<tr><td colspan="8"><div class="empty"><span class="ic">👮</span>Aún no hay oficiales.<br><button class="btn primary" style="margin-top:10px" onclick="formOficial()">Registrar el primero</button></div></td></tr>');
 }
+/* Cámaras de placas */
+function renderCamaras(){
+  const L = (S.data && S.data.camaras) || [];
+  if (!$('camList')) return;
+  const ahora = Date.now(), visto = s => { const t = s ? new Date(String(s).replace(' ','T')).getTime() : 0; return t && ahora - t < 120000; };
+  $('camList').innerHTML = L.length ? '<table class="tbl"><thead><tr><th>Cámara</th><th>Condominio</th><th>Estado</th><th>Última placa</th><th></th></tr></thead><tbody>' + L.map(k =>
+    '<tr><td><b>'+esc(k.nombre)+'</b></td><td>'+esc(k.condominio)+'</td><td>'+(visto(k.visto)?'<span class="pill ok">🟢 Conectada</span>':'<span class="pill">'+(k.visto?'Sin señal desde '+esc(String(k.visto).slice(11,16)):'Sin emparejar')+'</span>')+'</td>'+
+    '<td>'+(k.ultima&&k.ultima.hora?(k.ultima.placa?'<b>'+esc(k.ultima.placa)+'</b>':'No leída')+' <span class="muted">'+esc(k.ultima.hora)+'</span>':'<span class="muted">—</span>')+'</td>'+
+    '<td style="white-space:nowrap"><button class="btn sm" onclick="shareCamara(\''+k.id+'\')">🟢 WhatsApp</button><button class="btn sm ghost" onclick="copyCamara(\''+k.id+'\')">🔗 Copiar enlace</button><button class="btn sm ghost danger" title="Quitar cámara" onclick="delCamara(\''+k.id+'\')">🗑</button></td></tr>').join('') + '</tbody></table>'
+    : '<div class="muted">No hay cámaras. Agrega una en el condominio donde quieras probar.</div>';
+}
+function formCamara(){
+  const eds = S.data.edificios.filter(e => !e.archivado);
+  openForm('Agregar cámara de placas', [{k:'edificioId', label:'Condominio', type:'select', options: eds.map(e=>[e.id,e.nombre])}, {k:'nombre', label:'Nombre', def:'Cámara garita principal'}], {},
+    async x => { S.data.camaras = await call('saveCamara', {edificioId:x.edificioId, nombre:x.nombre}); renderCamaras(); toast('Cámara creada: ábrela con su enlace en el celular de la garita'); },
+    'Abre el enlace en un celular Android fijo frente al carril (2 a 4 m de la placa, conectado al cargador y al Wi-Fi). Desde ese momento, cada registro del oficial en este condominio dispara una foto del vehículo.');
+}
+function camLink(id){ const k = (S.data.camaras||[]).find(x=>x.id===id); return k ? k.link : ''; }
+function copyCamara(id){ const l = camLink(id); if (navigator.clipboard) navigator.clipboard.writeText(l).then(()=>toast('Enlace copiado')).catch(()=>prompt('Copia el enlace:', l)); else prompt('Copia el enlace:', l); }
+function shareCamara(id){ window.open('https://wa.me/?text='+encodeURIComponent('Enlace de la cámara de placas BEX Visitas (ábrelo en el celular que va frente a la garita):\n'+camLink(id)), '_blank'); }
+async function delCamara(id){ if (!confirm('¿Quitar esta cámara? Su enlace dejará de funcionar y los registros seguirán normales sin foto del vehículo.')) return; try { S.data.camaras = await call('deleteCamara',{id}); renderCamaras(); toast('Cámara quitada'); } catch(e){ fail(e); } }
+function vehTxt(v){ return [v.marcaVehiculo, v.modeloVehiculo, v.colorVehiculo].filter(Boolean).join(' '); }
 function formOficial(id){
   const D = S.data;
   if (!D.edificios.length) return toast('Primero crea un condominio', true);
@@ -2094,15 +2122,15 @@ function renderCharts(){
 }
 function renderTable(){
   const q = ($('f_q').value||'').toLowerCase(), adm = isAdmin();
-  const rows = S.filtered.filter(v => !q || [v.nombres,v.apellidos,v.numeroDocumento,v.oficina,v.oficial,v.edificio].join(' ').toLowerCase().includes(q)).slice().reverse().slice(0,300);
+  const rows = S.filtered.filter(v => !q || [v.nombres,v.apellidos,v.numeroDocumento,v.oficina,v.oficial,v.edificio,v.placa,vehTxt(v)].join(' ').toLowerCase().includes(q)).slice().reverse().slice(0,300);
   $('tblVis').innerHTML = '<tr><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Visitante</th><th>Documento</th><th>Código</th><th>Destino</th><th>Oficial</th><th>Fotos</th>'+(adm?'<th></th>':'')+'</tr>' +
     (rows.length ? rows.map(v => '<tr><td data-l="Fecha">'+esc(v.fecha)+'</td><td data-l="Entrada">'+esc(v.hora)+(v.registroOffline==='SI'?' <span title="Registrado sin internet">📴</span>':'')+(v.modificado?' <span title="Editado: '+esc(v.modificado)+'">✎</span>':'')+'</td>'+
       '<td data-l="Salida">'+(v.estado==='DENEGADO'?'<span class="pill deny">Denegado</span>':v.salida?esc(v.salida):'<span class="pill">Dentro</span>')+'</td>'+
-      '<td data-l="Visitante"><div><b>'+esc((v.nombres+' '+v.apellidos).trim()||'—')+'</b>'+(v.alerta?'<div style="color:var(--bad);font-size:12px">⛔ '+esc(v.alerta)+'</div>':'')+'</div></td>'+
+      '<td data-l="Visitante"><div><b>'+esc((v.nombres+' '+v.apellidos).trim()||'—')+'</b>'+(v.alerta?'<div style="color:var(--bad);font-size:12px">⛔ '+esc(v.alerta)+'</div>':'')+(v.placa||vehTxt(v)?'<div class="muted" style="font-size:12px">🚗 <b>'+esc(v.placa||'')+'</b> '+esc(vehTxt(v))+'</div>':'')+'</div></td>'+
       '<td data-l="Documento"><div>'+esc(v.tipoDocumento)+'<div class="muted" style="font-size:12px">'+esc(v.numeroDocumento)+'</div></div></td>'+
       '<td data-l="Código de acceso">'+(v.codigoAcceso?'<b>🔑 '+esc(v.codigoAcceso)+'</b>':'<span class="muted">—</span>')+'</td>'+
       '<td data-l="Destino"><div>'+esc(v.oficina)+'<div class="muted" style="font-size:12px">'+esc(v.nivel)+' · '+esc(v.edificio)+'</div></div></td><td data-l="Oficial">'+esc(v.oficial)+'</td>'+
-      '<td data-l="Fotos">'+(v.fotoFrente?'<a href="'+esc(v.fotoFrente)+'" target="_blank">Frente</a>':'')+(v.fotoReverso?' · <a href="'+esc(v.fotoReverso)+'" target="_blank">Reverso</a>':'')+(v.fotoFrente||v.fotoReverso?'':'<span class="muted">manual</span>')+'</td>'+
+      '<td data-l="Fotos">'+(v.fotoFrente?'<a href="'+esc(v.fotoFrente)+'" target="_blank">Frente</a>':'')+(v.fotoReverso?' · <a href="'+esc(v.fotoReverso)+'" target="_blank">Reverso</a>':'')+(v.fotoVehiculo?(v.fotoFrente||v.fotoReverso?' · ':'')+'<a href="'+esc(v.fotoVehiculo)+'" target="_blank">Vehículo</a>':'')+(v.fotoFrente||v.fotoReverso?'':(v.fotoVehiculo?' · ':'')+'<span class="muted">manual</span>')+'</td>'+
       (adm?'<td class="full" style="white-space:nowrap"><button class="btn sm ghost" title="Editar" onclick="editVisit(\''+v.id+'\')">✎</button><button class="btn sm ghost" title="Marcar no grato" onclick="ngFromVisit(\''+v.id+'\')">⛔</button><button class="btn sm ghost danger" title="Anular" onclick="delVisit(\''+v.id+'\')">⊘</button></td>':'')+'</tr>').join('')
       : '<tr><td colspan="9"><div class="empty"><span class="ic">🗂️</span>Sin registros para estos filtros.</div></td></tr>');
 }
@@ -2384,7 +2412,7 @@ const XR = (() => {
       ['Alerta', 22, v => v.alerta, 't'], ['Lectura', 10, v => /manual/i.test(v.motorLectura || '') ? 'Manual' : (v.motorLectura ? 'Automática' : ''), 't'],
       ['Sin internet', 9, v => v.registroOffline === 'SI' ? 'Sí' : 'No', 't'], ['Editado', 18, v => v.modificado, 't'],
       ['Foto frente', 10, v => v.fotoFrente, 'u'], ['Foto reverso', 10, v => v.fotoReverso, 'u']
-    ];
+    ].concat(all.some(v => v.placa || v.fotoVehiculo) ? [['Placa', 12, v => v.placa || '', 't'], ['Vehículo', 22, v => vehTxt(v), 't'], ['Foto vehículo', 10, v => v.fotoVehiculo || '', 'u']] : []);
     D.widths = cols.map(c => c[1]); D.heights[0] = 30;
     cols.forEach((c, i) => D.set(0, i, c[0], H));
     const zb = r => r % 2 ? 'FBF8F0' : null, bd = { b: ['hair', 'E6E0D0'] };

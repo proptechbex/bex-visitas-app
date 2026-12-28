@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>Cámara de placas · BEX Visitas</title>
+<link rel="manifest" href="camara.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<script src="config.js"></script>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;height:100%;background:#0d0d0f;color:#f3f1ea;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  .top{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:linear-gradient(#000c,#0000)}
+  .brand{font-weight:800;letter-spacing:2px;font-size:13px;color:#D6B764}.brand span{color:#f3f1ea}
+  .st{font-size:13px;padding:5px 10px;border-radius:20px;background:#ffffff1a}.st.ok{background:#1f5f3c}.st.bad{background:#7a2620}
+  video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+  .guia{position:fixed;left:12%;right:12%;top:38%;height:22%;border:2px dashed #D6B76499;border-radius:12px;z-index:2;pointer-events:none}
+  .guia span{position:absolute;top:-24px;left:0;font-size:12px;color:#D6B764cc}
+  .flash{position:fixed;inset:0;background:#fff;opacity:0;z-index:4;pointer-events:none;transition:opacity .25s}
+  .bottom{position:fixed;left:0;right:0;bottom:0;z-index:3;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000d)}
+  .card{background:#151518ee;border:1px solid #ffffff1f;border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center}
+  .card img{width:84px;height:56px;object-fit:cover;border-radius:8px;background:#222}
+  .placa{font-size:24px;font-weight:800;letter-spacing:1px}.muted{color:#b9b4a6;font-size:13px}
+  .row{display:flex;gap:8px;margin-top:10px}.btn{flex:1;background:#D6B764;color:#111;border:0;border-radius:10px;padding:12px;font-weight:800;font-size:15px}
+  .btn.g{background:#ffffff1f;color:#f3f1ea}
+  .msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;z-index:5;background:#0d0d0f}
+  .msg h2{color:#D6B764;margin:0 0 10px}.hide{display:none!important}
+</style>
+</head>
+<body>
+<video id="v" autoplay playsinline muted></video>
+<div class="guia"><span>Encuadra aquí la placa del vehículo detenido</span></div>
+<div class="flash" id="fl"></div>
+<div class="top"><div class="brand">BEX <span>VISITAS</span> · <span id="cond">Cámara</span></div><div class="st" id="st">Conectando…</div></div>
+<div class="bottom">
+  <div class="card"><img id="ultImg" alt=""><div style="flex:1;min-width:0"><div class="muted">Última lectura</div><div class="placa" id="ultPlaca">—</div><div class="muted" id="ultVeh">Esperando el primer registro del oficial</div></div></div>
+  <div class="row"><button class="btn g" onclick="probar()">📸 Probar lectura</button><button class="btn g" id="bCam" onclick="iniciarCamara()">🔄 Reiniciar cámara</button></div>
+</div>
+<div class="msg hide" id="msg"><div><h2 id="msgT"></h2><p class="muted" id="msgP"></p><button class="btn" id="msgB" style="margin-top:14px;max-width:260px">Activar cámara</button></div></div>
+<script>
+/* Cámara de placas: espera la señal del servidor cuando el oficial inicia un registro, toma la foto y la envía. */
+const $ = id => document.getElementById(id);
+const P = new URLSearchParams(location.search);
+const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+let K = P.get('k') || LS.get('bexcam_k'), API = P.get('api') || LS.get('bexcam_api') || ((window.BEXV_CONFIG || {}).apiUrl || '');
+if (P.get('k')) { LS.set('bexcam_k', K); if (P.get('api')) LS.set('bexcam_api', API); history.replaceState(null, '', location.pathname); }
+let ultimo = '', stream = null, wake = null, fallos = 0;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function estado(t, c){ const e = $('st'); e.textContent = t; e.className = 'st ' + (c || ''); }
+function aviso(t, p, b, fn){ $('msgT').textContent = t; $('msgP').textContent = p; $('msgB').textContent = b || ''; $('msgB').classList.toggle('hide', !b); $('msgB').onclick = fn || null; $('msg').classList.remove('hide'); }
+async function call(action, body, ms){
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 20000);
+  try {
+    const r = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ action, cam: K }, body || {})), redirect: 'follow', signal: ctl.signal });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Error');
+    return j.data;
+  } finally { clearTimeout(t); }
+}
+async function iniciarCamara(){
+  try {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    $('v').srcObject = stream; $('msg').classList.add('hide');
+    mantenerEncendida();
+    return true;
+  } catch (e) {
+    aviso('Permite usar la cámara', 'Este celular toma la foto del vehículo cuando el oficial registra una visita. Toca el botón y acepta el permiso de cámara.', 'Activar cámara', iniciarCamara);
+    return false;
+  }
+}
+async function mantenerEncendida(){ try { if ('wakeLock' in navigator) { wake = await navigator.wakeLock.request('screen'); } } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { mantenerEncendida(); if (stream && !stream.active) iniciarCamara(); } });
+function foto(){
+  const v = $('v'); if (!v.videoWidth) return '';
+  const esc = Math.min(1, 1600 / v.videoWidth), c = document.createElement('canvas');
+  c.width = Math.round(v.videoWidth * esc); c.height = Math.round(v.videoHeight * esc);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.82);
+}
+async function capturar(req){
+  const url = foto(); if (!url) return;
+  $('fl').style.opacity = .8; setTimeout(() => $('fl').style.opacity = 0, 180);
+  $('ultImg').src = url; $('ultVeh').textContent = 'Leyendo placa…';
+  try {
+    const r = await call('camFoto', { req, foto: url.split(',')[1] }, 60000);
+    $('ultPlaca').textContent = r.placa || 'No se leyó';
+    $('ultVeh').textContent = [r.marcaVehiculo, r.modeloVehiculo, r.colorVehiculo].filter(Boolean).join(' · ') || (r.placa ? '' : 'Sin vehículo visible o placa ilegible') ;
+  } catch (e) { $('ultVeh').textContent = 'No se pudo enviar: ' + e.message; }
+}
+function probar(){ capturar('prueba-' + Date.now()); }
+async function escuchar(){
+  while (true) {
+    try {
+      const r = await call('camEsperar', { ultimo }, 45000);
+      fallos = 0; estado('🟢 Lista', 'ok');
+      if (r.req) { ultimo = r.req; capturar(r.req); }
+    } catch (e) {
+      if (/CAMARA_INVALIDA/.test(e.message)) { aviso('Enlace no válido', 'Esta cámara fue quitada o el enlace cambió. Pide uno nuevo en el panel de BEX Visitas (Oficiales → Cámaras de placas).'); estado('Sin enlace', 'bad'); return; }
+      fallos++; estado(navigator.onLine ? 'Reconectando…' : 'Sin internet', 'bad');
+      await sleep(Math.min(15000, 2000 * fallos));
+    }
+  }
+}
+(async function(){
+  if (!K || !API) { aviso('Falta el enlace', 'Abre esta pantalla con el enlace de la cámara que se genera en el panel (Oficiales → Cámaras de placas).'); return; }
+  try { const i = await call('camInfo', {}); $('cond').textContent = i.condominio || 'Cámara'; if (!i.ia) $('ultVeh').textContent = 'Falta la clave de IA en Ajustes: se guardará la foto sin leer la placa'; }
+  catch (e) { if (/CAMARA_INVALIDA/.test(e.message)) { aviso('Enlace no válido', 'Esta cámara fue quitada o el enlace cambió. Pide uno nuevo en el panel.'); return; } }
+  await iniciarCamara();
+  escuchar();
+})();
+</script>
+</body>
+</html>
