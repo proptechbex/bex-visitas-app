@@ -554,6 +554,11 @@ window.Tour = (function(){
             <div class="row"><button class="btn" onclick="go('dash');startTour('general')">▶ Recorrido general</button><button class="btn adm" onclick="resetChecklist()">Mostrar primeros pasos</button></div>
           </div>
         </div>
+        <div class="card hide" id="usoIA" style="margin-top:16px">
+          <div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">🤖 Consumo de IA en lectura de documentos</h3><button class="btn sm ghost" onclick="loadUsoIA()">⟳ Actualizar</button></div>
+          <p class="muted">Estimado con los tokens que Google reporta en cada lectura. Solo tú (propietario) ves esta sección.</p>
+          <div id="ia_body" class="muted">Cargando…</div>
+        </div>
       </section>
 
       <!-- AJUSTES -->
@@ -845,6 +850,7 @@ function go(v){
   const m = document.querySelector('.more-bg'); if (m) m.remove();
   window.scrollTo(0,0);
   if (v==='audi' && !S.audit.length) loadAudit();
+  if (v==='perf' && S.data && S.data.yo.rol==='Propietario') loadUsoIA();
   autoTour(v);
 }
 function moreSheet(){
@@ -1992,6 +1998,25 @@ function fillSettings(){
   $('a_pwa').value=a.pwaUrl||''; $('a_api').value=S.data.apiUrl||''; $('a_panel').textContent=S.data.links.panel||'';
   $('i_activo').checked=!!(a.informe&&a.informe.activo); $('i_min').value=(a.informe&&a.informe.minManual)||3; fillSelect('i_cond', S.data.edificios.map(e=>[e.id,e.nombre]), 'Todos mis condominios'); if(!$('i_fecha').value){ const d=new Date(Date.now()-864e5); $('i_fecha').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   $('n_activo').checked=a.notif.activo; $('n_ingreso').checked=a.notif.ingreso; $('n_salida').checked=a.notif.salida; $('n_copia').checked=a.notif.copiaAdmin; $('n_ng').checked=a.notif.alertaNoGrato;
+}
+/* Consumo de IA (solo propietario) */
+function usd(n){ return 'US$' + (n > 0 && n < 0.01 ? n.toFixed(4) : n.toFixed(2)); }
+async function loadUsoIA(precios){
+  const box = $('usoIA'); box.classList.remove('hide');
+  try{
+    const r = await call('usoIA', precios ? {precios} : {}), P = r.precios;
+    const kpi = (t, x) => '<div class="card" style="margin:0;padding:12px 14px"><div class="muted" style="font-size:12px">'+t+'</div><div style="font-size:24px;font-weight:800;margin-top:4px">'+usd(x.costo)+'</div><div class="muted" style="font-size:12px">'+x.lecturas+' lectura'+(x.lecturas===1?'':'s')+(x.lecturas?' · '+usd(x.costoLecturas/x.lecturas)+' c/u':'')+'</div></div>';
+    const prom = r.total.lecturas ? r.total.costoLecturas / r.total.lecturas : 0;
+    $('ia_body').innerHTML = !r.total.llamadas ? '<p>Aún no hay lecturas registradas. El conteo empezó con esta versión: aparecerá aquí desde la próxima foto de documento.</p>' :
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:6px">'+kpi('Hoy', r.hoy)+kpi('Este mes', r.mes)+kpi('Total desde '+esc(r.desde), r.total)+'</div>'+
+      (prom ? '<p style="margin-top:12px">Cada lectura cuesta en promedio <b>'+usd(prom)+'</b> → 1,000 lecturas ≈ <b>'+usd(prom*1000)+'</b>.</p>' : '')+
+      '<table class="tbl" style="margin-top:8px"><thead><tr><th>Condominio</th><th>Lecturas (mes)</th><th>Costo (mes)</th><th>Lecturas (total)</th><th>Costo (total)</th></tr></thead><tbody>'+
+      r.condominios.map(x=>'<tr><td>'+esc(x.nombre)+'</td><td>'+x.mes.lecturas+'</td><td>'+usd(x.mes.costo)+'</td><td>'+x.total.lecturas+'</td><td>'+usd(x.total.costo)+'</td></tr>').join('')+'</tbody></table>';
+    $('ia_body').innerHTML += '<details style="margin-top:12px"><summary class="muted">Precio usado: US$'+P.entrada+' entrada / US$'+P.salida+' salida por millón de tokens ('+esc(P.modelo)+')'+(P.personalizado?' · personalizado':'')+'</summary>'+
+      '<div class="row" style="gap:8px;align-items:flex-end;margin-top:8px"><div><label>Entrada (US$/millón)</label><input id="ia_in" type="number" step="0.01" min="0" value="'+P.entrada+'" style="max-width:130px"></div><div><label>Salida (US$/millón)</label><input id="ia_out" type="number" step="0.01" min="0" value="'+P.salida+'" style="max-width:130px"></div>'+
+      '<button class="btn sm" onclick="loadUsoIA({entrada:$(\'ia_in\').value,salida:$(\'ia_out\').value})">Guardar precio</button>'+(P.personalizado?'<button class="btn sm ghost" onclick="loadUsoIA({restablecer:true})">Restablecer</button>':'')+'</div>'+
+      '<div class="help">Si tu clave de Gemini es gratuita, Google no te cobra: esto sirve como referencia de lo que costaría con facturación.</div></details>';
+  }catch(e){ $('ia_body').textContent = 'No se pudo cargar: ' + (e.message||e); }
 }
 async function saveProfile(){ try{ await call('saveProfile',{nombre:$('p_nombre').value,email:$('p_email').value,telefono:$('p_tel').value,org:isAdmin()?$('p_org').value:undefined,usuario:$('p_user').value}); await refresh(); toast('Perfil actualizado'); }catch(e){fail(e);} }
 async function changePass(){
