@@ -731,7 +731,7 @@ function run(fn, ...args){
     .then(r => r.json()).then(j => { if (!j.ok) { const e = new Error(j.error); expired(e); throw e; } return j.data; });
 }
 /* Carga: barra superior en toda llamada y pantalla de carga en las que cambian datos */
-const LECTURAS = /^(getAll|getVisitas|getAudit|setTour|flag|syncDir)$/;
+const LECTURAS = /^(getAll|getVisitas|getAudit|setTour|flag|syncDir|camaras)$/;
 const MSG_CARGA = { crearCondominio: 'Creando el condominio', crearUnidades: 'Creando unidades', importarUnidades: 'Cargando las unidades', restaurar: 'Restaurando',
   saveEdificio: 'Guardando', saveNivel: 'Guardando', saveOficina: 'Guardando', saveOficial: 'Guardando oficial', saveUser: 'Guardando usuario', saveSettings: 'Guardando ajustes', informePrueba: 'Armando el informe', saveLogo: 'Actualizando el logo',
   regenToken: 'Generando nuevo acceso', emailOficial: 'Enviando correo', resendUser: 'Enviando correo', editVisita: 'Guardando cambios', saveNoGrato: 'Guardando' };
@@ -1882,16 +1882,40 @@ function renderOficiales(){
     }).join('') : '<tr><td colspan="8"><div class="empty"><span class="ic">👮</span>Aún no hay oficiales.<br><button class="btn primary" style="margin-top:10px" onclick="formOficial()">Registrar el primero</button></div></td></tr>');
 }
 /* Cámaras de placas */
+function camDiag(k){
+  const ts = x => x ? new Date(String(x).replace(' ','T')).getTime() : 0, hm = x => x ? String(x).slice(11,16) : '';
+  const e = k.estado || {}, ev = k.eventos || [], ult = ev[0] || {}, seg = (Date.now() - (k.vistoMs || ts(k.visto))) / 1000;
+  if (!k.visto) return ['', 'Sin emparejar', 'Abre el enlace en el celular de la garita.'];
+  if (seg < 90) {
+    if (e.camara && e.camara !== 'ok') return ['bad', '🟠 Conectada, cámara con problema', e.camara === 'sin permiso' ? 'El celular no dio permiso de cámara: ábrelo y toca "Activar cámara".' : 'La cámara está ' + e.camara + ': toca "Reiniciar cámara" en el celular.'];
+    if (e.cargando === false && e.bateria !== null && e.bateria !== undefined && e.bateria <= 20) return ['warn', '🟡 Conectada, batería baja (' + e.bateria + '%)', 'Conecta el cargador.'];
+    return ['ok', '🟢 Conectada', ''];
+  }
+  const desde = hm(k.visto);
+  if (ult.e === 'oculta' && (ult.ms || ts(ult.t)) >= (k.vistoMs || ts(k.visto)) - 60000) return ['bad', '🔴 Pantalla bloqueada o app en segundo plano', 'Desde las ' + hm(ult.t) + '. Alguien apagó la pantalla o cambió de app: vuelve a abrir la cámara.'];
+  if (e.cargando === false && e.bateria !== null && e.bateria !== undefined && e.bateria <= 10) return ['bad', '🔴 Probablemente sin batería', 'Último reporte ' + desde + ' con ' + e.bateria + '% y sin cargador.'];
+  if (e.online === false) return ['bad', '🔴 Sin internet', 'Desde las ' + desde + '.'];
+  return ['bad', '🔴 Sin señal desde las ' + desde, 'Puede ser falta de internet o Wi-Fi, que el celular se apagó, o que Android cerró la página. Cuando vuelva verás aquí la causa.'];
+}
+const CAM_EV = { inicio: '▶ Cámara abierta', oculta: '🔒 Pantalla bloqueada / otra app', visible: '🔓 Volvió a primer plano', internet_volvio: '📶 Volvió el internet', cargador_conectado: '🔌 Cargador conectado', cargador_desconectado: '🔋 Cargador desconectado', bateria_baja: '🪫 Batería baja', camara_detenida: '⚠️ Cámara detenida', error_camara: '⚠️ Error de cámara' };
 function renderCamaras(){
   const L = (S.data && S.data.camaras) || [];
   if (!$('camList')) return;
-  const ahora = Date.now(), visto = s => { const t = s ? new Date(String(s).replace(' ','T')).getTime() : 0; return t && ahora - t < 120000; };
-  $('camList').innerHTML = L.length ? '<table class="tbl"><thead><tr><th>Cámara</th><th>Condominio</th><th>Estado</th><th>Última placa</th><th></th></tr></thead><tbody>' + L.map(k =>
-    '<tr><td><b>'+esc(k.nombre)+'</b></td><td>'+esc(k.condominio)+'</td><td>'+(visto(k.visto)?'<span class="pill ok">🟢 Conectada</span>':'<span class="pill">'+(k.visto?'Sin señal desde '+esc(String(k.visto).slice(11,16)):'Sin emparejar')+'</span>')+'</td>'+
-    '<td>'+(k.ultima&&k.ultima.hora?(k.ultima.placa?'<b>'+esc(k.ultima.placa)+'</b>':'No leída')+' <span class="muted">'+esc(k.ultima.hora)+'</span>':'<span class="muted">—</span>')+'</td>'+
-    '<td style="white-space:nowrap"><button class="btn sm" onclick="shareCamara(\''+k.id+'\')">🟢 WhatsApp</button><button class="btn sm ghost" onclick="copyCamara(\''+k.id+'\')">🔗 Copiar enlace</button><button class="btn sm ghost danger" title="Quitar cámara" onclick="delCamara(\''+k.id+'\')">🗑</button></td></tr>').join('') + '</tbody></table>'
+  $('camList').innerHTML = L.length ? L.map(k => {
+    const [cl, tit, sub] = camDiag(k), e = k.estado || {};
+    const datos = [e.bateria !== null && e.bateria !== undefined ? (e.cargando ? '🔌 ' : '🔋 ') + e.bateria + '%' : '', e.red ? '📶 ' + String(e.red).toUpperCase() : '', e.ultimaFoto ? '📸 última foto ' + e.ultimaFoto : '', k.ultima && k.ultima.hora ? '🚗 ' + (k.ultima.placa || 'no leída') + ' (' + k.ultima.hora + ')' : '', e.ua || ''].filter(Boolean).join(' · ');
+    return '<div class="card" style="margin:10px 0 0;padding:12px 14px"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">' +
+      '<div style="min-width:220px;flex:1"><b>' + esc(k.nombre) + '</b> <span class="muted">· ' + esc(k.condominio) + '</span>' +
+      '<div style="margin-top:6px"><span class="pill ' + (cl === 'ok' ? 'ok' : '') + '" style="' + (cl === 'bad' ? 'background:#f8e4e2;color:#a33' : cl === 'warn' ? 'background:#fbf1d9;color:#8a6410' : '') + '">' + tit + '</span></div>' +
+      (sub ? '<div class="muted" style="font-size:13px;margin-top:6px">' + esc(sub) + '</div>' : '') + (datos ? '<div class="muted" style="font-size:12px;margin-top:6px">' + esc(datos) + '</div>' : '') + '</div>' +
+      '<div style="white-space:nowrap"><button class="btn sm" onclick="shareCamara(\'' + k.id + '\')">🟢 WhatsApp</button><button class="btn sm ghost" onclick="copyCamara(\'' + k.id + '\')">🔗 Enlace</button><button class="btn sm ghost danger" title="Quitar cámara" onclick="delCamara(\'' + k.id + '\')">🗑</button></div></div>' +
+      ((k.eventos || []).length ? '<details style="margin-top:8px"><summary class="muted" style="font-size:12px">Historial del celular (últimas 6 h)</summary><div style="font-size:12px;margin-top:6px">' +
+        k.eventos.map(x => '<div style="padding:3px 0;border-top:1px solid var(--line)"><span class="muted">' + esc(String(x.t).slice(11,16)) + '</span> ' + esc(CAM_EV[x.e] || x.e) + (x.d ? ' <span class="muted">· ' + esc(x.d) + '</span>' : '') + '</div>').join('') + '</div></details>' : '') + '</div>';
+  }).join('') + '<div class="row" style="justify-content:flex-end;margin-top:8px"><span class="muted" style="font-size:12px;margin-right:8px">Se actualiza cada 30 s</span><button class="btn sm ghost" onclick="refrescarCamaras()">⟳ Actualizar</button></div>'
     : '<div class="muted">No hay cámaras. Agrega una en el condominio donde quieras probar.</div>';
 }
+async function refrescarCamaras(){ try { S.data.camaras = await call('camaras', {}); renderCamaras(); } catch (e) {} }
+setInterval(() => { if (S.view === 'ofic' && !document.hidden && S.data && (S.data.camaras || []).length) refrescarCamaras(); }, 30000);
 function formCamara(){
   const eds = S.data.edificios.filter(e => !e.archivado);
   openForm('Agregar cámara de placas', [{k:'edificioId', label:'Condominio', type:'select', options: eds.map(e=>[e.id,e.nombre])}, {k:'nombre', label:'Nombre', def:'Cámara garita principal'}], {},

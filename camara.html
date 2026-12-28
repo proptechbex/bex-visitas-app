@@ -34,17 +34,39 @@
 <div class="top"><div class="brand">BEX <span>VISITAS</span> · <span id="cond">Cámara</span></div><div class="st" id="st">Conectando…</div></div>
 <div class="bottom">
   <div class="card"><img id="ultImg" alt=""><div style="flex:1;min-width:0"><div class="muted">Última lectura</div><div class="placa" id="ultPlaca">—</div><div class="muted" id="ultVeh">Esperando el primer registro del oficial</div></div></div>
+  <div class="muted hide" id="avCarga" style="margin-top:8px;color:#f0b36b">⚠️ El celular no está conectado al cargador</div>
   <div class="row"><button class="btn g" onclick="probar()">📸 Probar lectura</button><button class="btn g" id="bCam" onclick="iniciarCamara()">🔄 Reiniciar cámara</button></div>
 </div>
 <div class="msg hide" id="msg"><div><h2 id="msgT"></h2><p class="muted" id="msgP"></p><button class="btn" id="msgB" style="margin-top:14px;max-width:260px">Activar cámara</button></div></div>
 <script>
 /* Cámara de placas: espera la señal del servidor cuando el oficial inicia un registro, toma la foto y la envía. */
+const CAM_VER = '2';
 const $ = id => document.getElementById(id);
+/* Se actualiza sola: cada 15 min revisa si hay versión nueva de esta página y se recarga (conserva el enlace) */
+setInterval(async () => { try { const t = await fetch('camara.html?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = t.match(/CAM_VER = '([^']+)'/); if (m && m[1] !== CAM_VER) location.reload(); } catch (e) {} }, 15 * 60000);
 const P = new URLSearchParams(location.search);
 const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 let K = P.get('k') || LS.get('bexcam_k'), API = P.get('api') || LS.get('bexcam_api') || ((window.BEXV_CONFIG || {}).apiUrl || '');
 if (P.get('k')) { LS.set('bexcam_k', K); if (P.get('api')) LS.set('bexcam_api', API); history.replaceState(null, '', location.pathname); }
-let ultimo = '', stream = null, wake = null, fallos = 0;
+let ultimo = '', stream = null, wake = null, fallos = 0, errCam = '', ultFoto = '', bat = null, sinRed = null;
+/* Estado del celular para el panel: pantalla, internet, cámara, batería */
+function estadoCel(){
+  const tr = stream && stream.getVideoTracks()[0], cn = navigator.connection || {};
+  return { visible: !document.hidden, online: navigator.onLine, camara: tr && tr.readyState === 'live' ? 'ok' : (errCam || 'apagada'), pantallaFija: !!(wake && !wake.released),
+    bateria: bat ? Math.round(bat.level * 100) : null, cargando: bat ? bat.charging : null, red: cn.effectiveType || '', ultimaFoto: ultFoto, ua: (navigator.userAgent.match(/Android [\d.]+/) || [''])[0] };
+}
+function evento(e, detalle, beacon){
+  const body = JSON.stringify({ action: 'camEvento', cam: K, evento: e, detalle: detalle || '', estado: estadoCel() });
+  try { if (beacon && navigator.sendBeacon && navigator.sendBeacon(API, body)) return; } catch (x) {}
+  fetch(API, { method: 'POST', body, keepalive: true }).catch(() => {});
+}
+if (navigator.getBattery) navigator.getBattery().then(b => { bat = b;
+  b.addEventListener('chargingchange', () => evento(b.charging ? 'cargador_conectado' : 'cargador_desconectado', Math.round(b.level * 100) + '%'));
+  b.addEventListener('levelchange', () => { if (!b.charging && b.level <= 0.15) evento('bateria_baja', Math.round(b.level * 100) + '%'); });
+}).catch(() => {});
+window.addEventListener('offline', () => { sinRed = new Date(); try { localStorage.setItem('bexcam_sinred', sinRed.toISOString()); } catch (e) {} });
+window.addEventListener('online', () => { const d = sinRed || (LS.get('bexcam_sinred') ? new Date(LS.get('bexcam_sinred')) : null); sinRed = null; try { localStorage.removeItem('bexcam_sinred'); } catch (e) {}
+  evento('internet_volvio', d ? 'sin internet desde ' + d.toTimeString().slice(0, 5) : ''); });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function estado(t, c){ const e = $('st'); e.textContent = t; e.className = 'st ' + (c || ''); }
 function aviso(t, p, b, fn){ $('msgT').textContent = t; $('msgP').textContent = p; $('msgB').textContent = b || ''; $('msgB').classList.toggle('hide', !b); $('msgB').onclick = fn || null; $('msg').classList.remove('hide'); }
@@ -61,16 +83,22 @@ async function iniciarCamara(){
   try {
     if (stream) stream.getTracks().forEach(t => t.stop());
     stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
-    $('v').srcObject = stream; $('msg').classList.add('hide');
+    $('v').srcObject = stream; $('msg').classList.add('hide'); errCam = '';
+    stream.getVideoTracks()[0].addEventListener('ended', () => { errCam = 'detenida'; evento('camara_detenida', 'El sistema detuvo la cámara'); });
     mantenerEncendida();
     return true;
   } catch (e) {
+    errCam = (e && e.name === 'NotAllowedError') ? 'sin permiso' : ('error: ' + (e && (e.name || e.message) || ''));
+    evento('error_camara', errCam);
     aviso('Permite usar la cámara', 'Este celular toma la foto del vehículo cuando el oficial registra una visita. Toca el botón y acepta el permiso de cámara.', 'Activar cámara', iniciarCamara);
     return false;
   }
 }
 async function mantenerEncendida(){ try { if ('wakeLock' in navigator) { wake = await navigator.wakeLock.request('screen'); } } catch (e) {} }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { mantenerEncendida(); if (stream && !stream.active) iniciarCamara(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { evento('oculta', 'Pantalla bloqueada o se cambió de app', true); return; }
+  evento('visible', 'Volvió a primer plano'); mantenerEncendida(); if (stream && !stream.active) iniciarCamara();
+});
 function foto(){
   const v = $('v'); if (!v.videoWidth) return '';
   const esc = Math.min(1, 1600 / v.videoWidth), c = document.createElement('canvas');
@@ -81,7 +109,7 @@ function foto(){
 async function capturar(req){
   const url = foto(); if (!url) return;
   $('fl').style.opacity = .8; setTimeout(() => $('fl').style.opacity = 0, 180);
-  $('ultImg').src = url; $('ultVeh').textContent = 'Leyendo placa…';
+  $('ultImg').src = url; $('ultVeh').textContent = 'Leyendo placa…'; ultFoto = new Date().toTimeString().slice(0, 5);
   try {
     const r = await call('camFoto', { req, foto: url.split(',')[1] }, 60000);
     $('ultPlaca').textContent = r.placa || 'No se leyó';
@@ -92,8 +120,8 @@ function probar(){ capturar('prueba-' + Date.now()); }
 async function escuchar(){
   while (true) {
     try {
-      const r = await call('camEsperar', { ultimo }, 45000);
-      fallos = 0; estado('🟢 Lista', 'ok');
+      const r = await call('camEsperar', { ultimo, estado: estadoCel() }, 45000);
+      fallos = 0; estado('🟢 Lista', 'ok'); $('avCarga').classList.toggle('hide', !bat || bat.charging);
       if (r.req) { ultimo = r.req; capturar(r.req); }
     } catch (e) {
       if (/CAMARA_INVALIDA/.test(e.message)) { aviso('Enlace no válido', 'Esta cámara fue quitada o el enlace cambió. Pide uno nuevo en el panel de BEX Visitas (Oficiales → Cámaras de placas).'); estado('Sin enlace', 'bad'); return; }
@@ -107,6 +135,7 @@ async function escuchar(){
   try { const i = await call('camInfo', {}); $('cond').textContent = i.condominio || 'Cámara'; if (!i.ia) $('ultVeh').textContent = 'Falta la clave de IA en Ajustes: se guardará la foto sin leer la placa'; }
   catch (e) { if (/CAMARA_INVALIDA/.test(e.message)) { aviso('Enlace no válido', 'Esta cámara fue quitada o el enlace cambió. Pide uno nuevo en el panel.'); return; } }
   await iniciarCamara();
+  evento('inicio', 'Página de la cámara abierta' + (LS.get('bexcam_sinred') ? ' (estuvo sin internet)' : ''));
   escuchar();
 })();
 </script>
