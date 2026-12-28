@@ -388,7 +388,7 @@ window.Tour = (function(){
   <section id="vSearch" class="hide">
     <button class="back" onclick="home()">← Inicio</button>
     <h2>Buscar visitante</h2>
-    <input id="q" type="search" placeholder="Nombre, documento, unidad o código" style="font-size:17px;padding:14px" oninput="debSearch()">
+    <input id="q" type="search" placeholder="Nombre, documento, unidad, código o placa" style="font-size:17px;padding:14px" oninput="debSearch()">
     <p class="muted" id="qInfo" style="font-size:13px"></p>
     <div id="results"></div>
   </section>
@@ -897,7 +897,7 @@ function fillMotivos(){
   const L = (S.info && S.info.motivos) || ['Reunión', 'Entrega / paquetería', 'Proveedor', 'Mantenimiento / técnico', 'Visita personal'];
   $('d_motSel').innerHTML = '<option value="">Seleccionar motivo…</option>' + L.map(m => '<option>' + esc(m) + '</option>').join('') + '<option value="__otro">Otro…</option>';
   $('d_mot').value = ''; $('d_mot').classList.add('hide');
-  const def = L.find(m => /visita personal/i.test(m)); if (def) $('d_motSel').value = def;   // lo más común: ya viene marcado
+  const pref = S.info && S.info.motivoDefault, def = (pref && L.find(m => m === pref)) || L.find(m => /visita personal/i.test(m)); if (def) $('d_motSel').value = def;   // lo más común: ya viene marcado
 }
 const motivoVal = () => $('d_motSel').value === '__otro' ? $('d_mot').value.trim() : $('d_motSel').value;
 
@@ -1043,7 +1043,7 @@ function startSearch(){ $('q').value = ''; view('vSearch'); doSearch(); }
 function debSearch(){ clearTimeout(tmr); tmr = setTimeout(doSearch, 350); }
 async function doSearch(){
   const q = $('q').value.trim().toLowerCase(), qn = q.replace(/\s/g, '');
-  const match = v => !q || ((v.nombres + ' ' + v.apellidos).toLowerCase().includes(q) || (qn && String(v.numeroDocumento).replace(/\s/g, '').includes(qn)) || String(v.oficina).toLowerCase().includes(q) || (qn && String(v.codigoAcceso || '').toLowerCase().replace(/\s/g, '').includes(qn)));
+  const match = v => !q || ((v.nombres + ' ' + v.apellidos).toLowerCase().includes(q) || (qn && String(v.numeroDocumento).replace(/\s/g, '').includes(qn)) || String(v.oficina).toLowerCase().includes(q) || (qn.length >= 3 && String(v.placa || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(qn.replace(/[^a-z0-9]/g, ''))) || (qn && String(v.codigoAcceso || '').toLowerCase().replace(/\s/g, '').includes(qn)));
   const pm = await pendingMap();
   const local = localRows().filter(match);
   render(local, pm, q ? 'Resultados de hoy' : 'Visitas de hoy');
@@ -1067,6 +1067,7 @@ function render(rows, pm, title){
       (v.estado === 'DENEGADO' ? '<span class="pill deny right">Acceso denegado</span>' : salida ? '<span class="pill right">Salió ' + esc(salida) + '</span>' : '<span class="pill ok right">Dentro</span>') + '</div>' +
       '<div class="muted" style="font-size:14px;margin-top:4px">' + [esc(v.tipoDocumento) + ' ' + esc(v.numeroDocumento), v.codigoAcceso ? '🔑 ' + esc(v.codigoAcceso) : '', pend ? '⏳ por enviar' : ''].filter(x => x.trim()).join(' · ') + '</div>' +
       '<div style="font-size:14px;margin-top:4px">' + esc(v.oficina) + (v.nivel ? ' · ' + esc(v.nivel) : '') + '</div>' +
+      (v.placa || v.marcaVehiculo ? '<div style="font-size:14px;margin-top:4px">🚗 <b>' + esc(v.placa || '') + '</b> ' + esc([v.marcaVehiculo, v.modeloVehiculo, v.colorVehiculo].filter(Boolean).join(' ')) + '</div>' : '') +
       '<div class="muted" style="font-size:13px;margin-top:4px">' + esc(v.fecha) + ' · entró ' + esc(v.hora) + ' · ' + esc(v.oficial) + '</div>' +
       (salida || v.estado === 'DENEGADO' ? '' : '<button class="btn primary" style="margin-top:10px;width:100%;justify-content:center" onclick="salida(\'' + v.id + '\')">Marcar salida</button>') +
       (puede.includes('editar') || puede.includes('eliminar') ? '<div class="acts">' + (puede.includes('editar') ? '<button class="btn sm" onclick="editVisit(\'' + v.id + '\')">✎ Editar</button>' : '') +

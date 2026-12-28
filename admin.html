@@ -1314,10 +1314,13 @@ function planoBuscar(q){
   if (q && n) { const f = document.querySelector('#bldDetail .u.hit'); f && f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
 }
 
+function motivosLista(){ const a = S.data && S.data.ajustes; return (a && a.motivos && a.motivos.length) ? a.motivos : ['Reunión', 'Entrega / paquetería', 'Proveedor', 'Mantenimiento / técnico', 'Entrevista', 'Visita personal', 'Cliente']; }
 function formEdificio(id){
   const e = id ? S.data.edificios.find(x => x.id === id) : {};
   openForm(id ? 'Datos del condominio' : 'Nuevo condominio', [{ k: 'nombre', label: 'Nombre', req: 1, ph: 'Ej. Condominio Prospere' }, { k: 'direccion', label: 'Dirección' },
-    { k: 'tipo', label: 'Tipo', type: 'select', def: 'edificio_oficinas', options: Object.entries(TIPOS_COND).map(([k, t]) => [k, t.n]) }], e,
+    { k: 'tipo', label: 'Tipo', type: 'select', def: 'edificio_oficinas', options: Object.entries(TIPOS_COND).map(([k, t]) => [k, t.n]) },
+    { k: 'motivoDefault', label: 'Motivo que viene marcado en la app del oficial', type: 'select', options: [['', 'Según el tipo de condominio (recomendado)']].concat(motivosLista().map(m => [m, m])),
+      help: 'Según el tipo: residencial → Visita personal · oficinas → Reunión · comercial → Proveedor · bodegas y ofibodegas → Entrega / paquetería. El oficial siempre puede cambiarlo.' }], e,
     async v => { const r = await call('saveEdificio', v); S.bld = r.id || id; await refresh(); toast('Condominio guardado'); });
 }
 async function delEdificio(id){
@@ -2122,7 +2125,8 @@ function renderCharts(){
 }
 function renderTable(){
   const q = ($('f_q').value||'').toLowerCase(), adm = isAdmin();
-  const rows = S.filtered.filter(v => !q || [v.nombres,v.apellidos,v.numeroDocumento,v.oficina,v.oficial,v.edificio,v.placa,vehTxt(v)].join(' ').toLowerCase().includes(q)).slice().reverse().slice(0,300);
+  const pk = s => String(s||'').toLowerCase().replace(/[^a-z0-9]/g,''), qp = pk(q);
+  const rows = S.filtered.filter(v => !q || [v.nombres,v.apellidos,v.numeroDocumento,v.oficina,v.oficial,v.edificio,v.placa,vehTxt(v)].join(' ').toLowerCase().includes(q) || (qp.length >= 3 && pk(v.placa).includes(qp))).slice().reverse().slice(0,300);
   $('tblVis').innerHTML = '<tr><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Visitante</th><th>Documento</th><th>Código</th><th>Destino</th><th>Oficial</th><th>Fotos</th>'+(adm?'<th></th>':'')+'</tr>' +
     (rows.length ? rows.map(v => '<tr><td data-l="Fecha">'+esc(v.fecha)+'</td><td data-l="Entrada">'+esc(v.hora)+(v.registroOffline==='SI'?' <span title="Registrado sin internet">📴</span>':'')+(v.modificado?' <span title="Editado: '+esc(v.modificado)+'">✎</span>':'')+'</td>'+
       '<td data-l="Salida">'+(v.estado==='DENEGADO'?'<span class="pill deny">Denegado</span>':v.salida?esc(v.salida):'<span class="pill">Dentro</span>')+'</td>'+
