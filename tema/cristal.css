@@ -1,0 +1,168 @@
+/* =====================================================================
+   BEX Visitas · Tema "Cristal líquido" (Brandloop)
+   Solo piel: colores, letra, forma y movimiento. No cambia ids, clases
+   ni comportamiento. Se usa en el panel (admin.html) y el portal de
+   residentes (residente.html). La app del oficial NO lo carga.
+   ===================================================================== */
+@import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Chivo+Mono:wght@400;600&display=swap");
+@property --mr { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+/* ---------- Fichas (modo oscuro por defecto del sistema actual) ---------- */
+html:root {
+  --background: #152129; --foreground: #f7f4ed; --card: #273239; --card-foreground: #f7f4ed;
+  --primary: #678699; --primary-foreground: #000000; --accent: #c1a68d; --chart-3: #b4c79c;
+  --muted-c: #384247; --muted-foreground: #adafad; --border: #51595d; --ring: #859ead; --link: #859ead; --destructive: #ff7a6b;
+  --glass-edge: rgba(255,255,255,.14); --glass-hi: rgba(255,255,255,.18);
+  /* puente a las variables que ya usa la app */
+  --bg: var(--background); --panel: var(--card); --panel2: #2f3b42; --line: var(--border); --text: var(--foreground);
+  --muted: var(--muted-foreground); --gold: #8fb0c3; --gold2: #678699; --ok: #5fbf8a; --bad: #ff7a6b;
+  --r: 22px; --rb: 99px;
+  --font-display: "Hanken Grotesk", system-ui, sans-serif; --font-body: "Hanken Grotesk", system-ui, sans-serif; --font-mono: "Chivo Mono", ui-monospace, monospace;
+  --ease: linear(0,.42 12%,.95 28%,1.08 38%,1.04 50%,.99 64%,1); --t1: 180ms; --t2: 420ms; --t3: 620ms;
+}
+html[data-theme=light] {
+  --background: #eee7d8; --foreground: #223542; --card: #ffffff; --card-foreground: #223542;
+  --primary: #41687f; --primary-foreground: #eee7d8; --accent: #c1a68d; --chart-3: #b4c79c;
+  --muted-c: #edeff0; --muted-foreground: #5b6467; --border: #d3d7d9; --ring: #41687f; --link: #41687f; --destructive: #b3201a;
+  --glass-edge: rgba(255,255,255,.6); --glass-hi: #ffffff;
+  --bg: var(--background); --panel: var(--card); --panel2: #f6f3ee; --line: var(--border); --text: var(--foreground);
+  --muted: var(--muted-foreground); --gold: #41687f; --gold2: #34566a; --ok: #0e7d45; --bad: #b3201a;
+}
+
+/* ---------- Fondo vivo: un solo lienzo detrás de todo ---------- */
+html { background: var(--background); }
+html body { background: transparent; color: var(--text); font-family: var(--font-body); font-size: 15.5px; line-height: 1.5; }
+canvas.fondo-cristal { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; display: block; }
+a { color: var(--link); }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.03em; }
+h1 { letter-spacing: -0.035em; }
+.logo b { color: var(--primary); }
+
+/* ---------- Superficie de cristal ---------- */
+.card, .modal, .side, .toast, .tour-tip {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--card) 86%, transparent), color-mix(in srgb, var(--card) 74%, transparent));
+  -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 1.5px 1.5px 1px -1px var(--glass-hi), inset -1.5px -1.5px 1px -1px color-mix(in srgb, var(--glass-hi) 70%, transparent),
+              0 18px 40px -22px color-mix(in srgb, var(--foreground) 45%, transparent);
+  border-radius: var(--r);
+}
+/* Nunca cristal sobre cristal: lo que va dentro de una tarjeta es sólido */
+:is(.card, .modal, .side) :is(.card, .modal) { background: color-mix(in srgb, var(--card) 94%, var(--background)); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border-color: var(--line); }
+.modal { border-radius: 26px; }
+.modal-bg { background: color-mix(in srgb, #0d161c 42%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.toast { color: var(--text); border-color: var(--glass-edge); border-radius: 18px; }
+.toast.err { border-color: var(--bad); }
+@media (prefers-reduced-transparency: reduce) {
+  .card, .modal, .side, .toast, .tour-tip { background: color-mix(in srgb, var(--card) 96%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card, .modal, .side, .toast, .tour-tip { background: color-mix(in srgb, var(--card) 94%, transparent); }
+}
+
+/* ---------- Controles ---------- */
+.btn {
+  border-radius: var(--rb); min-height: 42px; padding: 10px 20px; font: 600 15px/1 var(--font-body);
+  background: color-mix(in srgb, var(--card) 50%, transparent); color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--foreground) 24%, transparent);
+  box-shadow: inset 1px 1px 1px color-mix(in srgb, var(--glass-hi) 60%, transparent);
+  transition: scale var(--t1) var(--ease), border-color var(--t1), background var(--t1);
+}
+.btn:hover { border-color: var(--primary); }
+.btn:active:not(:disabled) { scale: .96; }
+.btn.primary {
+  background: var(--primary); color: var(--primary-foreground); border-color: transparent;
+  box-shadow: inset 1px 1.5px 1px -.5px #ffffffb0, inset -1px -1.5px 1px -.5px #ffffff60, 0 8px 18px -8px var(--primary);
+}
+html[data-theme=light] .btn.primary { color: var(--primary-foreground); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.sm { min-height: 34px; padding: 6px 13px; font-size: 13.5px; }
+.btn.ghost { background: transparent; }
+.btn.danger:hover { border-color: var(--bad); color: var(--bad); }
+:is(.btn, input, select, textarea, .nav, .chip):focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+
+label { text-transform: none; letter-spacing: 0; font: 600 13.5px/1.35 var(--font-body); color: var(--muted); }
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select, textarea {
+  font: 500 16px/1.2 var(--font-body); color: var(--text);
+  background: color-mix(in srgb, var(--card) 66%, transparent);
+  border: 1px solid color-mix(in srgb, var(--foreground) 18%, transparent); border-radius: var(--rb);
+  box-shadow: inset 0 2px 6px color-mix(in srgb, var(--foreground) 10%, transparent); padding-left: 16px; padding-right: 16px;
+}
+html[data-theme=light] :is(input, select, textarea) { background: color-mix(in srgb, #ffffff 70%, transparent); }
+textarea { border-radius: 18px; }
+input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 25%, transparent); }
+
+.pill { border-radius: var(--rb); background: color-mix(in srgb, var(--card) 60%, transparent); color: var(--primary); border: 1px solid var(--glass-edge); font-weight: 700; }
+html[data-theme=light] .pill { background: color-mix(in srgb, var(--primary) 10%, #fff); color: var(--primary); }
+.pill.ok, html[data-theme=light] .pill.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+.pill.bad, html[data-theme=light] .pill.bad { background: color-mix(in srgb, var(--bad) 13%, transparent); color: var(--bad); }
+
+/* Tablas: cifras parejas, encabezados sin mayúsculas espaciadas */
+th { text-transform: none; letter-spacing: 0; font: 600 13px var(--font-body); color: var(--muted); }
+td { font-variant-numeric: tabular-nums; }
+th, td { border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent); }
+
+/* ---------- Panel: estructura ---------- */
+.layout { grid-template-columns: 248px 1fr; }
+.side { margin: 12px 0 12px 12px; height: calc(100vh - 24px); top: 12px; border-radius: 26px; border-right: 1px solid var(--glass-edge); }
+.nav { border-radius: var(--rb); color: var(--muted); transition: background var(--t1), color var(--t1); }
+.nav:hover { color: var(--text); background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.nav.on { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
+html:not([data-theme=light]) .nav.on { color: var(--foreground); background: color-mix(in srgb, var(--primary) 34%, transparent); }
+.navsep { text-transform: none; letter-spacing: 0; font: 600 12.5px var(--font-body); }
+.nav .ico-s { width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--ico) center/contain no-repeat; mask: var(--ico) center/contain no-repeat; }
+.kpi .v { font-family: var(--font-mono); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.kpi .l { text-transform: none; }
+.pf span, .fl-h .muted { text-transform: none; letter-spacing: 0; }
+.bld.on { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset, 0 18px 40px -22px color-mix(in srgb, var(--foreground) 45%, transparent); }
+.u { border-radius: 12px; }
+.u:hover, .u.hit { border-color: var(--primary); }
+.tour-hole { box-shadow: 0 0 0 3px var(--primary), 0 0 0 9999px rgba(13,22,28,.62); border-radius: 22px; }
+.tour-tip { border-color: var(--glass-edge); }
+.tour-tip .tour-dots i.on { background: var(--primary); }
+.help-btn, .theme-btn { border-radius: var(--rb); border-color: color-mix(in srgb, var(--foreground) 22%, transparent); color: var(--primary); }
+.steps i.on { background: var(--primary); }
+.cl-plate { font-family: var(--font-mono); }
+
+/* Cambio de sección: una se derrite en la otra */
+@keyframes cr-entra { from { filter: blur(14px); opacity: 0; } }
+main > section:not(.hide) { animation: cr-entra var(--t3) var(--ease) both; }
+
+/* Inicio de sesión: la caja flota sobre el fondo */
+@keyframes cr-llega { from { opacity: 0; scale: .94; filter: blur(12px); } }
+#vLogin .card, #vSetup .card, section#vLogin > .card { animation: cr-llega var(--t3) var(--ease) both; }
+
+/* Pantalla de carga "Mirilla": el fondo vivo aparece por un círculo que crece */
+#vLoading { position: fixed; inset: 0; z-index: 80; background: transparent; }
+#vLoading::before { content: ""; position: absolute; inset: 0; background: var(--background);
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent var(--mr), #000 calc(var(--mr) + 1px)); mask: radial-gradient(circle at 50% 50%, transparent var(--mr), #000 calc(var(--mr) + 1px));
+  animation: cr-mirilla 1.9s cubic-bezier(.6,0,.2,1) both; }
+@keyframes cr-mirilla { 45% { --mr: 150px; } 60% { --mr: 140px; } to { --mr: 160vmax; } }
+#vLoading .ldr-gate, #vLoading .ldr-floor, #vLoading .ldr-dots { display: none; }
+#vLoading .ldr { position: relative; z-index: 1; }
+#vLoading .ldr-msg { font: 800 clamp(28px, 6vw, 46px)/1.1 var(--font-display); letter-spacing: -0.04em; color: var(--foreground);
+  background: var(--background); padding: 8px 22px; border-radius: 18px; }
+
+/* ---------- Portal de residentes ---------- */
+.wrap .card { border-radius: 24px; }
+.chip { border-radius: var(--rb); background: color-mix(in srgb, var(--card) 60%, transparent); border: 1px solid var(--glass-edge); font-family: var(--font-body); }
+.chip.on { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }
+.day { color: var(--primary); text-transform: none; letter-spacing: 0; font: 700 13px var(--font-body); }
+.vis .t { font-family: var(--font-mono); font-weight: 600; }
+.install { border-color: var(--glass-edge); border-radius: 22px; background: color-mix(in srgb, var(--card) 80%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.code { font-family: var(--font-mono); }
+.hero h1 { font-size: clamp(28px, 7vw, 38px); line-height: 1.05; text-wrap: balance; }
+.foot a { color: var(--link); }
+/* El botón de pánico y la cuenta regresiva conservan su rojo: son de emergencia */
+.panic, .panic small, .count, .count .btn { font-family: var(--font-display); }
+
+/* ---------- Movimiento reducido ---------- */
+@media (prefers-reduced-motion: reduce) {
+  main > section:not(.hide), #vLogin .card, #vSetup .card, #vLoading::before { animation: none !important; }
+  #vLoading::before { --mr: 0px; }
+  .btn { transition: none; }
+}
+
+/* Ajustes puntuales */
+.check .opt { display: inline-flex; flex-direction: row; padding: 1px 8px; border-radius: var(--rb); background: transparent; }
+.fsec { text-transform: none; letter-spacing: -0.01em; color: var(--primary); }
