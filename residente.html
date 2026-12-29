@@ -199,11 +199,11 @@ function pintar(){
   if (ab) $('panicArea').innerHTML = estadoHTML(ab);
   else if (u.panico) $('panicArea').innerHTML = '<div class="panic-box"><button class="panic" id="panic" aria-label="Botón de pánico: mantener presionado 3 segundos"><svg viewBox="0 0 238 238"><circle cx="119" cy="119" r="115"/></svg>🚨<span>PÁNICO</span><small>MANTÉN 3 SEGUNDOS</small></button>' +
     '<div class="panic-help">Mantén presionado para avisar de inmediato a la garita y a la administración. Tendrás 5 segundos para cancelar.</div></div>';
-  else $('panicArea').innerHTML = u.rol === 'propietario' && !u.verVisitas ? '<div class="card muted" style="font-size:14px">🔒 Esta vivienda tiene inquilino: el botón de pánico y las visitas son solo para quien vive ahí.</div>' : '';
+  else $('panicArea').innerHTML = u.rol === 'propietario' && !u.verVisitas ? '<div class="card muted" style="font-size:14px">🔒 Esta vivienda tiene inquilino: el botón de pánico y las visitas son solo para quien vive ahí.</div>' : u.rol === 'persona' && !u.panico ? '<div class="card muted" style="font-size:14px">🔒 Tu acceso a esta unidad no incluye el botón de pánico.</div>' : '';
   if ($('panic')) armarPanico($('panic'));
   // datos de la vivienda
   const kv = [['Condominio', u.condominio], ['Nivel', u.nivel], ['Tipo', u.modelo], ['m²', u.m2], ['Entrega', fecha(u.fechaEntrega)], ['Propietario', u.propietario], ['Inquilino', u.inquilino], ['Contador agua', u.contadorAgua], ['Contador luz', u.contadorLuz]].filter(x => x[1]);
-  $('unitCard').innerHTML = '<div class="sub">' + (u.rol === 'inquilino' ? 'Inquilino' : 'Propietario') + '</div><h2>' + esc(u.unidad) + '</h2><div class="kv" style="margin-top:12px">' + kv.map(x => '<span>' + x[0] + '</span><span>' + esc(x[1]) + '</span>').join('') + '</div>';
+  $('unitCard').innerHTML = '<div class="sub">' + esc(u.rol === 'persona' ? (u.relacion || 'Persona autorizada') : u.rol === 'inquilino' ? 'Inquilino' : 'Propietario') + '</div><h2>' + esc(u.unidad) + '</h2><div class="kv" style="margin-top:12px">' + kv.map(x => '<span>' + x[0] + '</span><span>' + esc(x[1]) + '</span>').join('') + '</div>';
   // visitas
   if (!u.verVisitas) $('visCard').innerHTML = '<h3>Visitas</h3><p class="muted" style="margin:0">Por privacidad, el historial de visitas solo lo ve el inquilino de la vivienda.</p>';
   else {

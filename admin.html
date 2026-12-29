@@ -477,6 +477,7 @@ window.Tour = (function(){
         <div class="sechead"><h1>Condominios</h1><div class="right"><button class="btn ghost" id="arch_cond" onclick="verArchivados('cond')">🗄 Archivados</button><button class="btn primary solo-global" id="t_newBld" onclick="wizCondominio()">+ Nuevo condominio</button></div></div>
         <p class="muted">Crea el condominio con el asistente y luego revisa su <b>plano</b>: toca cualquier unidad para editarla, o descarga la plantilla de Excel para cargar responsables y correos de una vez.</p>
         <input type="file" id="impFile" accept=".xlsx,.csv" class="hide" onchange="importarPlantilla(this)">
+        <input type="file" id="impPers" accept=".xlsx,.csv" class="hide" onchange="importarPersonasExcel(this)">
         <div class="grid3 condgrid" style="grid-template-columns:minmax(240px,1fr) 3fr">
           <div id="bldList" style="display:flex;flex-direction:column;gap:10px"></div>
           <div class="card" id="bldDetail"></div>
@@ -1000,14 +1001,14 @@ function pintarPortal(){
     '<label>Enlace del portal</label><div class="row"><input readonly value="' + esc(url) + '" onclick="this.select()" style="flex:1;min-width:220px"><button class="btn sm" onclick="navigator.clipboard.writeText(\'' + esc(url) + '\');toast(\'Enlace copiado\')">Copiar</button></div>' +
     '<div class="row" style="margin-top:12px"><select id="invCond" style="max-width:260px">' + S.data.edificios.map(e => '<option value="' + esc(e.id) + '">' + esc(e.nombre) + '</option>').join('') + '</select>' +
     '<button class="btn sm primary" onclick="invitarResidentes(this)">📨 Enviar invitación por correo</button><button class="btn sm solo-global" onclick="activarPortal(this)">🔄 Activar acceso desde la portada</button></div>' +
-    '<div class="help">La invitación llega a cada correo de propietario e inquilino del condominio. "Activar acceso" permite que entren escribiendo su correo en la portada, sin el enlace.</div>';
+    '<div class="help">La invitación llega a cada correo de propietario, inquilino y persona autorizada del condominio. "Activar acceso" permite que entren escribiendo su correo en la portada, sin el enlace.</div>';
 }
 async function activarPortal(btn){
   await busy(btn, async () => { let r, n = 0; do { r = await call('activarPortal', {}); n += r.registrados; } while (r.pendientes > 0 && r.registrados > 0); toast('Listo: ' + (r.total || 0) + ' correos con acceso' + (r.pendientes ? ' (' + r.pendientes + ' pendientes, vuelve a intentar)' : '')); });
 }
 async function invitarResidentes(btn){
   const id = $('invCond').value, e = S.data.edificios.find(x => x.id === id);
-  const n = new Set(S.data.oficinas.filter(o => o.edificioId === id).flatMap(o => [o.propietarioEmail, o.inquilinoEmail]).map(x => String(x || '').trim().toLowerCase()).filter(x => /@/.test(x))).size;
+  const n = new Set(S.data.oficinas.filter(o => o.edificioId === id).flatMap(o => [o.propietarioEmail, o.inquilinoEmail]).concat((S.data.residentes || []).filter(r => r.edificioId === id).map(r => r.email)).map(x => String(x || '').trim().toLowerCase()).filter(x => /@/.test(x))).size;
   if (!n) return toast('Ese condominio no tiene correos de propietarios o inquilinos', true);
   const ok = await confirmar({ tono: 'neutral', titulo: 'Invitar residentes', texto: 'Se enviará la invitación al portal a <b>' + n + ' correo(s)</b> de ' + esc(e.nombre) + '.', nota: 'Las cuentas gratuitas de Gmail pueden enviar unos 100 correos al día; si hay más, el resto sale al volver a tocar el botón otro día.', accion: 'Enviar invitaciones' });
   if (!ok) return;
@@ -1228,6 +1229,7 @@ function renderEdificios(){
       '<button class="btn sm" onclick="$(\'impFile\').click()" title="Sube la plantilla con los cambios">⬆ Cargar Excel</button>' +
       (T.vertical ? '<button class="btn sm" onclick="formNomenclatura(\'' + e.id + '\')" title="Arma o cambia cómo se llaman las unidades">🏷 Nomenclatura</button>' : '') +
       '<button class="btn sm" onclick="formTurnos(\'' + e.id + '\')" title="Turnos de los oficiales en este condominio">🕐 Turnos</button>' +
+      '<button class="btn sm" onclick="menuPersonas(\'' + e.id + '\')" title="Varias personas por unidad para el portal y el botón de pánico">👥 Personas</button>' +
       '<button class="btn sm primary" id="t_newLvl" onclick="formNivel(null,\'' + e.id + '\')">+ ' + esc(G) + '</button></div></div>' +
     (grupos.length ? filtrosPlano(e, grupos) + (gruposF.length ? planoTorres(gruposF, e, torres) : '<div class="empty"><span class="ic">🔍</span>Ninguna unidad coincide con los filtros. <button class="btn sm" onclick="S.fNiv=\'\';S.fCto=\'\';S.fTorre=\'\';renderEdificios()">Quitar filtros</button></div>') : '<div class="empty"><span class="ic">🧱</span>Este condominio aún no tiene ' + esc(T.grupos) + '. Agrega uno o carga la plantilla de Excel.</div>');
   if ($('planoQ') && S.planoQ) { $('planoQ').value = S.planoQ; planoBuscar(S.planoQ); }
@@ -1394,7 +1396,7 @@ function formOficina(id, nivelId){
     { k: 'notificar', label: 'Avisar cuando llega una visita', type: 'select', def: 'SI', options: [['SI', 'Sí'], ['NO', 'No']] },
     { k: 'notificarSalida', label: 'Avisar cuando la visita sale', type: 'select', def: 'NO', options: [['SI', 'Sí'], ['NO', 'No']] }], o,
     async v => { if (tieneFicha(o)) { const q = ocupada(v) && v.inquilino ? 'inquilino' : 'propietario'; v[q] = v.responsable; v[q + 'Email'] = v.email; v[q + 'Tel'] = v.telefono; } await call('saveOficina', v); await refresh(); },
-    id ? '<button class="btn sm ghost danger" style="float:right;margin-top:-6px" onclick="this.closest(\'.modal-bg\').remove();delOficina(\'' + id + '\')">🗄 Archivar unidad</button>' : '');
+    id ? btnPersonas(id) + '<button class="btn sm ghost danger" style="float:right;margin-top:-6px" onclick="this.closest(\'.modal-bg\').remove();delOficina(\'' + id + '\')">🗄 Archivar unidad</button>' : '');
 }
 /* Ficha de vivienda (apartamentos y casas) */
 function formVivienda(o, e, n){
@@ -1424,7 +1426,95 @@ function formVivienda(o, e, n){
     { k: 'notificar', label: 'Avisar cuando llega una visita', type: 'select', def: 'SI', half: 1, options: [['SI', 'Sí'], ['NO', 'No']] },
     { k: 'notificarSalida', label: 'Avisar cuando la visita sale', type: 'select', def: 'NO', half: 1, options: [['SI', 'Sí'], ['NO', 'No']] }], o,
     async v => { await call('saveOficina', v); await refresh(); },
-    id ? '<button class="btn sm ghost danger" style="float:right;margin-top:-6px" onclick="this.closest(\'.modal-bg\').remove();delOficina(\'' + id + '\')">🗄 Archivar vivienda</button>' : '');
+    id ? btnPersonas(id) + '<button class="btn sm ghost danger" style="float:right;margin-top:-6px" onclick="this.closest(\'.modal-bg\').remove();delOficina(\'' + id + '\')">🗄 Archivar vivienda</button>' : '');
+}
+/* ---------- Personas autorizadas por unidad (portal de residentes, pánico, avisos) ---------- */
+const MAX_PERS = 10;
+function persDe(ofiId){ return ((S.data && S.data.residentes) || []).filter(r => r.oficinaId === ofiId); }
+function btnPersonas(ofiId){ const n = persDe(ofiId).length; return '<button class="btn sm" style="margin:-6px 8px 0 0" onclick="this.closest(\'.modal-bg\').remove();formPersonas(\'' + ofiId + '\')">👥 Personas autorizadas' + (n ? ' (' + n + ')' : '') + '</button>'; }
+function formPersonas(ofiId){
+  const o = S.data.oficinas.find(x => x.id === ofiId); if (!o) return;
+  const L = persDe(ofiId), bg = document.createElement('div'); bg.className = 'modal-bg';
+  const tit = [o.propietario ? '🏠 Propietario: ' + o.propietario : '', o.inquilino ? '🔑 Inquilino: ' + o.inquilino : '', o.responsable && !o.propietario ? '👤 ' + o.responsable : ''].filter(Boolean).join(' · ');
+  bg.innerHTML = '<div class="modal wide"><h2>👥 Personas autorizadas · ' + esc(o.nombre) + '</h2><p class="muted">Cada persona entra al portal de residentes con su correo. Tú decides qué puede hacer cada una. Hasta ' + MAX_PERS + ' por unidad, además del propietario e inquilino.' + (tit ? '<br>' + esc(tit) : '') + '</p>' +
+    (L.length ? '<table class="tbl"><thead><tr><th>Persona</th><th>Relación</th><th>Permisos</th><th></th></tr></thead><tbody>' + L.map(r =>
+      '<tr><td><b>' + esc(r.nombre) + '</b><div class="muted" style="font-size:12px">' + esc(r.email) + (r.telefono ? ' · ' + esc(r.telefono) : '') + '</div></td><td>' + esc(r.relacion || '—') + '</td>' +
+      '<td style="white-space:nowrap">' + (r.panico ? '<span class="pill">🚨 Pánico</span> ' : '') + (r.verVisitas ? '<span class="pill">👁 Visitas</span> ' : '') + (r.avisos ? '<span class="pill">🔔 Avisos</span>' : '') + (!r.panico && !r.verVisitas && !r.avisos ? '<span class="muted">Solo ver la unidad</span>' : '') + '</td>' +
+      '<td style="white-space:nowrap"><button class="btn sm ghost" data-ed="' + r.id + '">✎</button><button class="btn sm ghost danger" data-del="' + r.id + '">🗑</button></td></tr>').join('') + '</tbody></table>'
+      : '<div class="empty" style="padding:18px"><span class="ic">👥</span>Aún no hay personas autorizadas en esta unidad.</div>') +
+    '<div class="row" style="margin-top:14px;justify-content:space-between"><button class="btn" data-x>Cerrar</button>' + (L.length < MAX_PERS ? '<button class="btn primary" data-add>+ Agregar persona</button>' : '<span class="muted">Llegó al máximo de ' + MAX_PERS + '</span>') + '</div></div>';
+  document.body.appendChild(bg);
+  bg.querySelector('[data-x]').onclick = () => bg.remove(); bg.onclick = ev => { if (ev.target === bg) bg.remove(); };
+  const add = bg.querySelector('[data-add]'); if (add) add.onclick = () => { bg.remove(); formPersona(ofiId); };
+  bg.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { bg.remove(); formPersona(ofiId, b.dataset.ed); });
+  bg.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    const r = L.find(x => x.id === b.dataset.del); if (!r || !confirm('¿Quitar a ' + r.nombre + ' de ' + o.nombre + '? Ya no podrá entrar al portal por esta unidad.')) return;
+    try { S.data.residentes = await call('deleteResidente', { id: r.id }); bg.remove(); formPersonas(ofiId); toast('Persona quitada'); } catch (e) { fail(e); }
+  });
+}
+function formPersona(ofiId, id){
+  const o = S.data.oficinas.find(x => x.id === ofiId), e = S.data.edificios.find(x => x.id === o.edificioId), T = tipoCond(e);
+  const r = id ? persDe(ofiId).find(x => x.id === id) : { panico: true, verVisitas: true, avisos: false, relacion: T.empresa || /comercial|oficinas/.test(e.tipo || '') ? 'Colaborador' : 'Familiar' };
+  const rel = ['Familiar', 'Pareja', 'Hijo/a', 'Padre/Madre', 'Empleado/a doméstico/a', 'Colaborador', 'Encargado', 'Otro'];
+  openForm((id ? 'Editar persona · ' : 'Agregar persona · ') + o.nombre, [
+    { k: 'nombre', label: 'Nombre completo', req: 1 }, { k: 'email', label: 'Correo', type: 'email', req: 1, help: 'Con este correo entra al portal (le llega un código).' },
+    { k: 'telefono', label: 'Celular', type: 'tel', half: 1 }, { k: 'relacion', label: 'Relación', type: 'select', half: 1, options: rel.map(x => [x, x]) },
+    { type: 'sec', label: 'Qué puede hacer' },
+    { k: 'panico', label: '🚨 Usar el botón de pánico', type: 'check', help: 'Alerta a la garita y a la administración.' },
+    { k: 'verVisitas', label: '👁 Ver las visitas de la unidad', type: 'check', help: 'Historial de quién ha entrado.' },
+    { k: 'avisos', label: '🔔 Recibir aviso por correo cuando llega una visita', type: 'check' },
+    ...(id ? [] : [{ k: 'invitar', label: '📨 Enviarle ahora la invitación al portal', type: 'check', def: true }])
+  ], r, async v => { S.data.residentes = await call('saveResidente', Object.assign({ id: id || '', oficinaId: ofiId }, v)); toast(id ? 'Persona actualizada' : 'Persona agregada' + (v.invitar ? ' e invitada' : '')); setTimeout(() => formPersonas(ofiId), 50); });
+}
+function menuPersonas(edId){
+  const e = S.data.edificios.find(x => x.id === edId), L = (S.data.residentes || []).filter(r => r.edificioId === edId), nU = new Set(L.map(r => r.oficinaId)).size;
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = '<div class="modal"><h2>👥 Personas autorizadas · ' + esc(e.nombre) + '</h2><p class="muted">Además del propietario e inquilino, cada unidad puede tener hasta ' + MAX_PERS + ' personas que entran al portal con su correo, cada una con sus permisos (botón de pánico, ver visitas, avisos de llegada).</p>' +
+    '<div class="imp-kpis"><div><b>' + L.length + '</b><span>personas</span></div><div><b>' + nU + '</b><span>unidades con personas</span></div></div>' +
+    '<p style="margin-top:14px"><b>Una por una:</b> abre una unidad en el plano (✎) y toca "👥 Personas autorizadas".</p><p><b>Muchas a la vez:</b> descarga la plantilla, llénala y súbela.</p>' +
+    '<div class="row" style="margin-top:10px"><button class="btn" data-pl>⬇ Plantilla de personas</button><button class="btn primary" data-up>⬆ Cargar personas</button></div>' +
+    '<div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn ghost" data-x>Cerrar</button></div></div>';
+  document.body.appendChild(bg);
+  bg.querySelector('[data-x]').onclick = () => bg.remove(); bg.onclick = ev => { if (ev.target === bg) bg.remove(); };
+  bg.querySelector('[data-pl]').onclick = () => descargarPlantillaPersonas(edId);
+  bg.querySelector('[data-up]').onclick = () => { S.persBld = edId; bg.remove(); $('impPers').click(); };
+}
+async function descargarPlantillaPersonas(edId){
+  const D = S.data, e = D.edificios.find(x => x.id === edId), T = tipoCond(e);
+  const COLS = [['Unidad', 18], ...(T.vertical ? [['Torre', 10]] : []), ['Nombre', 28], ['Correo', 30], ['Celular', 14], ['Relación', 18], ['Botón de pánico', 12], ['Ver visitas', 12], ['Avisos de llegada', 12]];
+  const ofs = {}; D.oficinas.forEach(o => ofs[o.id] = o);
+  const rows = (D.residentes || []).filter(r => r.edificioId === edId).map(r => { const o = ofs[r.oficinaId] || {}; return [o.nombre || '', ...(T.vertical ? [o.torre || ''] : []), r.nombre, r.email, r.telefono || '', r.relacion || '', r.panico ? 'SI' : 'NO', r.verVisitas ? 'SI' : 'NO', r.avisos ? 'SI' : 'NO']; });
+  const ix = n => COLS.findIndex(c => c[0] === n);
+  const lists = [{ col: ix('Botón de pánico'), items: ['SI', 'NO'] }, { col: ix('Ver visitas'), items: ['SI', 'NO'] }, { col: ix('Avisos de llegada'), items: ['SI', 'NO'] }, { col: ix('Relación'), items: ['Familiar', 'Pareja', 'Hijo/a', 'Padre/Madre', 'Empleado/a doméstico/a', 'Colaborador', 'Encargado', 'Otro'] }];
+  const instr = [['Personas autorizadas — ' + e.nombre, 'h'], [''],
+    ['1. Cada fila es una persona. "Unidad" debe escribirse igual que en el plano (ej. ' + ((D.oficinas.find(o => o.edificioId === edId) || {}).nombre || 'Apto 501') + ')' + (T.vertical ? ' y, si hay varias torres, también la "Torre".' : '.')],
+    ['2. Correo obligatorio: con él la persona entra al portal de residentes (le llega un código).'],
+    ['3. Botón de pánico, Ver visitas y Avisos de llegada: SI o NO. Si los dejas vacíos: pánico SI, visitas SI, avisos NO.'],
+    ['4. Máximo ' + MAX_PERS + ' personas por unidad, además del propietario e inquilino. Si el correo ya está en esa unidad, se actualizan sus datos.'],
+    ['5. Las filas que borres NO quitan a la persona: para quitarla usa el plano → unidad → 👥 Personas autorizadas.'],
+    ['6. Sube el archivo en Condominios → 👥 Personas → "Cargar personas".']];
+  const bytes = await XR.libro([{ name: 'Personas', cols: COLS.map(c => [c[0], c[1]]), rows, footer: e.nombre + ' · Personas autorizadas', lists }, { name: 'Instrucciones', text: instr }]);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  a.download = 'Personas ' + e.nombre.replace(/[^\p{L}\p{N} _.-]/gu, '') + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+}
+async function importarPersonasExcel(input){
+  const file = input.files && input.files[0]; input.value = ''; if (!file) return;
+  const edId = S.persBld || S.bld, e = S.data.edificios.find(x => x.id === edId); if (!e) return;
+  let rows; try { rows = await leerTabla(file); } catch (err) { return fail(err); }
+  const nk = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+  const campo = h => { h = nk(h); return /^(unidad|vivienda|apartamento|apto|local|bodega|oficina)$/.test(h) ? 'unidad' : h === 'torre' ? 'torre' : /^(nombre|nombrecompleto|persona)$/.test(h) ? 'nombre' : /^(correo|email|correoelectronico)$/.test(h) ? 'email'
+    : /^(celular|telefono|tel)$/.test(h) ? 'telefono' : /^(relacion|parentesco)$/.test(h) ? 'relacion' : /panico/.test(h) ? 'panico' : /visitas/.test(h) ? 'verVisitas' : /aviso/.test(h) ? 'avisos' : ''; };
+  const hi = rows.findIndex(r => r.some(c => campo(c) === 'unidad') && r.some(c => campo(c) === 'email'));
+  if (hi < 0) return toast('No encontré las columnas "Unidad" y "Correo". Usa la plantilla de personas.', true);
+  const mapa = rows[hi].map(campo);
+  const filas = rows.slice(hi + 1).map(r => { const f = {}; mapa.forEach((k, j) => { if (k && f[k] === undefined) f[k] = String(r[j] == null ? '' : r[j]).trim(); }); return f; }).filter(f => f.unidad || f.email);
+  if (!filas.length) return toast('El archivo no tiene personas.', true);
+  if (!(await confirmar({ tono: 'neutral', titulo: 'Cargar personas autorizadas', texto: '<b>' + filas.length + '</b> fila(s) para <b>' + esc(e.nombre) + '</b>. Las personas nuevas se agregan y las que ya estaban (mismo correo en la misma unidad) se actualizan.', accion: 'Cargar' }))) return;
+  try {
+    const r = await call('importarPersonas', { edificioId: edId, filas });
+    S.data.residentes = r.lista;
+    toast('Personas: ' + r.creadas + ' nuevas · ' + r.actualizadas + ' actualizadas' + (r.invalidas ? ' · ' + r.invalidas + ' sin nombre o correo' : '') + (r.sinUnidad.length ? ' · unidad no encontrada: ' + r.sinUnidad.slice(0, 3).join(', ') + (r.sinUnidad.length > 3 ? '…' : '') : '') + (r.llenas.length ? ' · llenas: ' + r.llenas.slice(0, 3).join(', ') : ''), !!(r.sinUnidad.length || r.llenas.length));
+  } catch (err) { fail(err); }
 }
 async function delOficina(id){
   const o = S.data.oficinas.find(x => x.id === id); if (!o) return;
