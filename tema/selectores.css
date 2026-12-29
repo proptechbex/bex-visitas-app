@@ -1,0 +1,167 @@
+/* =====================================================================
+   BEX Visitas · Selectores y filtros (diseño aprobado "filtros-bex-visitas")
+   Solo apariencia. El selector original queda oculto y sigue siendo la
+   fuente de verdad: mismos valores, mismos eventos. Panel y residentes.
+   ===================================================================== */
+:root {
+  --bx-s: #f1f1ee; --bx-ink: #1f2d3d; --bx-mut: #55616d; --bx-blue: #4a6780; --bx-sand: #bca58a; --bx-green: #b5c79a; --bx-red: #b01e1e;
+  --bx-up: 6px 6px 14px rgba(31,45,61,.16), -6px -6px 14px rgba(255,255,255,.9);
+  --bx-up2: 3px 3px 7px rgba(31,45,61,.18), -3px -3px 7px rgba(255,255,255,.95);
+  --bx-in: inset 3px 3px 7px rgba(31,45,61,.18), inset -3px -3px 7px rgba(255,255,255,.9);
+  --bx-pop: 0 18px 44px rgba(31,45,61,.28);
+  --bx-hover: #e5e7e5;
+  --bx-ease: cubic-bezier(.34,1.4,.64,1);
+}
+html:not([data-theme=light]) {
+  --bx-s: #2b363d; --bx-ink: #eef0ee; --bx-mut: #b2babe; --bx-blue: #8fb0c3; --bx-sand: #c9b293; --bx-red: #ff7a6b;
+  --bx-up: 6px 6px 14px rgba(0,0,0,.42), -5px -5px 12px rgba(255,255,255,.045);
+  --bx-up2: 3px 3px 7px rgba(0,0,0,.45), -3px -3px 7px rgba(255,255,255,.05);
+  --bx-in: inset 3px 3px 7px rgba(0,0,0,.5), inset -3px -3px 7px rgba(255,255,255,.05);
+  --bx-pop: 0 18px 44px rgba(0,0,0,.55);
+  --bx-hover: #34414a;
+}
+
+/* El original queda en su lugar, invisible, para que el sistema lo siga leyendo */
+.bx-nat { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; opacity: 0 !important; pointer-events: none !important; overflow: hidden !important; clip-path: inset(50%) !important; padding: 0 !important; border: 0 !important; margin: 0 !important; }
+.bx-hidebox { display: none !important; }
+svg.bx-i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- Control elevado (menú / periodo) ---------- */
+.bx-menu, .bx-per { position: relative; width: 100%; }
+.bx-ctl { width: 100%; height: 46px; border: 0; border-radius: 16px; background: var(--bx-s); color: var(--bx-ink); box-shadow: var(--bx-up);
+  display: flex; align-items: center; gap: 10px; padding: 0 14px; text-align: left; font: 600 15.5px/1.2 "Hanken Grotesk", system-ui, sans-serif; cursor: pointer;
+  transition: transform .12s, box-shadow .12s; }
+.bx-ctl:hover:not(:disabled) { transform: translateY(-1px); }
+.bx-ctl:active:not(:disabled), .bx-ctl[aria-expanded=true] { box-shadow: var(--bx-in); transform: scale(.98); }
+.bx-ctl:disabled { opacity: .55; cursor: not-allowed; }
+.bx-ctl .bx-i:first-child { color: var(--c, var(--bx-mut)); transition: color .2s; }
+.bx-ctl .v { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bx-ctl .v span { display: inline-block; animation: bx-slide .26s var(--bx-ease); }
+.bx-ctl .ch { width: 16px; color: var(--bx-mut); transition: transform .2s; }
+.bx-ctl[aria-expanded=true] .ch { transform: rotate(180deg); }
+.bx-n { display: inline-grid; place-items: center; min-width: 23px; height: 23px; border-radius: 12px; background: var(--bx-blue); color: #fff; font-size: 13px; font-weight: 700; padding: 0 6px; animation: bx-slide .26s var(--bx-ease); }
+html:not([data-theme=light]) .bx-n { color: #10202a; }
+@keyframes bx-slide { from { transform: translateY(12px); opacity: 0; } }
+@keyframes bx-pop { from { transform: translateY(-8px) scale(.98); opacity: 0; } }
+
+/* Menú desplegable (va fijo en pantalla para que ninguna ventana lo recorte) */
+.bx-popm { position: fixed; z-index: 120; background: var(--bx-s); color: var(--bx-ink); border-radius: 20px; padding: 12px; box-shadow: var(--bx-pop);
+  animation: bx-pop .22s var(--bx-ease); font-family: "Hanken Grotesk", system-ui, sans-serif; max-width: calc(100vw - 24px); }
+.bx-find { width: 100%; height: 44px; min-height: 44px; border: 0 !important; border-radius: 14px !important; background: var(--bx-s) !important; box-shadow: var(--bx-in) !important;
+  padding: 0 14px !important; margin-bottom: 8px; color: var(--bx-ink) !important; font: 500 15.5px "Hanken Grotesk", system-ui, sans-serif !important; outline: none; }
+.bx-find::placeholder { color: var(--bx-mut); }
+.bx-opts { display: grid; gap: 4px; max-height: 264px; overflow: auto; padding: 4px; }
+.bx-opts button { min-height: 44px; border: 0; background: none; color: var(--bx-ink); border-radius: 13px; padding: 0 12px; display: flex; align-items: center; gap: 10px; text-align: left; font: 500 15.5px "Hanken Grotesk", system-ui, sans-serif; cursor: pointer; }
+.bx-opts button:hover, .bx-opts button:focus-visible { background: var(--bx-hover); }
+.bx-opts [aria-selected=true] { box-shadow: var(--bx-in); font-weight: 700; color: var(--bx-blue); }
+.bx-opts .bx-i { color: var(--c, var(--bx-mut)); }
+.bx-opts .ok { margin-left: auto; color: var(--bx-blue); }
+.bx-opts .bx-box { width: 20px; height: 20px; border-radius: 6px; box-shadow: var(--bx-in); display: grid; place-items: center; flex: none; color: var(--bx-blue); }
+.bx-hint { font-size: 14px; color: var(--bx-mut); margin: 8px 4px 0; }
+.bx-dates { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; padding: 10px 4px 4px; }
+.bx-dates label { font: 600 14px "Hanken Grotesk", system-ui, sans-serif; color: var(--bx-mut); margin: 0; text-transform: none; letter-spacing: 0; }
+
+/* Campo hundido (fecha sola y fechas del periodo) */
+input.bx-date, .bx-dates input, input[type=date]:not(.bx-nat) {
+  width: 100%; height: 44px; min-height: 44px; border: 0 !important; border-radius: 13px !important; background: var(--bx-s) !important; box-shadow: var(--bx-in) !important;
+  padding: 0 10px !important; margin-top: 5px; color: var(--bx-ink) !important; font: 600 15px "Hanken Grotesk", system-ui, sans-serif !important; color-scheme: light; }
+html:not([data-theme=light]) :is(input.bx-date, .bx-dates input, input[type=date]:not(.bx-nat)) { color-scheme: dark; }
+
+/* ---------- Segmentado con pieza que se desliza ---------- */
+.bx-seg { position: relative; display: flex; overflow: hidden; border: 0; margin: 0; padding: 4px; min-height: 50px; border-radius: 17px; background: var(--bx-s); box-shadow: var(--bx-in); width: 100%; }
+.bx-seg button { flex: 1 1 auto; position: relative; z-index: 1; display: grid; place-items: center; cursor: pointer; border: 0; background: none; border-radius: 13px; padding: 0 10px; min-height: 42px;
+  font: 500 15px "Hanken Grotesk", system-ui, sans-serif; white-space: nowrap; color: var(--bx-mut); transition: color .2s; }
+.bx-seg button[aria-checked=true] { font-weight: 700; color: var(--bx-blue); }
+.bx-seg button:disabled { cursor: not-allowed; opacity: .55; }
+.bx-seg > i { position: absolute; top: 4px; left: 0; height: 42px; border-radius: 13px; background: var(--bx-s); box-shadow: var(--bx-up2); transition: transform .28s var(--bx-ease), width .28s var(--bx-ease); pointer-events: none; }
+
+/* ---------- Interruptor con el mismo relieve ---------- */
+.bx-sww { display: flex; align-items: center; gap: 12px; min-height: 46px; }
+.bx-sw { position: relative; width: 58px; height: 32px; border: 0; border-radius: 99px; background: var(--bx-s); box-shadow: var(--bx-in); cursor: pointer; flex: none; transition: background .25s; padding: 0; }
+.bx-sw::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--bx-s); box-shadow: var(--bx-up2); transition: left .3s var(--bx-ease), width .18s, background .25s; }
+.bx-sw:active::after { width: 30px; }
+.bx-sw[aria-checked=true] { background: color-mix(in srgb, var(--bx-blue) 88%, var(--bx-s)); }
+.bx-sw[aria-checked=true]::after { left: 30px; background: #fff; }
+.bx-sw[aria-checked=true]:active::after { left: 24px; }
+.bx-sw:disabled { opacity: .5; cursor: not-allowed; }
+.bx-sww b { font: 600 15px "Hanken Grotesk", system-ui, sans-serif; color: var(--bx-ink); }
+/* Casillas existentes con aspecto de interruptor (mismo input, mismo valor) */
+label.switch input[type=checkbox], .switch > input[type=checkbox] {
+  appearance: none; -webkit-appearance: none; position: relative; width: 52px !important; min-width: 52px; height: 30px !important; min-height: 30px !important; border-radius: 99px; margin: 0;
+  background: var(--bx-s); box-shadow: var(--bx-in); cursor: pointer; transition: background .25s; flex: none; }
+label.switch input[type=checkbox]::after { content: ""; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--bx-s); box-shadow: var(--bx-up2); transition: left .3s var(--bx-ease), background .25s; }
+label.switch input[type=checkbox]:checked { background: color-mix(in srgb, var(--bx-blue) 88%, var(--bx-s)); }
+label.switch input[type=checkbox]:checked::after { left: 26px; background: #fff; }
+label.switch input[type=checkbox]:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ---------- Hora: reloj que gira, flechas y escritura ---------- */
+.bx-tm { flex: 1 1 165px; height: 50px; border-radius: 17px; background: var(--bx-s); box-shadow: var(--bx-up); display: flex; align-items: center; gap: 8px; padding-left: 9px; min-width: 150px; color: var(--bx-ink); }
+.bx-tm .clk { width: 32px; height: 32px; border-radius: 50%; box-shadow: var(--bx-in); flex: none; }
+.bx-tm .clk line { stroke: var(--bx-blue); stroke-width: 2; stroke-linecap: round; transform-origin: 16px 16px; transition: transform .3s var(--bx-ease); }
+.bx-tm small { color: var(--bx-mut); font: 500 14px "Hanken Grotesk", system-ui, sans-serif; }
+.bx-tm input.bx-tmi { flex: 1; width: 56px; min-width: 0; min-height: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; height: 44px; padding: 0 2px !important;
+  font: 700 17px "Hanken Grotesk", system-ui, sans-serif !important; font-variant-numeric: tabular-nums; color: var(--bx-ink) !important; border-radius: 8px !important; }
+.bx-tm input.bx-tmi::placeholder { color: var(--bx-mut); font-weight: 500; }
+.bx-tm .st { display: flex; align-self: stretch; }
+.bx-tm .st button { width: 36px; display: grid; place-items: center; color: var(--bx-blue); border: 0; background: none; border-radius: 12px; cursor: pointer; }
+.bx-tm .st button:active { box-shadow: var(--bx-in); }
+.bx-tm .st .bx-i { width: 18px; }
+.bx-roll { animation: bx-slide .22s var(--bx-ease); }
+.bx-hrs { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.bx-allday { height: 44px; padding: 0 12px; border-radius: 13px; border: 0; background: none; font: 500 15px "Hanken Grotesk", system-ui, sans-serif; color: var(--bx-mut); cursor: pointer; }
+.bx-allday[aria-pressed=true] { box-shadow: var(--bx-in); color: var(--bx-blue); font-weight: 700; }
+
+/* ---------- Barra de filtros ---------- */
+.bx-filters { position: relative; z-index: 5; display: block !important; }
+.bx-bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
+.bx-bar > .bx-f { position: relative; flex: 1 1 170px; min-width: 0; }
+.bx-f > label, .bx-lab { display: block; font: 600 14px "Hanken Grotesk", system-ui, sans-serif !important; color: var(--bx-mut) !important; margin: 0 0 7px 4px !important; text-transform: none !important; letter-spacing: 0 !important; }
+.bx-more { flex: 0 1 auto !important; width: auto; }
+.bx-go { flex: 0 0 150px; height: 46px; border: 0 !important; border-radius: 16px !important; font: 700 15.5px "Hanken Grotesk", system-ui, sans-serif !important; display: flex !important; align-items: center; justify-content: center; gap: 8px;
+  background: var(--bx-s) !important; color: var(--bx-mut) !important; box-shadow: var(--bx-in) !important; transition: transform .12s, background-color .2s; cursor: default; width: auto !important; min-height: 46px; padding: 0 16px; filter: none !important; }
+.bx-go.on { background: var(--bx-blue) !important; color: #fff !important; box-shadow: var(--bx-up) !important; cursor: pointer; }
+html:not([data-theme=light]) .bx-go.on { color: #10202a !important; }
+.bx-go.on:hover { transform: translateY(-1px); }
+.bx-go.on:active { transform: scale(.97); box-shadow: inset 3px 3px 8px rgba(0,0,0,.35) !important; }
+.bx-go.done { color: #40582a !important; box-shadow: var(--bx-up) !important; }
+html:not([data-theme=light]) .bx-go.done { color: #b5c79a !important; }
+.bx-go.err { color: var(--bx-red) !important; box-shadow: var(--bx-up) !important; }
+.bx-go span { animation: bx-slide .24s var(--bx-ease); display: flex; gap: 8px; align-items: center; }
+.bx-adv { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px 22px; margin-top: 22px; animation: bx-pop .24s var(--bx-ease); }
+.bx-adv > .bx-f { grid-column: span 5; position: relative; min-width: 0; }
+.bx-adv > .bx-f.ancho { grid-column: span 7; }
+.bx-shead { display: none; }
+.bx-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.bx-chips:empty { display: none; }
+.bx-chips button { min-height: 44px; border: 0; border-radius: 14px; padding: 0 13px; background: var(--bx-s); color: var(--bx-ink); box-shadow: var(--bx-up2); display: flex; align-items: center; gap: 8px;
+  font: 600 15px "Hanken Grotesk", system-ui, sans-serif; animation: bx-slide .24s var(--bx-ease); cursor: pointer; }
+.bx-chips button:active { box-shadow: var(--bx-in); }
+.bx-chips .bx-i { width: 15px; color: var(--bx-mut); }
+.bx-chips .clr { box-shadow: none; background: none; color: var(--bx-blue); text-decoration: underline; text-underline-offset: 3px; }
+.bx-toast { position: fixed; left: 50%; bottom: 22px; translate: -50% 0; z-index: 130; background: var(--bx-ink); color: var(--bx-s); border-radius: 16px; padding: 6px 8px 6px 18px; display: flex; align-items: center; gap: 12px;
+  white-space: nowrap; animation: bx-slide .26s var(--bx-ease); font: 600 15px "Hanken Grotesk", system-ui, sans-serif; }
+.bx-toast button { min-height: 44px; padding: 0 12px; font-weight: 700; color: #cfe0ee; background: none; border: 0; cursor: pointer; font: inherit; }
+html:not([data-theme=light]) .bx-toast button { color: var(--bx-blue); }
+.bx-err { color: var(--bx-red); font: 600 14px "Hanken Grotesk", system-ui, sans-serif; margin: 10px 4px 0; }
+@media (max-width: 900px) { .bx-adv > .bx-f, .bx-adv > .bx-f.ancho { grid-column: 1 / -1; } }
+@media (max-width: 640px) {
+  .bx-bar > .bx-f { flex: 1 1 100%; } .bx-more { flex: 1 !important; } .bx-bar .bx-go { flex: 1; }
+  .bx-adv { position: fixed; inset: auto 0 0; z-index: 110; margin: 0; background: var(--bx-s); border-radius: 26px 26px 0 0; padding: 18px 16px 0; max-height: 88vh; overflow: auto;
+    box-shadow: 0 0 0 100vmax rgba(31,45,61,.45); animation: bx-up .28s ease-out; gap: 18px; }
+  @keyframes bx-up { from { transform: translateY(60%); } }
+  .bx-adv > * { grid-column: 1 / -1 !important; }
+  .bx-shead { display: flex; justify-content: space-between; align-items: center; font: 700 19px "Hanken Grotesk", system-ui, sans-serif; color: var(--bx-ink); }
+  .bx-shead button { width: 44px; height: 44px; border: 0; border-radius: 14px; background: var(--bx-s); color: var(--bx-ink); box-shadow: var(--bx-up2); display: grid; place-items: center; cursor: pointer; }
+  .bx-adv .bx-go { position: sticky; bottom: 0; height: 52px; margin-bottom: 16px; z-index: 3; width: 100% !important; }
+  .bx-tm { flex: 1 1 100%; }
+}
+
+/* ---------- Portal de residentes: unidades como segmentado ---------- */
+.chips#unitChips { padding: 4px; border-radius: 17px; background: var(--bx-s); box-shadow: var(--bx-in); gap: 4px; }
+.chips#unitChips .chip { border: 0 !important; background: none !important; color: var(--bx-mut) !important; min-height: 42px; display: inline-grid; place-items: center; border-radius: 13px !important; flex: 1 1 auto; font: 600 14px "Hanken Grotesk", system-ui, sans-serif; }
+.chips#unitChips .chip.on { background: var(--bx-s) !important; color: var(--bx-blue) !important; box-shadow: var(--bx-up2); font-weight: 700; }
+
+:is(.bx-ctl, .bx-seg button, .bx-sw, .bx-opts button, .bx-chips button, .bx-go, .bx-allday, .bx-tm button, .bx-tm input):focus-visible { outline: 3px solid var(--bx-blue); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  [class*=bx-], [class*=bx-] *, .bx-popm { animation: none !important; transition: none !important; }
+}
