@@ -61,7 +61,7 @@
 
   /* ---------- Menú desplegable (con buscador cuando la lista es larga) ---------- */
   var abierto = null;
-  function cerrar(foco) { if (!abierto) return; var a = abierto; abierto = null; a.pop.remove(); a.btn.setAttribute('aria-expanded', 'false'); if (foco) a.btn.focus(); removeEventListener('scroll', reubicar, true); removeEventListener('resize', reubicar); }
+  function cerrar(foco) { if (!abierto) return; var a = abierto; abierto = null; if (a.alCerrar) try { a.alCerrar(); } catch (e) {} a.pop.remove(); a.btn.setAttribute('aria-expanded', 'false'); if (foco) a.btn.focus(); removeEventListener('scroll', reubicar, true); removeEventListener('resize', reubicar); }
   function reubicar() {
     if (!abierto) return; var r = abierto.btn.getBoundingClientRect(), p = abierto.pop, w = Math.max(r.width, abierto.ancho || 270);
     if (!abierto.btn.isConnected || r.width === 0) return cerrar();
@@ -71,9 +71,9 @@
   }
   document.addEventListener('pointerdown', function (e) { if (abierto && !abierto.pop.contains(e.target) && !abierto.btn.contains(e.target)) cerrar(); }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && abierto) { e.stopPropagation(); cerrar(true); } }, true);
-  function abrir(btn, armar, ancho) {
+  function abrir(btn, armar, ancho, alCerrar) {
     cerrar(); var pop = document.createElement('div'); pop.className = 'bx-popm'; document.body.append(pop);
-    abierto = { btn: btn, pop: pop, ancho: ancho }; btn.setAttribute('aria-expanded', 'true');
+    abierto = { btn: btn, pop: pop, ancho: ancho, alCerrar: alCerrar }; btn.setAttribute('aria-expanded', 'true');
     armar(pop); reubicar(); addEventListener('scroll', reubicar, true); addEventListener('resize', reubicar);
     pop.addEventListener('keydown', function (x) {
       if (x.target.type === 'date' || !/^Arrow(Up|Down)$/.test(x.key)) return; x.preventDefault();
@@ -310,13 +310,23 @@
     var todo = document.createElement('button'); todo.type = 'button'; todo.className = 'bx-allday'; todo.textContent = 'Todo el día'; hrs.append(todo);
     todo.onclick = function () { if (iH1.value) setVal(iH1, ''); if (iH2.value) setVal(iH2, ''); pintar(); };
     dH1.classList.add('bx-hidebox'); dH2.classList.add('bx-hidebox');
+    // Horario compacto para la fila principal: abre los dos relojes en un menú
+    var dHoraC = document.createElement('div'); envolver(dHoraC); dHoraC.innerHTML = '<span class="bx-lab">Horario</span>';
+    var hBtn = document.createElement('button'); hBtn.type = 'button'; hBtn.className = 'bx-ctl'; hBtn.setAttribute('aria-haspopup', 'dialog'); hBtn.setAttribute('aria-expanded', 'false'); hBtn.setAttribute('aria-label', 'Horario');
+    dHoraC.append(hBtn);
+    function pintaHora() { var a = iH1.value, b = iH2.value, t = a && b ? a + ' – ' + b : a ? 'Desde ' + a : b ? 'Hasta ' + b : 'Todo el día';
+      hBtn.innerHTML = ic('clock') + '<span class="v"><span>' + esc(t) + '</span></span>' + ic('ch', 'ch'); hBtn.style.setProperty('--c', a || b ? 'var(--bx-blue)' : 'var(--bx-mut)'); }
+    hBtn.onclick = function () {
+      if (abierto && abierto.btn === hBtn) return cerrar();
+      abrir(hBtn, function (p) { p.classList.add('bx-pophora'); p.append(hrs, cruce); var t = hrs.querySelector('input'); if (t && !mobile.matches) t.focus(); }, 440, function () { dHora.append(hrs, cruce); });
+    };
     var more = document.createElement('button'); more.type = 'button'; more.className = 'bx-ctl bx-more'; more.setAttribute('aria-controls', 'bxAdv');
     var bar = document.createElement('div'); bar.className = 'bx-bar';
     var adv = document.createElement('div'); adv.className = 'bx-adv'; adv.id = 'bxAdv';
     adv.innerHTML = '<div class="bx-shead"><span>Filtros</span><button type="button" aria-label="Cerrar filtros">' + ic('x') + '</button></div>';
     var chips = document.createElement('div'); chips.className = 'bx-chips'; chips.setAttribute('aria-label', 'Filtros aplicados');
     card.classList.add('bx-filters');
-    bar.append(dPer, dCond, dOfi, more, goBtn); adv.append(dTurno, dDoc, dEst, dHora);
+    bar.append(dPer, dCond, dHoraC, more, goBtn); adv.append(dOfi, dTurno, dDoc, dEst, dHora);
     card.prepend(bar); bar.after(adv); adv.after(chips);
     Array.prototype.forEach.call(card.children, function (c) { if (c !== bar && c !== adv && c !== chips && !c.classList.contains('bx-err')) c.classList.add('bx-hidebox'); });
 
@@ -335,11 +345,12 @@
     more.onclick = function () { toggle(adv.hidden); }; adv.querySelector('.bx-shead button').onclick = function () { toggle(false); };
     function ubicar() {
       var m = mobile.matches;
-      if (m) adv.querySelector('.bx-shead').after(dCond, dOfi); else dPer.after(dCond, dOfi);
+      if (m) { adv.querySelector('.bx-shead').after(dCond, dOfi); dHoraC.classList.add('bx-hidebox'); dHora.classList.remove('bx-hidebox'); }
+      else { dPer.after(dCond, dHoraC); adv.querySelector('.bx-shead').after(dOfi); dHoraC.classList.remove('bx-hidebox'); dHora.classList.add('bx-hidebox'); }
       (m && !adv.hidden ? adv : bar).append(goBtn);
       portal();
     }
-    mobile.addEventListener('change', function () { cerrar(); adv.hidden = mobile.matches; more.setAttribute('aria-expanded', !mobile.matches); ubicar(); pintar(); });
+    mobile.addEventListener('change', function () { cerrar(); adv.hidden = true; more.setAttribute('aria-expanded', 'false'); ubicar(); pintar(); });
 
     var DEF = { f_edif: '', f_ofic: '', f_turno: '', f_doc: '', f_est: '', f_h1: '', f_h2: '' };
     function txt(id) { var s = $(id); return s.options[s.selectedIndex] ? s.options[s.selectedIndex].text : s.value; }
@@ -355,7 +366,8 @@
     }
     var firma = '';
     function pintar() {
-      var nAdv = ['f_turno', 'f_doc', 'f_est'].concat(mobile.matches ? ['f_edif', 'f_ofic'] : []).filter(function (k) { return $(k).value; }).length + ($('f_h1').value || $('f_h2').value ? 1 : 0);
+      var nAdv = ['f_ofic', 'f_turno', 'f_doc', 'f_est'].concat(mobile.matches ? ['f_edif'] : []).filter(function (k) { return $(k).value; }).length + (mobile.matches && ($('f_h1').value || $('f_h2').value) ? 1 : 0);
+      pintaHora();
       more.innerHTML = ic('adj') + '<span>' + (mobile.matches ? 'Filtros' : 'Más filtros') + '</span>' + (nAdv ? '<span class="bx-n">' + nAdv + '</span>' : '') + ic('ch', 'ch');
       if (!adv.hidden) more.setAttribute('aria-expanded', 'true');
       var h1 = $('f_h1').value, h2 = $('f_h2').value;
@@ -378,7 +390,7 @@
     // El periodo por defecto es el que el sistema pone al abrir (últimos 30 días)
     var fijar = function () { if (A.value && B.value) { per.fijarDefecto(); if (!aplicado) aplicado = { f: A.value, t: B.value }; pintar(); } else setTimeout(fijar, 300); };
     fijar();
-    adv.hidden = mobile.matches; more.setAttribute('aria-expanded', !mobile.matches); ubicar(); pintar();
+    adv.hidden = true; more.setAttribute('aria-expanded', 'false'); ubicar(); pintar();
   }
 
   /* ---------- Barra de auditoría ---------- */
