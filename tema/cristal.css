@@ -103,7 +103,7 @@ td { font-variant-numeric: tabular-nums; }
 th, td { border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent); }
 
 /* ---------- Panel: estructura ---------- */
-.layout { grid-template-columns: 248px 1fr; }
+@media (min-width: 861px) { .layout { grid-template-columns: 248px 1fr; } }
 .side { margin: 12px 0 12px 12px; height: calc(100vh - 24px); top: 12px; border-radius: 26px; border-right: 1px solid var(--glass-edge); }
 .nav { border-radius: var(--rb); color: var(--muted); transition: background var(--t1), color var(--t1); }
 .nav:hover { color: var(--text); background: color-mix(in srgb, var(--primary) 8%, transparent); }
@@ -166,3 +166,11 @@ main > section:not(.hide) { animation: cr-entra var(--t3) var(--ease) both; }
 /* Ajustes puntuales */
 .check .opt { display: inline-flex; flex-direction: row; padding: 1px 8px; border-radius: var(--rb); background: transparent; }
 .fsec { text-transform: none; letter-spacing: -0.01em; color: var(--primary); }
+
+/* Teléfono: barra superior y menú inferior también de cristal */
+@media (max-width: 860px) {
+  .topbar, .bnav { background: color-mix(in srgb, var(--card) 80%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); border-color: var(--glass-edge); }
+  .bnav div.on { color: var(--primary); }
+  html:not([data-theme=light]) .bnav div.on { color: var(--foreground); }
+  .bnav .ico-s { display: block; width: 22px; height: 22px; margin: 0 auto 3px; background: currentColor; -webkit-mask: var(--ico) center/contain no-repeat; mask: var(--ico) center/contain no-repeat; }
+}
