@@ -1318,14 +1318,25 @@ function planoBuscar(q){
 }
 
 function motivosLista(){ const a = S.data && S.data.ajustes; return (a && a.motivos && a.motivos.length) ? a.motivos : ['Reunión', 'Entrega / paquetería', 'Proveedor', 'Mantenimiento / técnico', 'Entrevista', 'Visita personal', 'Cliente', 'Empleado']; }
+/* Campos del registro en la app del oficial (por condominio). Igual que en el servidor: sin ajuste, cada campo funciona como siempre según el tipo. */
+const CAMPOS_OF = [['motivo', 'Motivo de la visita'], ['codigo', 'Código de acceso'], ['cono', 'Número de cono', 'Con cono: el oficial ve a quienes siguen adentro de días anteriores y no puede repetir un cono en uso.'],
+  ['empresa', 'Empresa de donde viene'], ['placa', 'Placa del vehículo'], ['obs', 'Observaciones']];
+const CAMPO_EST = { off: 'apagado', opt: 'opcional', req: 'obligatorio' };
+function camposDef(e){ e = e || {}; const emp = ['bodegas', 'ofibodegas'].includes(e.tipo), cam = !!e.id && ((S.data && S.data.camaras) || []).some(k => k.edificioId === e.id && k.activo !== 'NO' && k.activo !== false);
+  return { motivo: 'opt', codigo: 'opt', cono: String(e.usaCono || '').toUpperCase() === 'SI' ? 'opt' : 'off', empresa: emp ? 'opt' : 'off', placa: (emp || cam) ? 'opt' : 'off', obs: 'opt' }; }
+function camposAjustesPanel(e){ let o = {}; try { o = JSON.parse((e && e.campos) || '{}') || {}; } catch (x) {} const r = {}; CAMPOS_OF.forEach(([k]) => { r['campo_' + k] = ['off', 'opt', 'req'].includes(o[k]) ? o[k] : ''; }); return r; }
 function formEdificio(id){
   const e = id ? S.data.edificios.find(x => x.id === id) : {};
   openForm(id ? 'Datos del condominio' : 'Nuevo condominio', [{ k: 'nombre', label: 'Nombre', req: 1, ph: 'Ej. Condominio Prospere' }, { k: 'direccion', label: 'Dirección' },
     { k: 'tipo', label: 'Tipo', type: 'select', def: 'edificio_oficinas', options: Object.entries(TIPOS_COND).map(([k, t]) => [k, t.n]) },
     { k: 'motivoDefault', label: 'Motivo que viene marcado en la app del oficial', type: 'select', options: [['', 'Según el tipo de condominio (recomendado)']].concat(motivosLista().map(m => [m, m])),
       help: 'Según el tipo: residencial → Visita personal · oficinas → Reunión · comercial → Proveedor · bodegas y ofibodegas → Entrega / paquetería. El oficial siempre puede cambiarlo.' },
-    { k: 'usaCono', label: 'Usar número de cono', type: 'check', help: 'El oficial anota el cono que entrega en cada ingreso, puede buscar por cono y ve a quienes siguen adentro de días anteriores. No deja asignar un cono que ya tiene alguien adentro.' }], Object.assign({}, e, { usaCono: String(e.usaCono || '').toUpperCase() === 'SI' }),
-    async v => { const r = await call('saveEdificio', v); S.bld = r.id || id; await refresh(); toast('Condominio guardado'); });
+    { type: 'sec', label: 'Campos en la app del oficial', help: 'Enciende, apaga o vuelve obligatorio cada campo del registro de visitas. "Automático" deja el campo como funciona hoy según el tipo de condominio.' }]
+    .concat(CAMPOS_OF.map(([k, n, ayuda]) => ({ k: 'campo_' + k, label: n, type: 'select', half: true, help: ayuda,
+      options: [['', 'Automático (' + CAMPO_EST[camposDef(e)[k]] + ')'], ['off', 'Apagado'], ['opt', 'Opcional'], ['req', 'Obligatorio']] }))),
+    Object.assign({}, e, camposAjustesPanel(e)),
+    async v => { const campos = {}; CAMPOS_OF.forEach(([k]) => { if (v['campo_' + k]) campos[k] = v['campo_' + k]; delete v['campo_' + k]; }); v.campos = campos;
+      const r = await call('saveEdificio', v); S.bld = r.id || id; await refresh(); toast('Condominio guardado'); });
 }
 async function delEdificio(id){
   const D = S.data, e = D.edificios.find(x => x.id === id); if (!e) return;
