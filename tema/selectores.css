@@ -58,7 +58,8 @@ html:not([data-theme=light]) .bx-n { color: #10202a; }
 .bx-opts .ok { margin-left: auto; color: var(--bx-blue); }
 .bx-opts .bx-box { width: 20px; height: 20px; border-radius: 6px; box-shadow: var(--bx-in); display: grid; place-items: center; flex: none; color: var(--bx-blue); }
 .bx-hint { font-size: 14px; color: var(--bx-mut); margin: 8px 4px 0; }
-.bx-dates { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; padding: 10px 4px 4px; }
+.bx-dates { display: grid; gap: 10px; grid-template-columns: minmax(0,1fr) minmax(0,1fr); padding: 10px 4px 4px; }
+.bx-dates input { min-width: 0; max-width: 100%; box-sizing: border-box; padding: 0 6px !important; font-size: 14px !important; }
 .bx-dates label { font: 600 14px "Hanken Grotesk", system-ui, sans-serif; color: var(--bx-mut); margin: 0; text-transform: none; letter-spacing: 0; }
 
 /* Campo hundido (fecha sola y fechas del periodo) */
@@ -165,3 +166,8 @@ html:not([data-theme=light]) .bx-toast button { color: var(--bx-blue); }
 @media (prefers-reduced-motion: reduce) {
   [class*=bx-], [class*=bx-] *, .bx-popm { animation: none !important; transition: none !important; }
 }
+
+/* Dentro de los filtros del plano (etiquetas pequeñas en mayúsculas): el control conserva su letra */
+.pf .bx-menu span, .pf .bx-seg button, .pf .bx-ctl { text-transform: none; letter-spacing: 0; font-size: 15px; color: inherit; }
+.pf .bx-ctl .v span { color: var(--bx-ink); }
+.pf > span { text-transform: none !important; letter-spacing: 0 !important; font: 600 14px "Hanken Grotesk", system-ui, sans-serif; color: var(--bx-mut); }
