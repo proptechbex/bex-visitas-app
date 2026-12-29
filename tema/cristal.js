@@ -77,12 +77,22 @@
 
   /* ---------- Gráficas con la paleta del tema ---------- */
   var PAL = ['#41687f', '#c1a68d', '#b4c79c', '#7b988e', '#5487a4', '#85ced1', '#9a9699', '#ebd1bb'];
+  // Relleno de la gráfica de línea con el azul del tema (el sistema lo trae dorado)
+  function rellenoLinea() {
+    try { var c = typeof S !== 'undefined' && S.charts && S.charts.c_dia; if (!c) return; var ds = c.data.datasets[0]; var col = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#41687f';
+      var r = parseInt(col.slice(1, 3), 16), g = parseInt(col.slice(3, 5), 16), b = parseInt(col.slice(5, 7), 16); ds.backgroundColor = 'rgba(' + r + ',' + g + ',' + b + ',.14)'; c.update('none'); } catch (e) {}
+  }
+  function envolverGraficas() {
+    try { if (typeof renderCharts !== 'function' || renderCharts._cr) return; var o = renderCharts; window.renderCharts = function () { var r = o.apply(this, arguments); rellenoLinea(); return r; }; window.renderCharts._cr = true; } catch (e) {}
+  }
   function graficas() {
+    envolverGraficas();
     try {
       if (typeof PALETTE !== 'undefined' && Array.isArray(PALETTE)) PALETTE.splice.apply(PALETTE, [0, PALETTE.length].concat(PAL));
       if (typeof chartTheme === 'function') chartTheme();
       if (window.Chart) Chart.defaults.font.family = '"Hanken Grotesk", system-ui, sans-serif';
       if (typeof renderCharts === 'function' && typeof S !== 'undefined' && S.visitas && S.visitas.length) renderCharts();
+      rellenoLinea();
     } catch (e) {}
   }
 
