@@ -1314,7 +1314,7 @@ function planoBuscar(q){
   if (q && n) { const f = document.querySelector('#bldDetail .u.hit'); f && f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
 }
 
-function motivosLista(){ const a = S.data && S.data.ajustes; return (a && a.motivos && a.motivos.length) ? a.motivos : ['Reunión', 'Entrega / paquetería', 'Proveedor', 'Mantenimiento / técnico', 'Entrevista', 'Visita personal', 'Cliente']; }
+function motivosLista(){ const a = S.data && S.data.ajustes; return (a && a.motivos && a.motivos.length) ? a.motivos : ['Reunión', 'Entrega / paquetería', 'Proveedor', 'Mantenimiento / técnico', 'Entrevista', 'Visita personal', 'Cliente', 'Empleado']; }
 function formEdificio(id){
   const e = id ? S.data.edificios.find(x => x.id === id) : {};
   openForm(id ? 'Datos del condominio' : 'Nuevo condominio', [{ k: 'nombre', label: 'Nombre', req: 1, ph: 'Ej. Condominio Prospere' }, { k: 'direccion', label: 'Dirección' },
@@ -2150,11 +2150,11 @@ function renderCharts(){
 function renderTable(){
   const q = ($('f_q').value||'').toLowerCase(), adm = isAdmin();
   const pk = s => String(s||'').toLowerCase().replace(/[^a-z0-9]/g,''), qp = pk(q);
-  const rows = S.filtered.filter(v => !q || [v.nombres,v.apellidos,v.numeroDocumento,v.oficina,v.oficial,v.edificio,v.placa,vehTxt(v)].join(' ').toLowerCase().includes(q) || (qp.length >= 3 && pk(v.placa).includes(qp))).slice().reverse().slice(0,300);
+  const rows = S.filtered.filter(v => !q || [v.nombres,v.apellidos,v.numeroDocumento,v.oficina,v.oficial,v.edificio,v.placa,vehTxt(v),v.empresaOrigen,v.observaciones].join(' ').toLowerCase().includes(q) || (qp.length >= 3 && pk(v.placa).includes(qp))).slice().reverse().slice(0,300);
   $('tblVis').innerHTML = '<tr><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Visitante</th><th>Documento</th><th>Código</th><th>Destino</th><th>Oficial</th><th>Fotos</th>'+(adm?'<th></th>':'')+'</tr>' +
     (rows.length ? rows.map(v => '<tr><td data-l="Fecha">'+esc(v.fecha)+'</td><td data-l="Entrada">'+esc(v.hora)+(v.registroOffline==='SI'?' <span title="Registrado sin internet">📴</span>':'')+(v.modificado?' <span title="Editado: '+esc(v.modificado)+'">✎</span>':'')+'</td>'+
       '<td data-l="Salida">'+(v.estado==='DENEGADO'?'<span class="pill deny">Denegado</span>':v.salida?esc(v.salida):'<span class="pill">Dentro</span>')+'</td>'+
-      '<td data-l="Visitante"><div><b>'+esc((v.nombres+' '+v.apellidos).trim()||'—')+'</b>'+(v.alerta?'<div style="color:var(--bad);font-size:12px">⛔ '+esc(v.alerta)+'</div>':'')+(v.placa||vehTxt(v)?'<div class="muted" style="font-size:12px">🚗 <b>'+esc(v.placa||'')+'</b> '+esc(vehTxt(v))+'</div>':'')+'</div></td>'+
+      '<td data-l="Visitante"><div><b>'+esc((v.nombres+' '+v.apellidos).trim()||'—')+'</b>'+(v.alerta?'<div style="color:var(--bad);font-size:12px">⛔ '+esc(v.alerta)+'</div>':'')+(v.placa||vehTxt(v)?'<div class="muted" style="font-size:12px">🚗 <b>'+esc(v.placa||'')+'</b> '+esc(vehTxt(v))+'</div>':'')+(v.empresaOrigen?'<div class="muted" style="font-size:12px">🏢 De: '+esc(v.empresaOrigen)+'</div>':'')+(v.observaciones?'<div class="muted" style="font-size:12px" title="'+esc(v.observaciones)+'">📝 '+esc(String(v.observaciones).slice(0,80))+(String(v.observaciones).length>80?'…':'')+'</div>':'')+'</div></td>'+
       '<td data-l="Documento"><div>'+esc(v.tipoDocumento)+'<div class="muted" style="font-size:12px">'+esc(v.numeroDocumento)+'</div></div></td>'+
       '<td data-l="Código de acceso">'+(v.codigoAcceso?'<b>🔑 '+esc(v.codigoAcceso)+'</b>':'<span class="muted">—</span>')+'</td>'+
       '<td data-l="Destino"><div>'+esc(v.oficina)+'<div class="muted" style="font-size:12px">'+esc(v.nivel)+' · '+esc(v.edificio)+'</div></div></td><td data-l="Oficial">'+esc(v.oficial)+'</td>'+
@@ -2170,8 +2170,8 @@ function editVisit(id){
     {k:'tipoDocumento',label:'Tipo de documento',type:'select',options:['','DPI','Pasaporte','Licencia de conducir','Carné de residencia','Cédula extranjera','Otro']},
     {k:'numeroDocumento',label:'Número de documento'},{k:'nombres',label:'Nombres'},{k:'apellidos',label:'Apellidos'},
     {k:'oficinaId',label:'Destino',type:'select',options:[['','(sin cambio)']].concat(ofis)},
-    {k:'motivo',label:'Motivo'},{k:'codigoAcceso',label:'Código de acceso'},{k:'salida',label:'Hora de salida',type:'time'}], Object.assign({}, v, {oficinaId: cur?cur.id:''}),
-    async x => { const c={}; ['tipoDocumento','numeroDocumento','nombres','apellidos','oficinaId','motivo','codigoAcceso','salida'].forEach(k=>c[k]=x[k]); await call('editVisita',{id, cambios:c}); await loadVisitas(); toast('Registro actualizado (queda en auditoría)'); },
+    {k:'motivo',label:'Motivo'},{k:'codigoAcceso',label:'Código de acceso'},{k:'placa',label:'Placa del vehículo'},{k:'empresaOrigen',label:'Empresa de donde viene'},{k:'observaciones',label:'Observaciones',type:'textarea'},{k:'salida',label:'Hora de salida',type:'time'}], Object.assign({}, v, {oficinaId: cur?cur.id:''}),
+    async x => { const c={}; ['tipoDocumento','numeroDocumento','nombres','apellidos','oficinaId','motivo','codigoAcceso','placa','empresaOrigen','observaciones','salida'].forEach(k=>c[k]=x[k]); await call('editVisita',{id, cambios:c}); await loadVisitas(); toast('Registro actualizado (queda en auditoría)'); },
     'Los cambios quedan en Auditoría con el valor anterior.');
 }
 async function delVisit(id){
@@ -2440,7 +2440,8 @@ const XR = (() => {
       ['Alerta', 22, v => v.alerta, 't'], ['Lectura', 10, v => /manual/i.test(v.motorLectura || '') ? 'Manual' : (v.motorLectura ? 'Automática' : ''), 't'],
       ['Sin internet', 9, v => v.registroOffline === 'SI' ? 'Sí' : 'No', 't'], ['Editado', 18, v => v.modificado, 't'],
       ['Foto frente', 10, v => v.fotoFrente, 'u'], ['Foto reverso', 10, v => v.fotoReverso, 'u']
-    ].concat(all.some(v => v.placa || v.fotoVehiculo) ? [['Placa', 12, v => v.placa || '', 't'], ['Vehículo', 22, v => vehTxt(v), 't'], ['Foto vehículo', 10, v => v.fotoVehiculo || '', 'u']] : []);
+    ].concat(all.some(v => v.placa || v.fotoVehiculo) ? [['Placa', 12, v => v.placa || '', 't'], ['Vehículo', 22, v => vehTxt(v), 't'], ['Foto vehículo', 10, v => v.fotoVehiculo || '', 'u']] : [])
+      .concat(all.some(v => v.empresaOrigen || v.observaciones) ? [['Empresa de origen', 24, v => v.empresaOrigen || '', 't'], ['Observaciones', 40, v => v.observaciones || '', 't']] : []);
     D.widths = cols.map(c => c[1]); D.heights[0] = 30;
     cols.forEach((c, i) => D.set(0, i, c[0], H));
     const zb = r => r % 2 ? 'FBF8F0' : null, bd = { b: ['hair', 'E6E0D0'] };

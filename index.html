@@ -346,7 +346,7 @@ window.Tour = (function(){
     <div class="stepTitle"><span class="n">3</span><h2 style="margin:0">¿A dónde se dirige?</h2></div>
     <div id="readInfo" class="note"></div>
     <div id="ngBox"></div>
-    <label>Destino</label>
+    <label id="lblDest">Destino</label>
     <select id="d_dest" class="hide"></select>
     <div id="destPick">
       <div id="dpSel" class="dp-sel hide"></div>
@@ -371,6 +371,10 @@ window.Tour = (function(){
     <input id="d_mot" class="hide" style="margin-top:8px" placeholder="Escribe el motivo">
     <label>Código de acceso <span class="muted" style="text-transform:none;letter-spacing:0">(opcional)</span></label>
     <input id="d_cod" autocomplete="off" autocapitalize="characters" maxlength="80" placeholder="Gafete, tarjeta, QR, código…">
+    <!-- Campos extra: solo en bodegas/ofibodegas (y la placa también donde hay cámara de placas) -->
+    <div id="xEmp" class="hide"><label>Empresa de donde viene <span class="muted" style="text-transform:none;letter-spacing:0">(opcional)</span></label><input id="d_empOri" maxlength="120" placeholder="Ej. Transportes López"></div>
+    <div id="xPlaca" class="hide"><label>Placa del vehículo <span class="muted" style="text-transform:none;letter-spacing:0" id="placaInfo">(opcional)</span></label><input id="d_placa" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="P-123ABC" oninput="S.placaManual = true"></div>
+    <div id="xObs" class="hide"><label>Observaciones <span class="muted" style="text-transform:none;letter-spacing:0">(opcional)</span></label><textarea id="d_obs" rows="3" maxlength="500" placeholder="Detalles de la visita, carga, etc."></textarea></div>
     <div class="actions"><button class="btn primary" id="bSave" onclick="saveVisit()">✓ Registrar ingreso</button></div>
   </section>
 
@@ -964,9 +968,32 @@ const DP = {
 };
 
 /** d = { reading:true } (leyendo en segundo plano) | null (sin conexión) | { manualEntry:true } */
+/* Bodegas/ofibodegas: destino = empresa, más empresa de origen, placa y observaciones. Con cámara: la placa se llena sola. */
+function camposExtra(){
+  const emp = !!(S.info && S.info.edificio && S.info.edificio.empresa), cam = !!(S.info && S.info.camara);
+  $('lblDest').textContent = emp ? 'Empresa a la que se dirige' : 'Destino';
+  $('xEmp').classList.toggle('hide', !emp); $('xObs').classList.toggle('hide', !emp); $('xPlaca').classList.toggle('hide', !(emp || cam));
+  S.placaManual = false; $('placaInfo').textContent = cam ? '(la llena la cámara)' : '(opcional)';
+  if (cam && S.camReq) { const req = S.camReq; setTimeout(() => esperarPlaca(req), 1500); }   // empieza cuando el formulario ya está en pantalla
+}
+async function esperarPlaca(req){
+  const fin = Date.now() + 45000;
+  while (Date.now() < fin && S.camReq === req && curView() === 'vForm' && !S.placaManual && !$('d_placa').value) {
+    await new Promise(r => setTimeout(r, 2500));
+    try {
+      const r = await api('camResultado', { req }, 6000);
+      if (r && (r.placa || r.marcaVehiculo)) {
+        if (S.camReq === req && !S.placaManual && !$('d_placa').value && r.placa) { $('d_placa').value = r.placa; $('placaInfo').textContent = '📷 leída por la cámara' + ([r.marcaVehiculo, r.colorVehiculo].filter(Boolean).length ? ' · ' + [r.marcaVehiculo, r.colorVehiculo].filter(Boolean).join(' ') : ''); }
+        else if (!r.placa) $('placaInfo').textContent = '(la cámara no pudo leerla: escríbela)';
+        return;
+      }
+    } catch (e) {}
+  }
+}
 function showForm(d){
   S.read = null; S.manual = !!(d && d.manualEntry); S.reading = !!(d && d.reading); S.savedId = null;
-  ['d_tipo', 'd_num', 'd_nom', 'd_ape', 'd_nac', 'd_sexo', 'd_nacio', 'd_venc', 'd_cod'].forEach(id => $(id).value = '');
+  ['d_tipo', 'd_num', 'd_nom', 'd_ape', 'd_nac', 'd_sexo', 'd_nacio', 'd_venc', 'd_cod', 'd_empOri', 'd_placa', 'd_obs'].forEach(id => $(id).value = '');
+  camposExtra();
   $('d_dest').value = ''; DP.reset();
   setReadInfo(d);
   fillMotivos();
@@ -1006,7 +1033,8 @@ async function saveVisit(){
   const payload = {
     id: uuid(), ts, oficinaId: dest.value,
     tipoDocumento: $('d_tipo').value, numeroDocumento: $('d_num').value.trim(), nombres: $('d_nom').value.trim(), apellidos: $('d_ape').value.trim(),
-    fechaNacimiento: $('d_nac').value, sexo: $('d_sexo').value, nacionalidad: $('d_nacio').value.trim(), vencimiento: $('d_venc').value, motivo: motivoVal(), codigoAcceso: $('d_cod').value.trim()
+    fechaNacimiento: $('d_nac').value, sexo: $('d_sexo').value, nacionalidad: $('d_nacio').value.trim(), vencimiento: $('d_venc').value, motivo: motivoVal(), codigoAcceso: $('d_cod').value.trim(),
+    empresaOrigen: $('d_empOri').value.trim(), observaciones: $('d_obs').value.trim(), placa: $('d_placa').value.trim().toUpperCase()
   };
   if (S.camReq && Date.now() - S.camTs < 15 * 60000) payload.camReq = S.camReq; S.camReq = '';
   const dur = S.inicio ? Math.round((ts - S.inicio) / 1000) : 0; if (dur >= 3 && dur <= 900) payload.duracionSeg = dur; S.inicio = 0;
@@ -1067,6 +1095,8 @@ function render(rows, pm, title){
       (v.estado === 'DENEGADO' ? '<span class="pill deny right">Acceso denegado</span>' : salida ? '<span class="pill right">Salió ' + esc(salida) + '</span>' : '<span class="pill ok right">Dentro</span>') + '</div>' +
       '<div class="muted" style="font-size:14px;margin-top:4px">' + [esc(v.tipoDocumento) + ' ' + esc(v.numeroDocumento), v.codigoAcceso ? '🔑 ' + esc(v.codigoAcceso) : '', pend ? '⏳ por enviar' : ''].filter(x => x.trim()).join(' · ') + '</div>' +
       '<div style="font-size:14px;margin-top:4px">' + esc(v.oficina) + (v.nivel ? ' · ' + esc(v.nivel) : '') + '</div>' +
+      (v.empresaOrigen ? '<div style="font-size:14px;margin-top:4px">🏢 De: ' + esc(v.empresaOrigen) + '</div>' : '') +
+      (v.observaciones ? '<div class="muted" style="font-size:13px;margin-top:4px">📝 ' + esc(v.observaciones) + '</div>' : '') +
       (v.placa || v.marcaVehiculo ? '<div style="font-size:14px;margin-top:4px">🚗 <b>' + esc(v.placa || '') + '</b> ' + esc([v.marcaVehiculo, v.modeloVehiculo, v.colorVehiculo].filter(Boolean).join(' ')) + '</div>' : '') +
       '<div class="muted" style="font-size:13px;margin-top:4px">' + esc(v.fecha) + ' · entró ' + esc(v.hora) + ' · ' + esc(v.oficial) + '</div>' +
       (salida || v.estado === 'DENEGADO' ? '' : '<button class="btn primary" style="margin-top:10px;width:100%;justify-content:center" onclick="salida(\'' + v.id + '\')">Marcar salida</button>') +
