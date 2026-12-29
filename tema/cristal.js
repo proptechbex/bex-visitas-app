@@ -104,7 +104,7 @@
     { id: 'usr', n: 'Usuarios', ico: 'users-group-rounded', v: ['nogr', 'aler', 'usua', 'audi'] },
     { id: 'aju', n: 'Ajustes', ico: 'settings', v: ['ajus', 'perf'], extras: true }
   ];
-  function icoUrl(n) { return 'url("https://api.iconify.design/solar/' + n + '-linear.svg")'; }
+  function icoUrl(n) { return "url('https://api.iconify.design/solar/" + n + "-linear.svg')"; }   // comillas simples: va dentro de style="..."
   function navDe(v) { return document.querySelector('.side .nav[data-v="' + v + '"]'); }
   function visible(el) { return !!el && getComputedStyle(el).display !== 'none' && !el.classList.contains('hide'); }
   function muelle() {
