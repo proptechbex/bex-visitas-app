@@ -372,7 +372,7 @@ window.Tour = (function(){
     <label>Código de acceso <span class="muted" style="text-transform:none;letter-spacing:0">(opcional)</span></label>
     <input id="d_cod" autocomplete="off" autocapitalize="characters" maxlength="80" placeholder="Gafete, tarjeta, QR, código…">
     <div id="xCono" class="hide"><label>Número de cono <span class="muted" style="text-transform:none;letter-spacing:0">(opcional)</span></label><input id="d_cono" maxlength="20" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="Ej. 15"></div>
-    <!-- Campos extra: solo en bodegas/ofibodegas (y la placa también donde hay cámara de placas) -->
+    <!-- Campos extra: empresa solo en bodegas/ofibodegas; placa ahí y donde hay cámara; observaciones en todos -->
     <div id="xEmp" class="hide"><label>Empresa de donde viene <span class="muted" style="text-transform:none;letter-spacing:0">(opcional)</span></label><input id="d_empOri" maxlength="120" placeholder="Ej. Transportes López"></div>
     <div id="xPlaca" class="hide"><label>Placa del vehículo <span class="muted" style="text-transform:none;letter-spacing:0" id="placaInfo">(opcional)</span></label><input id="d_placa" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="P-123ABC" oninput="S.placaManual = true"></div>
     <div id="xObs" class="hide"><label>Observaciones <span class="muted" style="text-transform:none;letter-spacing:0">(opcional)</span></label><textarea id="d_obs" rows="3" maxlength="500" placeholder="Detalles de la visita, carga, etc."></textarea></div>
@@ -985,7 +985,8 @@ function camposExtra(){
   const emp = !!(S.info && S.info.edificio && S.info.edificio.empresa), cam = !!(S.info && S.info.camara);
   $('lblDest').textContent = emp ? 'Empresa a la que se dirige' : 'Destino';
   $('xCono').classList.toggle('hide', !usaCono());
-  $('xEmp').classList.toggle('hide', !emp); $('xObs').classList.toggle('hide', !emp); $('xPlaca').classList.toggle('hide', !(emp || cam));
+  $('xEmp').classList.toggle('hide', !emp); $('xPlaca').classList.toggle('hide', !(emp || cam));
+  $('xObs').classList.remove('hide');   // observaciones: en todos los tipos de condominio
   S.placaManual = false; $('placaInfo').textContent = cam ? '(la llena la cámara)' : '(opcional)';
   if (cam && S.camReq) { const req = S.camReq; setTimeout(() => esperarPlaca(req), 1500); }   // empieza cuando el formulario ya está en pantalla
 }
