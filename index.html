@@ -371,6 +371,7 @@ window.Tour = (function(){
     <input id="d_mot" class="hide" style="margin-top:8px" placeholder="Escribe el motivo">
     <label>Código de acceso <span class="muted" style="text-transform:none;letter-spacing:0">(opcional)</span></label>
     <input id="d_cod" autocomplete="off" autocapitalize="characters" maxlength="80" placeholder="Gafete, tarjeta, QR, código…">
+    <div id="xCono" class="hide"><label>Número de cono <span class="muted" style="text-transform:none;letter-spacing:0">(opcional)</span></label><input id="d_cono" maxlength="20" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="Ej. 15"></div>
     <!-- Campos extra: solo en bodegas/ofibodegas (y la placa también donde hay cámara de placas) -->
     <div id="xEmp" class="hide"><label>Empresa de donde viene <span class="muted" style="text-transform:none;letter-spacing:0">(opcional)</span></label><input id="d_empOri" maxlength="120" placeholder="Ej. Transportes López"></div>
     <div id="xPlaca" class="hide"><label>Placa del vehículo <span class="muted" style="text-transform:none;letter-spacing:0" id="placaInfo">(opcional)</span></label><input id="d_placa" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="P-123ABC" oninput="S.placaManual = true"></div>
@@ -969,9 +970,21 @@ const DP = {
 
 /** d = { reading:true } (leyendo en segundo plano) | null (sin conexión) | { manualEntry:true } */
 /* Bodegas/ofibodegas: destino = empresa, más empresa de origen, placa y observaciones. Con cámara: la placa se llena sola. */
+function usaCono(){ return !!(S.info && S.info.edificio && S.info.edificio.cono); }
+const conoK = c => String(c || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+/** ¿Alguien que sigue adentro ya tiene este cono? Revisa lo del teléfono y, con internet, el sistema. */
+async function conoTomado(cono, pm){
+  const k = conoK(cono); if (!k) return null;
+  const vistos = {}; localRows().concat(Object.values(S.rows || {})).forEach(v => vistos[v.id] = v);
+  const loc = Object.values(vistos).find(v => conoK(v.cono) === k && !v.salida && v.estado !== 'DENEGADO' && v.estado !== 'ELIMINADO' && !pm['s_' + v.id] && !pm['x_' + v.id] && !(pm[v.id] && pm[v.id].payload.salidaTs));
+  if (loc) return { nombre: ((loc.nombres || '') + ' ' + (loc.apellidos || '')).trim() || 'Visitante', hora: loc.hora, fecha: loc.fecha };
+  if (!S.online) return null;
+  try { const r = await api('conoLibre', { cono }, 6000); return r && r.libre === false ? r : null; } catch (e) { return null; }
+}
 function camposExtra(){
   const emp = !!(S.info && S.info.edificio && S.info.edificio.empresa), cam = !!(S.info && S.info.camara);
   $('lblDest').textContent = emp ? 'Empresa a la que se dirige' : 'Destino';
+  $('xCono').classList.toggle('hide', !usaCono());
   $('xEmp').classList.toggle('hide', !emp); $('xObs').classList.toggle('hide', !emp); $('xPlaca').classList.toggle('hide', !(emp || cam));
   S.placaManual = false; $('placaInfo').textContent = cam ? '(la llena la cámara)' : '(opcional)';
   if (cam && S.camReq) { const req = S.camReq; setTimeout(() => esperarPlaca(req), 1500); }   // empieza cuando el formulario ya está en pantalla
@@ -992,7 +1005,7 @@ async function esperarPlaca(req){
 }
 function showForm(d){
   S.read = null; S.manual = !!(d && d.manualEntry); S.reading = !!(d && d.reading); S.savedId = null;
-  ['d_tipo', 'd_num', 'd_nom', 'd_ape', 'd_nac', 'd_sexo', 'd_nacio', 'd_venc', 'd_cod', 'd_empOri', 'd_placa', 'd_obs'].forEach(id => $(id).value = '');
+  ['d_tipo', 'd_num', 'd_nom', 'd_ape', 'd_nac', 'd_sexo', 'd_nacio', 'd_venc', 'd_cod', 'd_cono', 'd_empOri', 'd_placa', 'd_obs'].forEach(id => $(id).value = '');
   camposExtra();
   $('d_dest').value = ''; DP.reset();
   setReadInfo(d);
@@ -1029,12 +1042,18 @@ async function saveVisit(){
   const dest = $('d_dest'), denied = S.ng && (S.ng.accion || 'DENEGAR') === 'DENEGAR';
   if (!denied && !dest.value && S.info.destinos.length) return toast('Selecciona a dónde se dirige', true);
   if (S.manual && !$('d_nom').value.trim() && !$('d_num').value.trim()) return toast('Escribe el nombre o el número de documento', true);
+  const cono = usaCono() ? $('d_cono').value.trim().toUpperCase() : '';
+  if (cono && !denied) {
+    const b = $('bSave'); b.disabled = true;
+    const t = await conoTomado(cono, await pendingMap()); b.disabled = false;
+    if (t) { $('d_cono').focus(); return toast('El cono ' + cono + ' ya lo tiene ' + t.nombre + ' (entró ' + (t.fecha && t.fecha !== today() ? t.fecha + ' ' : '') + (t.hora || '') + '). Marca su salida o usa otro cono.', true); }
+  }
   const d = S.read, ts = Date.now();
   const payload = {
     id: uuid(), ts, oficinaId: dest.value,
     tipoDocumento: $('d_tipo').value, numeroDocumento: $('d_num').value.trim(), nombres: $('d_nom').value.trim(), apellidos: $('d_ape').value.trim(),
     fechaNacimiento: $('d_nac').value, sexo: $('d_sexo').value, nacionalidad: $('d_nacio').value.trim(), vencimiento: $('d_venc').value, motivo: motivoVal(), codigoAcceso: $('d_cod').value.trim(),
-    empresaOrigen: $('d_empOri').value.trim(), observaciones: $('d_obs').value.trim(), placa: $('d_placa').value.trim().toUpperCase()
+    empresaOrigen: $('d_empOri').value.trim(), observaciones: $('d_obs').value.trim(), placa: $('d_placa').value.trim().toUpperCase(), cono
   };
   if (S.camReq && Date.now() - S.camTs < 15 * 60000) payload.camReq = S.camReq; S.camReq = '';
   const dur = S.inicio ? Math.round((ts - S.inicio) / 1000) : 0; if (dur >= 3 && dur <= 900) payload.duracionSeg = dur; S.inicio = 0;
@@ -1051,10 +1070,10 @@ async function saveVisit(){
   const opt = dest.selectedOptions[0], ofi = opt && opt.value ? opt.textContent : '';
   const nivel = opt && opt.parentElement.label || '';
   addLocal({ id: payload.id, fecha: today(), hora: hhmm(ts), nombres: payload.nombres, apellidos: payload.apellidos, tipoDocumento: payload.tipoDocumento,
-             numeroDocumento: payload.numeroDocumento, codigoAcceso: payload.codigoAcceso, oficina: ofi.split(' — ')[0], nivel, oficial: S.info.oficial.nombre, salida: denied ? hhmm(ts) : '', estado: denied ? 'DENEGADO' : 'ACTIVO', pendiente: true });
+             numeroDocumento: payload.numeroDocumento, codigoAcceso: payload.codigoAcceso, cono: payload.cono, oficina: ofi.split(' — ')[0], nivel, oficial: S.info.oficial.nombre, salida: denied ? hhmm(ts) : '', estado: denied ? 'DENEGADO' : 'ACTIVO', pendiente: true });
   S.front = S.back = null;
   $('doneIcon').textContent = denied ? '⛔' : '✅'; $('doneTitle').textContent = denied ? 'Acceso denegado registrado' : 'Ingreso registrado';
-  $('doneInfo').innerHTML = (denied ? '<span style="color:var(--bad)">No permitas el ingreso. Se notificó a la administración.</span><br>' : '') + '<b>' + esc((payload.nombres + ' ' + payload.apellidos).trim() || 'Visitante') + '</b><br>' + esc(ofi) + '<br>Entrada: ' + hhmm(ts) + '<br><span class="muted">Registrado por ' + esc(S.info.oficial.nombre) + '</span>';
+  $('doneInfo').innerHTML = (denied ? '<span style="color:var(--bad)">No permitas el ingreso. Se notificó a la administración.</span><br>' : '') + '<b>' + esc((payload.nombres + ' ' + payload.apellidos).trim() || 'Visitante') + '</b><br>' + esc(ofi) + (cono ? '<br>Cono: <b>' + esc(cono) + '</b>' : '') + '<br>Entrada: ' + hhmm(ts) + '<br><span class="muted">Registrado por ' + esc(S.info.oficial.nombre) + '</span>';
   $('doneSync').textContent = S.online ? 'Enviando al sistema…' : '📴 Guardado en el teléfono. Se enviará solo cuando vuelva el internet.';
   view('vDone');
   await refreshPending();
@@ -1067,20 +1086,22 @@ function localRows(){ const h = LS.get('hoy', null); return h && h.fecha === tod
 async function pendingMap(){ const m = {}; (await DB.all()).forEach(it => { if (it.type === 'guardar') m[it.payload.id] = it; if (it.type === 'salida') m['s_' + it.payload.id] = it; if (it.type === 'eliminar') m['x_' + it.payload.id] = it; if (it.type === 'editar') m['e_' + it.payload.id] = it; }); return m; }
 
 let tmr;
-function startSearch(){ $('q').value = ''; view('vSearch'); doSearch(); }
+function startSearch(){ $('q').placeholder = usaCono() ? 'Cono, nombre, documento, unidad o placa' : 'Nombre, documento, unidad, código o placa'; $('q').value = ''; view('vSearch'); doSearch(); }
 function debSearch(){ clearTimeout(tmr); tmr = setTimeout(doSearch, 350); }
 async function doSearch(){
   const q = $('q').value.trim().toLowerCase(), qn = q.replace(/\s/g, '');
-  const match = v => !q || ((v.nombres + ' ' + v.apellidos).toLowerCase().includes(q) || (qn && String(v.numeroDocumento).replace(/\s/g, '').includes(qn)) || String(v.oficina).toLowerCase().includes(q) || (qn.length >= 3 && String(v.placa || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(qn.replace(/[^a-z0-9]/g, ''))) || (qn && String(v.codigoAcceso || '').toLowerCase().replace(/\s/g, '').includes(qn)));
+  const match = v => !q || ((v.nombres + ' ' + v.apellidos).toLowerCase().includes(q) || (qn && String(v.numeroDocumento).replace(/\s/g, '').includes(qn)) || String(v.oficina).toLowerCase().includes(q) || (qn.length >= 3 && String(v.placa || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(qn.replace(/[^a-z0-9]/g, ''))) || (qn && String(v.codigoAcceso || '').toLowerCase().replace(/\s/g, '').includes(qn)) || (conoK(q) && conoK(v.cono) === conoK(q)));
   const pm = await pendingMap();
-  const local = localRows().filter(match);
-  render(local, pm, q ? 'Resultados de hoy' : 'Visitas de hoy');
+  const conoPrimero = rows => { const k = conoK(q); if (!k) return rows; const w = v => conoK(v.cono) === k ? (v.salida ? 1 : 2) : 0; return rows.map((v, i) => [v, i]).sort((a, b) => w(b[0]) - w(a[0]) || a[1] - b[1]).map(x => x[0]); };
+  const tit = usaCono() ? 'Visitas de hoy y quienes siguen adentro' : 'Visitas de hoy';
+  const local = conoPrimero(localRows().filter(match));
+  render(local, pm, q ? 'Resultados de hoy' : tit);
   if (!S.online) { $('qInfo').textContent += ' · sin conexión'; return; }
   try {
     const rows = await api('buscar', { q }, 8000);
     const ids = new Set(rows.map(r => r.id));
     const merged = local.filter(v => v.pendiente && !ids.has(v.id) && pm[v.id]).concat(rows);
-    render(merged, pm, (q ? 'Resultados' : 'Visitas de hoy'));
+    render(conoPrimero(merged), pm, (q ? 'Resultados' : tit));
   } catch (e) { /* se queda con lo local */ }
 }
 function render(rows, pm, title){
@@ -1093,6 +1114,7 @@ function render(rows, pm, title){
     const salida = v.salida || (salioPend ? hhmm(salioPend.payload ? salioPend.payload.ts : pm[v.id].payload.salidaTs) : '');
     return '<div class="res"><div class="row"><b style="font-size:16px">' + esc((v.nombres + ' ' + v.apellidos).trim() || (v.pendiente && !v.numeroDocumento ? 'Visitante (por leer)' : 'Visitante sin nombre')) + '</b>' +
       (v.estado === 'DENEGADO' ? '<span class="pill deny right">Acceso denegado</span>' : salida ? '<span class="pill right">Salió ' + esc(salida) + '</span>' : '<span class="pill ok right">Dentro</span>') + '</div>' +
+      (v.cono ? '<div style="font-size:15px;margin-top:4px">🔶 Cono <b>' + esc(v.cono) + '</b></div>' : '') +
       '<div class="muted" style="font-size:14px;margin-top:4px">' + [esc(v.tipoDocumento) + ' ' + esc(v.numeroDocumento), v.codigoAcceso ? '🔑 ' + esc(v.codigoAcceso) : '', pend ? '⏳ por enviar' : ''].filter(x => x.trim()).join(' · ') + '</div>' +
       '<div style="font-size:14px;margin-top:4px">' + esc(v.oficina) + (v.nivel ? ' · ' + esc(v.nivel) : '') + '</div>' +
       (v.empresaOrigen ? '<div style="font-size:14px;margin-top:4px">🏢 De: ' + esc(v.empresaOrigen) + '</div>' : '') +
@@ -1126,7 +1148,7 @@ function editVisit(id){
   modal('Editar registro', [
     { k: 'tipoDocumento', label: 'Tipo de documento', type: 'select', options: ['', 'DPI', 'Pasaporte', 'Licencia de conducir', 'Carné de residencia', 'Cédula extranjera', 'Otro'] },
     { k: 'numeroDocumento', label: 'Número de documento' }, { k: 'nombres', label: 'Nombres' }, { k: 'apellidos', label: 'Apellidos' },
-    { k: 'oficinaId', label: 'Destino', type: 'select', options: oficinaOptions() }, { k: 'motivo', label: 'Motivo' }], v,
+    { k: 'oficinaId', label: 'Destino', type: 'select', options: oficinaOptions() }, { k: 'motivo', label: 'Motivo' }].concat(usaCono() ? [{ k: 'cono', label: 'Número de cono' }] : []), v,
     async c => {
       if (!c.oficinaId) delete c.oficinaId;
       const pm = await pendingMap();
