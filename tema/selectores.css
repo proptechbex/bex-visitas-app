@@ -171,3 +171,11 @@ html:not([data-theme=light]) .bx-toast button { color: var(--bx-blue); }
 .pf .bx-menu span, .pf .bx-seg button, .pf .bx-ctl { text-transform: none; letter-spacing: 0; font-size: 15px; color: inherit; }
 .pf .bx-ctl .v span { color: var(--bx-ink); }
 .pf > span { text-transform: none !important; letter-spacing: 0 !important; font: 600 14px "Hanken Grotesk", system-ui, sans-serif; color: var(--bx-mut); }
+
+/* Horario compacto: los relojes se abren en un menú */
+.bx-pophora { padding: 16px; }
+.bx-pophora .bx-hrs { flex-direction: column; align-items: stretch; }
+.bx-pophora .bx-tm { flex: 0 0 auto; width: 100%; }
+.bx-pophora .bx-allday { align-self: flex-start; }
+.bx-pophora .bx-hint { margin-top: 10px; }
+.bx-adv[hidden] { display: none !important; }
