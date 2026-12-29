@@ -546,6 +546,7 @@ window.Tour = (function(){
             <label>Teléfono</label><input id="p_tel">
             <div class="adm"><label>Empresa / administración</label><input id="p_org"></div>
             <label>Usuario</label><input id="p_user">
+            <label class="switch adm" style="margin-top:12px"><input type="checkbox" id="p_avCam"><div><b>Recibir avisos de cámaras de placas</b><span>Correo cuando se configura una cámara, o cuando se desconecta o vuelve a conectarse.</span></div></label>
             <button class="btn primary" style="margin-top:16px" onclick="saveProfile()">Guardar</button>
           </div>
           <div class="card">
@@ -2013,6 +2014,7 @@ function formUsuario(id){
     {k:'telefono',label:'Teléfono',type:'tel'},{k:'usuario',label:'Usuario',req:1,ph:'ej. maria.lopez'},
     !owner && {k:'rol',label:'Rol',type:'select',options:[['Administrador','Administrador — todo'],['Supervisor','Supervisor — solo dashboard y registros']]},
     !owner && id && {k:'activo',label:'Estado',type:'select',options:[['SI','Activo'],['NO','Inactivo (no puede entrar)']]},
+    {k:'avisosCamara',label:'Recibir avisos de cámaras de placas',type:'check',help:'Correo cuando se configura una cámara en sus condominios, y cuando se desconecta o vuelve a conectarse. Solo para administradores.'},
     !owner && {k:'condominios',label:'Condominios a los que tiene acceso',type:'checks',options:S.data.edificios.map(e=>[e.id,e.nombre]),help:'Marca uno o varios: solo verá y manejará esos condominios (visitas, unidades, oficiales, alertas y reportes). Sin ninguno marcado, ve todos.'}], u,
     async v => { await call('saveUser', v); await refresh(); toast(id ? 'Usuario actualizado' : 'Invitación enviada a '+v.email+' ✓'); },
     id ? '' : 'Le enviaremos un correo con su usuario, un enlace para crear su contraseña (vence en 72 h) y cómo recuperarla.');
@@ -2045,7 +2047,7 @@ function renderAudit(){
 function exportAudit(){ csv(S.audit, ['fechaHora','actorTipo','actor','accion','entidad','entidadId','detalle','origen'], 'auditoria'); }
 
 /* ================== PERFIL Y AJUSTES ================== */
-function fillProfile(){ const p = S.data.yo; $('p_nombre').value=p.nombre||''; $('p_email').value=p.email||''; $('p_tel').value=p.telefono||''; $('p_org').value=S.data.org||''; $('p_user').value=p.usuario||''; }
+function fillProfile(){ const p = S.data.yo; $('p_nombre').value=p.nombre||''; $('p_email').value=p.email||''; $('p_tel').value=p.telefono||''; $('p_org').value=S.data.org||''; $('p_user').value=p.usuario||''; $('p_avCam').checked=!!p.avisosCamara; }
 function fillSettings(){
   const a = S.data.ajustes;
   paintLogoPrev('a_logoPrev', S.data.logo, S.data.logoFondo); $('a_logoBg').checked = !!S.data.logoFondo; $('a_logoDel').classList.toggle('hide', !S.data.logo);
@@ -2073,7 +2075,7 @@ async function loadUsoIA(precios){
       '<div class="help">Si tu clave de Gemini es gratuita, Google no te cobra: esto sirve como referencia de lo que costaría con facturación.</div></details>';
   }catch(e){ $('ia_body').textContent = 'No se pudo cargar: ' + (e.message||e); }
 }
-async function saveProfile(){ try{ await call('saveProfile',{nombre:$('p_nombre').value,email:$('p_email').value,telefono:$('p_tel').value,org:isAdmin()?$('p_org').value:undefined,usuario:$('p_user').value}); await refresh(); toast('Perfil actualizado'); }catch(e){fail(e);} }
+async function saveProfile(){ try{ await call('saveProfile',{nombre:$('p_nombre').value,email:$('p_email').value,telefono:$('p_tel').value,org:isAdmin()?$('p_org').value:undefined,usuario:$('p_user').value,avisosCamara:isAdmin()?$('p_avCam').checked:undefined}); await refresh(); toast('Perfil actualizado'); }catch(e){fail(e);} }
 async function changePass(){
   if ($('p_n').value !== $('p_n2').value) return toast('Las contraseñas no coinciden', true);
   try{ await call('changePassword',{actual:$('p_a').value,nueva:$('p_n').value}); ['p_a','p_n','p_n2'].forEach(i=>$(i).value=''); toast('Contraseña actualizada'); }catch(e){fail(e);}
