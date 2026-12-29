@@ -474,7 +474,7 @@ window.Tour = (function(){
             .cl-on{background:rgba(34,160,90,.12);color:#1f8a4c}.cl-on i{width:8px;height:8px;border-radius:50%;background:#22a05a;animation:clPulse 1.6s infinite}
             .cl-rec{background:rgba(220,50,50,.10);color:#c03030}.cl-rec i{width:8px;height:8px;border-radius:50%;background:#e03a3a;animation:clBlink 1.2s infinite}
             .cl-off{background:rgba(220,50,50,.10);color:#c03030}.cl-warn{background:rgba(214,160,40,.14);color:#a5740f}
-            .cl-body{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;align-items:stretch}
+            .cl-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:stretch}.cl-shot,.cl-data{min-width:0}
             .cl-shot{position:relative;border-radius:12px;overflow:hidden;background:#1d1b16;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;color:#cfc8b4;font-size:13px;text-align:center}
             .cl-shot img{width:100%;height:100%;object-fit:cover;display:block}.cl-shot a{color:#f0e2b6}
             .cl-tag{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:3px 8px;border-radius:6px}
@@ -482,7 +482,6 @@ window.Tour = (function(){
             .cl-data{display:flex;flex-direction:column;gap:8px;font-size:13px}.cl-name{font-size:16px;font-weight:700;line-height:1.25}
             .cl-row{display:flex;gap:8px}.cl-row>span:first-child{width:74px;flex:none;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
             .cl-foot{margin-top:10px;font-size:11px;color:var(--muted)}
-            @media(max-width:900px){.cl-body{grid-template-columns:1fr}}
           </style>
         </div>
         <div class="card" style="margin-top:12px" id="t_table">
