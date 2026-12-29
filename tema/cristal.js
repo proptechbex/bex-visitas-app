@@ -59,6 +59,11 @@
   var ICONOS = { dash: 'chart-square', edif: 'buildings-2', ofic: 'shield-user', nogr: 'forbidden-circle', aler: 'bell',
     usua: 'users-group-rounded', audi: 'document-text', ajus: 'settings', perf: 'user-circle' };
   function iconosMenu() {
+    document.querySelectorAll('.bnav [data-v] > i').forEach(function (i) {
+      if (i.classList.contains('ico-s')) return;
+      var v = i.parentNode.dataset.v; i.textContent = ''; i.className = 'ico-s'; i.setAttribute('aria-hidden', 'true');
+      i.style.setProperty('--ico', 'url("https://api.iconify.design/solar/' + (ICONOS[v] || (v === 'more' ? 'hamburger-menu' : 'widget')) + '-linear.svg")');
+    });
     document.querySelectorAll('.side .nav[data-v]').forEach(function (n) {
       if (n.querySelector('.ico-s')) return;
       var tx = Array.prototype.find.call(n.childNodes, function (c) { return c.nodeType === 3 && c.textContent.trim(); });
