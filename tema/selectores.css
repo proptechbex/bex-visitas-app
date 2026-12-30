@@ -179,3 +179,5 @@ html:not([data-theme=light]) .bx-toast button { color: var(--bx-blue); }
 .bx-pophora .bx-allday { align-self: flex-start; }
 .bx-pophora .bx-hint { margin-top: 10px; }
 .bx-adv[hidden] { display: none !important; }
+/* El portal de residentes usa la clase .st para la alerta de pánico: no aplica dentro del reloj */
+.bx-tm .st { border: 0 !important; background: none !important; padding: 0 !important; margin: 0 !important; border-radius: 0 !important; }
