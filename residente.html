@@ -73,6 +73,15 @@
   @keyframes sp{to{transform:rotate(360deg)}}
   .foot{margin-top:auto;padding-top:24px;text-align:center;font-size:12px;color:var(--muted)}
   .foot a{color:var(--gold)}
+  /* Mudanzas y salida de cosas */
+  .mvx{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)} .mvx:first-of-type{border-top:0}
+  .mvx .grow{flex:1;min-width:0} .mvx b{display:block} .mvx .s{font-size:13px;color:var(--muted)}
+  .mv-bg{position:fixed;inset:0;z-index:55;background:rgba(10,16,20,.45);display:flex;align-items:flex-end;justify-content:center;padding:0}
+  .mv-sh{width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0 !important;margin:0 !important;padding:20px 18px calc(18px + env(safe-area-inset-bottom)) !important}
+  .mv-sh textarea{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:500 16px inherit;min-height:84px}
+  .mv-sh .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px} .mv-sh .two .bx-tm{min-width:0;padding-left:6px;gap:4px} .mv-sh .two .bx-tm .st button{width:28px}
+  @media(max-width:400px){ .mv-sh .two{grid-template-columns:1fr} }
+  .mv-sh label.switch{display:flex;gap:12px;align-items:center;margin-top:16px;text-transform:none;letter-spacing:0;font-size:15px;color:var(--text);font-weight:600}
 </style>
 <!-- Tema visual (solo piel) -->
 <link rel="stylesheet" href="tema/cristal.css"><link rel="stylesheet" href="tema/selectores.css">
@@ -103,11 +112,15 @@
     <div class="installBox"></div>
   </section>
 
+  <!-- APROBACIÓN DEL PROPIETARIO (desde el enlace de su correo) -->
+  <section id="vAprob" class="hide"><div class="card" id="aprobCard"><div class="empty">Cargando…</div></div></section>
+
   <!-- INICIO -->
   <section id="vHome" class="hide">
     <div class="chips" id="unitChips"></div>
     <div id="panicArea"></div>
     <div class="card unit" id="unitCard"></div>
+    <div class="card hide" id="movCard"></div>
     <div class="card" id="visCard"></div>
     <div class="card hide" id="alCard"></div>
     <div class="installBox"></div>
@@ -133,6 +146,7 @@ function toast(m, err){ const t = document.createElement('div'); t.className = '
 async function busy(btn, fn){ const h = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spin"></span>'; try { return await fn(); } catch (e) { toast(e.message || 'Error', true); } finally { btn.disabled = false; btn.innerHTML = h; } }
 
 /* ---- servidor ---- */
+let MOV_CLAVE = new URLSearchParams(location.search).get('mov') || '';   // el propietario llega desde su correo para aprobar
 (function(){ const q = new URLSearchParams(location.search).get('api'); if (q) { LS.set('api', q); history.replaceState(null, '', location.pathname); } })();
 async function clave(email){ const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('bexv-res:' + String(email).trim().toLowerCase()))); const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += A[d[i] % 32]; return s; }
 async function buscarServidor(email){
@@ -152,7 +166,7 @@ async function api(action, body){
 }
 
 /* ---- entrar ---- */
-function show(v){ ['vLogin', 'vHome'].forEach(x => $(x).classList.toggle('hide', x !== v)); $('bOut').classList.toggle('hide', v !== 'vHome'); }
+function show(v){ ['vLogin', 'vHome', 'vAprob'].forEach(x => $(x).classList.toggle('hide', x !== v)); $('bOut').classList.toggle('hide', v !== 'vHome'); }
 function paso(n){ $('paso1').classList.toggle('hide', n !== 1); $('paso2').classList.toggle('hide', n !== 2); if (n === 2) setTimeout(() => $('codigo').focus(), 100); }
 /* Celulares que ya validaron un correo con código: { correo: llave } */
 const dispDe = e => (LS.get('disp') || {})[e];
@@ -216,9 +230,77 @@ function pintar(){
         return h + '<div class="vis"><span class="t">' + esc(v.hora) + '</span><div class="grow"><b>' + esc(v.visitante || 'Visitante') + '</b><span class="muted" style="font-size:12px">' + esc(v.motivo || '') + (v.salida && v.estado !== 'Acceso denegado' ? ' · salió ' + esc(v.salida) : '') + '</span></div>' +
           '<span class="pill ' + (v.estado === 'Dentro' ? 'in' : v.estado === 'Acceso denegado' ? 'no' : '') + '">' + esc(v.estado) + '</span></div>'; }).join('') : '<div class="empty">Aún no hay visitas registradas.</div>');
   }
+  pintarMovs(u);
   const H = (u.alertas || []).filter(a => !['ACTIVA', 'EN_CAMINO', 'EN_SITIO'].includes(a.estado));
   $('alCard').classList.toggle('hide', !H.length);
   $('alCard').innerHTML = '<h3>Alertas anteriores</h3>' + H.slice(0, 8).map(a => '<div class="vis"><span class="t">' + esc(a.fechaHora.slice(11, 16)) + '</span><div class="grow"><b>' + esc(fecha(a.fechaHora.slice(0, 10))) + '</b><span class="muted" style="font-size:12px">' + esc(a.cierre || a.estado) + (a.llegoHora ? ' · llegaron en ' + mins(a.fechaHora, a.llegoHora) : '') + '</span></div><span class="pill">' + (a.estado === 'CANCELADA' ? 'Cancelada' : 'Atendida') + '</span></div>').join('');
+}
+/* ---- Mudanzas e ingreso / salida de cosas ---- */
+const TIPOS_MOV = [['mud_in', 'Mudanza · ingreso'], ['mud_out', 'Mudanza · salida'], ['cosa_in', 'Ingreso de cosas'], ['cosa_out', 'Salida de cosas']];
+function pintarMovs(u){
+  const box = $('movCard'), L = u.movimientos;
+  box.classList.toggle('hide', !Array.isArray(L)); if (!Array.isArray(L)) return;
+  const est = m => m.estado === 'PASO' ? '<span class="pill in">Pasó ' + esc(m.marcadoHora || '') + '</span>' : m.estado === 'RECHAZADO' ? '<span class="pill no">No coincide</span>' : m.estado === 'CANCELADO' ? '<span class="pill">Cancelada</span>' :
+    m.estado === 'POR_PROPIETARIO' ? '<span class="pill">Esperando al propietario</span>' : m.estado === 'POR_ADMIN' ? '<span class="pill">Esperando a la administración</span>' : m.estado === 'NO_APROBADA' ? '<span class="pill no">No aprobada</span>' : '<span class="pill in">En garita</span>';
+  box.innerHTML = '<div class="row"><h3 style="margin:0">📦 Mudanzas y salida de cosas</h3><button class="btn sm primary right" onclick="nuevoMov()">+ Autorizar</button></div>' +
+    '<p class="muted" style="font-size:13px;margin:6px 0 4px">Avisa a la garita quién entra o sale con muebles, cajas o cosas de tu vivienda.' + (u.rol === 'inquilino' ? ' Primero la aprueba el propietario por correo.' : '') + ' Las mudanzas también las aprueba la administración.</p>' +
+    (L.length ? L.map(m => '<div class="mvx"><div class="grow"><b>' + esc(m.tipoTxt) + '</b><div class="s">' + esc(fecha(m.fecha)) + (m.horaDesde ? ' · ' + esc(m.horaDesde) + (m.horaHasta ? '–' + esc(m.horaHasta) : '') : ' · Todo el día') + '</div>' +
+      '<div class="s">🚚 ' + esc(m.conductor) + (m.placa ? ' · ' + esc(m.placa) : '') + '</div>' + (m.observaciones ? '<div class="s">📝 ' + esc(m.observaciones) + '</div>' : '') +
+      (m.estado === 'RECHAZADO' && m.nota ? '<div class="s" style="color:var(--bad)">Garita: ' + esc(m.nota) + '</div>' : '') +
+      (m.estado === 'NO_APROBADA' ? '<div class="s" style="color:var(--bad)">' + esc(m.aprobAdmin && /^No/.test(m.aprobAdmin) ? 'Administración' : 'Propietario') + (m.motivoNo ? ': ' + esc(m.motivoNo) : ' no la aprobó') + '</div>' : '') + '</div>' +
+      '<div style="text-align:right">' + est(m) + (['PENDIENTE', 'POR_PROPIETARIO', 'POR_ADMIN'].includes(m.estado) ? '<br><button class="btn sm" style="margin-top:8px" onclick="cancelarMov(this,\'' + m.id + '\')">Cancelar</button>' : '') + '</div></div>').join('')
+      : '<div class="empty">Aún no has autorizado ninguna.</div>');
+}
+function nuevoMov(){
+  const u = unidad(); if (!u) return;
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const bg = document.createElement('div'); bg.className = 'mv-bg';
+  bg.innerHTML = '<div class="card mv-sh"><div class="row"><h3 style="margin:0">Autorizar ingreso o salida</h3><button class="btn sm right" data-x>✕</button></div>' +
+    '<p class="muted" style="font-size:13px;margin:6px 0 0">' + esc(u.unidad) + ' · ' + esc(u.condominio) + '. ' + (u.rol === 'inquilino' ? 'Le enviaremos un correo al propietario para que la apruebe.' : 'Las cosas sueltas llegan de inmediato a la garita; las mudanzas, cuando las apruebe la administración.') + '</p>' +
+    '<label>Tipo</label><select id="mvTipo">' + TIPOS_MOV.map(t => '<option value="' + t[0] + '">' + t[1] + '</option>').join('') + '</select>' +
+    '<label>Fecha</label><input type="date" id="mvFecha" min="' + hoy + '" value="' + hoy + '">' +
+    '<div class="two"><div><label>Desde (opcional)</label><input type="time" id="mvDesde"></div><div><label>Hasta (opcional)</label><input type="time" id="mvHasta"></div></div>' +
+    '<label>Conductor o empresa</label><input id="mvCond" maxlength="120" placeholder="Ej. Mudanzas Rápidas / Juan Pérez">' +
+    '<label>Placa del vehículo (opcional)</label><input id="mvPlaca" maxlength="12" autocapitalize="characters" placeholder="C-123ABC">' +
+    '<label>Observaciones (opcional)</label><textarea id="mvObs" maxlength="500" placeholder="Qué entra o sale: sala, refrigeradora, 10 cajas…"></textarea>' +
+    '<label class="switch"><input type="checkbox" id="mvAviso" checked><span>Avisarme por correo cuando la garita la marque</span></label>' +
+    '<button class="btn primary block" style="margin-top:18px" id="mvOk">Enviar autorización</button></div>';
+  document.body.appendChild(bg);
+  const cerrar = () => bg.remove();
+  bg.querySelector('[data-x]').onclick = cerrar; bg.onclick = e => { if (e.target === bg) cerrar(); };
+  $('mvOk').onclick = () => busy($('mvOk'), async () => {
+    if (!$('mvCond').value.trim()) { $('mvCond').focus(); throw new Error('Escribe el nombre del conductor o de la empresa.'); }
+    const mov = { tipo: $('mvTipo').value, fecha: $('mvFecha').value, horaDesde: $('mvDesde').value, horaHasta: $('mvHasta').value, conductor: $('mvCond').value.trim(), placa: $('mvPlaca').value.trim(), observaciones: $('mvObs').value.trim(), aviso: $('mvAviso').checked };
+    const L = await api('resMovCrear', { unidadId: u.id, mov });
+    u.movimientos = L; pintarMovs(u); cerrar(); const e = (L[0] || {}).estado; toast(e === 'POR_PROPIETARIO' ? 'Enviada al propietario para su aprobación ✓' : e === 'POR_ADMIN' ? 'Enviada a la administración para su aprobación ✓' : 'Autorización enviada a la garita ✓');
+  });
+}
+async function cancelarMov(btn, id){
+  const u = unidad(); if (!u) return;
+  await busy(btn, async () => { u.movimientos = await api('resMovCancelar', { id }); pintarMovs(u); toast('Autorización cancelada'); });
+}
+async function verAprobacion(){
+  show('vAprob'); $('bOut').classList.add('hide');
+  const box = $('aprobCard');
+  try {
+    const m = await api('movVer', { clave: MOV_CLAVE });
+    $('org').textContent = m.org || ''; $('logo').innerHTML = m.logo ? '<img src="' + m.logo + '" alt="">' : ''; $('logo').classList.toggle('bg', !!m.logoFondo);
+    const kv = [['Tipo', m.tipoTxt], ['Vivienda', m.unidad + (m.nivel ? ' · ' + m.nivel : '') + ' · ' + (m.edificio || '')], ['Lo pide', m.residente], ['Fecha', fecha(m.fecha) + (m.horaDesde ? ' · ' + m.horaDesde + (m.horaHasta ? '–' + m.horaHasta : '') : ' · todo el día')],
+      ['Conductor / empresa', m.conductor], ['Placa', m.placa || '—']].concat(m.observaciones ? [['Observaciones', m.observaciones]] : []);
+    box.innerHTML = '<div class="sub">Autorización de tu inquilino</div><h2 style="margin:4px 0 0">¿Apruebas este movimiento?</h2>' +
+      '<p class="muted" style="font-size:14px">' + esc(m.propietario ? 'Hola ' + m.propietario + '. ' : '') + 'Solo llegará a la garita si lo apruebas.' + (/^mud_/.test(m.tipo) ? ' Por ser mudanza, después la revisa la administración.' : '') + '</p>' +
+      '<div class="kv" style="margin-top:12px">' + kv.map(x => '<span>' + esc(x[0]) + '</span><span><b>' + esc(x[1]) + '</b></span>').join('') + '</div>' +
+      (m.vencida ? '<p class="muted" style="margin-top:14px">La fecha de esta autorización ya pasó.</p>' : '') +
+      '<label>Comentario (opcional)</label><input id="apNota" maxlength="300" placeholder="Ej. Solo de 8:00 a 12:00">' +
+      '<button class="btn primary block" style="margin-top:16px" id="apSi">✓ Aprobar</button><button class="btn block" style="margin-top:8px" id="apNo">✕ No aprobar</button>';
+    const decidir = (b, ok) => busy(b, async () => {
+      if (!ok && !$('apNota').value.trim()) { $('apNota').focus(); throw new Error('Escribe por qué no la apruebas: se lo diremos a tu inquilino.'); }
+      const r = await api('movDecidir', { clave: MOV_CLAVE, aprobar: ok, nota: $('apNota').value });
+      box.innerHTML = '<div style="text-align:center;padding:18px 0"><div style="font-size:44px">' + (ok ? '✅' : '🚫') + '</div><h2>' + (ok ? 'Aprobada' : 'No aprobada') + '</h2><p class="muted">' +
+        (ok ? (r.estado === 'POR_ADMIN' ? 'Ahora la revisará la administración. Tu inquilino recibirá un correo.' : 'Ya está en la garita. Tu inquilino recibirá un correo.') : 'Le avisamos a tu inquilino.') + '</p></div>';
+    });
+    $('apSi').onclick = () => decidir($('apSi'), true); $('apNo').onclick = () => decidir($('apNo'), false);
+  } catch (e) { box.innerHTML = '<div style="text-align:center;padding:18px 0"><div style="font-size:40px">🔗</div><h2>Enlace no disponible</h2><p class="muted">' + esc(e.message) + '</p></div>'; }
 }
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 function fecha(s){ const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Number(m[3]) + ' ' + MESES[Number(m[2]) - 1] + ' ' + m[1] : (s || ''); }
@@ -278,7 +360,7 @@ paintInstall();
 /* ---- inicio ---- */
 if (LS.get('email')) $('email').value = LS.get('email');
 pintarBoton();
-if (LS.get('tok') && LS.get('api')) { show('vHome'); $('panicArea').innerHTML = '<div class="empty">Cargando…</div>'; cargar(); } else show('vLogin');
+if (MOV_CLAVE) verAprobacion(); else if (LS.get('tok') && LS.get('api')) { show('vHome'); $('panicArea').innerHTML = '<div class="empty">Cargando…</div>'; cargar(); } else show('vLogin');
 </script>
 </body>
 </html>

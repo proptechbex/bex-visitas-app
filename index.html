@@ -180,6 +180,18 @@ window.Tour = (function(){
   .pill.deny{background:#3a1312;color:#ff8a80} [data-theme=light] .pill.deny{background:#fde3e0;color:#b3261e}
   .res .acts{display:flex;gap:8px;margin-top:10px} .res .acts .btn{flex:1;justify-content:center}
   @media(min-width:700px){ .wrap{padding-top:40px} .big{padding:40px} }
+  /* Mudanzas y salida de cosas (solo donde el condominio lo activó) */
+  .mvb{display:flex;align-items:center;width:100%;margin-top:14px;padding:10px 12px 10px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;font:700 17px Manrope,sans-serif;gap:12px;box-shadow:0 10px 24px -16px rgba(0,0,0,.45)}
+  .mvb .mvi{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:var(--panel2);border:1px solid var(--line);flex:none}
+  .mvb .mvt{flex:1;text-align:left;line-height:1.2} .mvb .mvt small{display:block;font-weight:600;font-size:13px;color:var(--muted)}
+  .mvb .mvs{width:1px;align-self:stretch;background:var(--line);margin:6px 0}
+  .mvb .mvn{min-width:58px;text-align:center;font:800 28px Manrope,sans-serif;font-variant-numeric:tabular-nums;padding-right:6px} .mvb .mvn.cero{color:var(--muted)}
+  .mv{border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px;background:var(--panel)}
+  .mv.hecho{opacity:.62}
+  .mv .tp{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:rgba(95,191,138,.15);color:var(--ok)} .mv .tp.out{background:rgba(214,183,100,.18);color:var(--gold)}
+  .mv .pl{display:inline-block;margin-top:8px;font:800 20px ui-monospace,Menlo,monospace;letter-spacing:.06em;border:2px solid currentColor;border-radius:8px;padding:2px 10px}
+  .mv .acts2{display:flex;gap:8px;margin-top:12px} .mv .acts2 .btn{flex:1;justify-content:center;padding:14px}
+  .mvday{font-size:13px;font-weight:800;color:var(--gold);margin:18px 0 0;letter-spacing:.04em;text-transform:uppercase}
 
   /* ===== Alertas de pánico ===== */
   .alarm{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;background:#a3170f;animation:alflash 1s steps(2) infinite;color:#fff;text-align:center}
@@ -316,6 +328,7 @@ window.Tour = (function(){
     <div id="alertList"></div>
     <button class="big primary" onclick="startRegister()"><span class="ic">📷</span>Registrar visitante</button>
     <button class="big" onclick="startSearch()"><span class="ic">🔎</span>Buscar visitante</button>
+    <button class="mvb hide" id="bMov" onclick="startMovs()" aria-label="Mudanzas y salida de cosas autorizadas"><span class="mvi">📦</span><span class="mvt">Mudanzas y cosas<small id="mvSub">Autorizadas por residentes</small></span><span class="mvs"></span><span class="mvn" id="mvN">0</span></button>
     <div id="installBox"></div>
     <div id="alarmPerm"></div>
     <p class="muted" style="text-align:center;margin-top:auto;padding-top:22px;font-size:12px" id="foot">BEX Visitas · <a href="#" onclick="changeDevice();return false">Cambiar de oficial</a> · <a href="admin.html">Panel</a></p>
@@ -396,6 +409,14 @@ window.Tour = (function(){
     <input id="q" type="search" placeholder="Nombre, documento, unidad, código o placa" style="font-size:17px;padding:14px" oninput="debSearch()">
     <p class="muted" id="qInfo" style="font-size:13px"></p>
     <div id="results"></div>
+  </section>
+
+  <!-- MUDANZAS Y SALIDA DE COSAS -->
+  <section id="vMovs" class="hide">
+    <button class="back" onclick="home()">← Inicio</button>
+    <h2>Mudanzas y salida de cosas</h2>
+    <p class="muted" style="font-size:14px;margin-top:-4px">Autorizadas por los residentes. Revisa la placa y el nombre, y marca cuando pase.</p>
+    <div id="mvList"></div>
   </section>
 
   <!-- ERROR -->
@@ -537,7 +558,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const today = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const hhmm = ts => { const d = new Date(ts); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/-/g,'').slice(0,20);
-const VIEWS = ['vLanding','vActivate','vHome','vShots','vForm','vDone','vSearch','vError'];
+const VIEWS = ['vLanding','vActivate','vHome','vShots','vForm','vDone','vSearch','vMovs','vError'];
 function view(v){ if (window.Tour && curView() !== v) Tour.stop(); VIEWS.forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); }
 function loading(on, txt){ $('loading').classList.toggle('hide', !on); if (txt) $('loadingTxt').textContent = txt; if (!on) $('skipWait').classList.add('hide'); }
 function toast(msg, err){ const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3500); }
@@ -597,6 +618,7 @@ async function syncNow(manual){
         if (it.type === 'guardar') await api('guardar', { visita: it.payload }, 90000);
         else if (it.type === 'editar') await api('editar', { id: it.payload.id, cambios: it.payload.cambios }, 20000);
         else if (it.type === 'eliminar') await api('eliminar', { id: it.payload.id, razon: it.payload.razon }, 20000);
+        else if (it.type === 'mov') await api('movMarcar', { id: it.payload.id, estado: it.payload.estado, nota: it.payload.nota, ts: it.payload.ts }, 20000);
         else await api('salida', { id: it.payload.id, ts: it.payload.ts }, 20000);
         await DB.del(it.qid); sent++; S.pending--; paintNet();
       } catch (e) {
@@ -749,6 +771,7 @@ function paintHome(){
   $('d_dest').innerHTML = '<option value="">Seleccionar destino…</option>' + i.destinos.map(n =>
     '<optgroup label="' + esc(n.nivel) + '">' + n.oficinas.map(o => '<option value="' + esc(o.id) + '">' + esc(o.nombre) + (o.responsable ? ' — ' + esc(o.responsable) : '') + '</option>').join('') + '</optgroup>').join('');
   DP.cargar(i.destinos);
+  pintarMovBtn();
   paintInstall();
 }
 
@@ -808,6 +831,53 @@ function openLanding(){
 }
 function goGarita(){ view('vActivate'); setTimeout(() => $('actCode').focus(), 250); }
 function goAdmin(){ const a = LS.get('api'); location.href = 'admin.html' + (a ? '?api=' + encodeURIComponent(a) : ''); }
+/* =================== Mudanzas y salida de cosas (autorizadas por residentes) =================== */
+function movsData(){ return (S.info && S.info.movimientos) || null; }
+function pintarMovBtn(){
+  const m = movsData(), b = $('bMov'); if (!b) return;
+  b.classList.toggle('hide', !m);
+  if (!m) return;
+  const n = (m.lista || []).filter(x => x.fecha === m.hoy && x.estado === 'PENDIENTE').length;
+  $('mvN').textContent = n; $('mvN').classList.toggle('cero', !n);
+  const prox = (m.lista || []).filter(x => x.fecha > m.hoy && x.estado === 'PENDIENTE').length;
+  $('mvSub').textContent = n ? n + ' pendiente' + (n > 1 ? 's' : '') + ' hoy' : prox ? prox + ' en los próximos días' : 'Ninguna pendiente hoy';
+}
+async function startMovs(){
+  view('vMovs'); renderMovs();
+  if (!S.online) return;
+  try { const r = await api('movs', {}, 10000); if (r && S.info) { S.info.movimientos = r; LS.set('info', S.info); renderMovs(); pintarMovBtn(); } } catch (e) {}
+}
+const MV_DIA = s => { const d = new Date(s + 'T12:00:00'); return d.toLocaleDateString('es-GT', { weekday: 'long', day: 'numeric', month: 'long' }); };
+async function renderMovs(){
+  const m = movsData(), box = $('mvList'); if (!m) { box.innerHTML = '<p class="muted">No disponible en este condominio.</p>'; return; }
+  const pm = await pendingMap();
+  const L = (m.lista || []).map(x => { const q = pm['m_' + x.id]; return q ? Object.assign({}, x, { estado: q.payload.estado, marcadoHora: hhmm(q.payload.ts), marcadoPor: S.info.oficial.nombre, nota: q.payload.nota, pend: true }) : x; });
+  if (!L.length) { box.innerHTML = '<div class="mv" style="text-align:center"><p class="muted" style="margin:6px 0">No hay mudanzas ni salidas autorizadas para hoy ni los próximos 7 días.</p></div>'; return; }
+  let dia = '';
+  box.innerHTML = L.map(x => {
+    const h = x.fecha !== dia ? '<div class="mvday">' + (x.fecha === m.hoy ? 'Hoy' : esc(MV_DIA(x.fecha))) + '</div>' : ''; dia = x.fecha;
+    const out = /_out$/.test(x.tipo), hecho = x.estado !== 'PENDIENTE';
+    return h + '<div class="mv' + (hecho ? ' hecho' : '') + '"><div class="row"><span class="tp' + (out ? ' out' : '') + '">' + (out ? '⬆ ' : '⬇ ') + esc(x.tipoTxt) + '</span>' +
+      '<span class="muted right" style="font-size:14px">' + (x.horaDesde ? esc(x.horaDesde) + (x.horaHasta ? '–' + esc(x.horaHasta) : '') : 'Todo el día') + '</span></div>' +
+      '<div style="font-size:17px;font-weight:800;margin-top:8px">' + esc(x.unidad) + (x.nivel ? ' <span class="muted" style="font-weight:600;font-size:14px">· ' + esc(x.nivel) + '</span>' : '') + '</div>' +
+      '<div class="muted" style="font-size:14px">Autoriza: ' + esc(x.residente) + '</div>' +
+      '<div style="font-size:15px;margin-top:6px">🚚 ' + esc(x.conductor) + '</div>' +
+      (x.placa ? '<span class="pl">' + esc(x.placa) + '</span>' : '<div class="muted" style="font-size:13px;margin-top:6px">Sin placa</div>') +
+      (x.observaciones ? '<div class="muted" style="font-size:14px;margin-top:8px">📝 ' + esc(x.observaciones) + '</div>' : '') +
+      (hecho ? '<div style="margin-top:10px;font-weight:700;color:' + (x.estado === 'PASO' ? 'var(--ok)' : 'var(--bad)') + '">' + (x.estado === 'PASO' ? '✓ Pasó' : '✕ No coincide') + ' · ' + esc(x.marcadoHora || '') + (x.marcadoPor ? ' · ' + esc(x.marcadoPor) : '') + (x.pend ? ' · ⏳ por enviar' : '') + '</div>' + (x.nota ? '<div class="muted" style="font-size:13px">' + esc(x.nota) + '</div>' : '')
+        : (x.fecha === m.hoy ? '<div class="acts2"><button class="btn primary" onclick="marcarMov(\'' + x.id + '\',\'PASO\')">✓ Pasó</button><button class="btn danger" onclick="rechazarMov(\'' + x.id + '\')">✕ No coincide</button></div>' : '<div class="muted" style="font-size:13px;margin-top:10px">Se podrá marcar el día autorizado.</div>')) +
+      '</div>';
+  }).join('');
+}
+async function marcarMov(id, estado, nota){
+  const ts = Date.now();
+  try { await DB.add({ type: 'mov', payload: { id, estado, nota: nota || '', ts }, created: ts }); }
+  catch (e) { return toast('No hay espacio en el teléfono para guardar: ' + e.message, true); }
+  const m = movsData(); if (m) { const x = (m.lista || []).find(y => y.id === id); if (x) Object.assign(x, { estado, marcadoHora: hhmm(ts), marcadoPor: S.info.oficial.nombre, nota: nota || '' }); LS.set('info', S.info); }
+  toast(estado === 'PASO' ? 'Marcado: pasó ' + hhmm(ts) : 'Marcado: no coincide');
+  await refreshPending(); renderMovs(); pintarMovBtn(); syncNow();
+}
+function rechazarMov(id){ modal('No coincide', [{ k: 'nota', label: '¿Qué no coincide?', req: 1 }], {}, c => marcarMov(id, 'RECHAZADO', c.nota), 'Ej. otra placa, otra persona, no trae lo autorizado. Se le avisa al residente si lo pidió.'); }
 function home(){ if (S.updateReady) { location.reload(); return; } view('vHome'); }
 function curView(){ return VIEWS.find(v => !$(v).classList.contains('hide')); }
 
@@ -1098,7 +1168,7 @@ async function saveVisit(){
 /* =================== Buscar / salida =================== */
 function addLocal(v){ const h = LS.get('hoy', { fecha: today(), rows: [] }); if (h.fecha !== today()) { h.fecha = today(); h.rows = []; } h.rows.unshift(v); LS.set('hoy', h); }
 function localRows(){ const h = LS.get('hoy', null); return h && h.fecha === today() ? h.rows : []; }
-async function pendingMap(){ const m = {}; (await DB.all()).forEach(it => { if (it.type === 'guardar') m[it.payload.id] = it; if (it.type === 'salida') m['s_' + it.payload.id] = it; if (it.type === 'eliminar') m['x_' + it.payload.id] = it; if (it.type === 'editar') m['e_' + it.payload.id] = it; }); return m; }
+async function pendingMap(){ const m = {}; (await DB.all()).forEach(it => { if (it.type === 'guardar') m[it.payload.id] = it; if (it.type === 'salida') m['s_' + it.payload.id] = it; if (it.type === 'eliminar') m['x_' + it.payload.id] = it; if (it.type === 'editar') m['e_' + it.payload.id] = it; if (it.type === 'mov') m['m_' + it.payload.id] = it; }); return m; }
 
 let tmr;
 function startSearch(){ $('q').placeholder = usaCono() ? 'Cono, nombre, documento, unidad o placa' : 'Nombre, documento, unidad, código o placa'; $('q').value = ''; view('vSearch'); doSearch(); }

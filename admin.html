@@ -540,6 +540,7 @@ window.Tour = (function(){
         <div class="kpis" id="alKpis"></div>
         <div class="card tblwrap"><table id="tblAler" class="cards"></table></div>
         <div class="card adm" style="margin-top:12px" id="portalCard"></div>
+        <div class="card adm hide" style="margin-top:12px" id="movsCard"></div>
       </section>
 
       <!-- AUDITORÍA -->
@@ -874,7 +875,7 @@ function go(v){
   S.view = v;
   document.querySelectorAll('.nav,.bnav div').forEach(n=>n.classList.toggle('on', n.dataset.v===v || (n.dataset.v==='more' && !['dash','edif','ofic'].includes(v))));
   ['dash','edif','ofic','nogr','aler','usua','audi','perf','ajus'].forEach(s=>$('s_'+s).classList.toggle('hide', s!==v));
-  if (v==='aler') renderAlertas();
+  if (v==='aler') { renderAlertas(); renderMovsPanel(); }
   const m = document.querySelector('.more-bg'); if (m) m.remove();
   window.scrollTo(0,0);
   if (v==='audi' && !S.audit.length) loadAudit();
@@ -1346,6 +1347,31 @@ const CAMPO_EST = { off: 'apagado', opt: 'opcional', req: 'obligatorio' };
 function camposDef(e){ e = e || {}; const emp = ['bodegas', 'ofibodegas'].includes(e.tipo), cam = !!e.id && ((S.data && S.data.camaras) || []).some(k => k.edificioId === e.id && k.activo !== 'NO' && k.activo !== false);
   return { motivo: 'opt', codigo: 'opt', cono: String(e.usaCono || '').toUpperCase() === 'SI' ? 'opt' : 'off', empresa: emp ? 'opt' : 'off', placa: (emp || cam) ? 'opt' : 'off', obs: 'opt' }; }
 function camposAjustesPanel(e){ let o = {}; try { o = JSON.parse((e && e.campos) || '{}') || {}; } catch (x) {} const r = {}; CAMPOS_OF.forEach(([k]) => { r['campo_' + k] = ['off', 'opt', 'req'].includes(o[k]) ? o[k] : ''; }); return r; }
+/* Mudanzas y salida de cosas autorizadas por residentes (solo lectura en el panel) */
+const MOV_EST = { PENDIENTE: ['En garita', ''], PASO: ['Pasó', 'ok'], RECHAZADO: ['No coincide', 'bad'], CANCELADO: ['Cancelada', ''], POR_PROPIETARIO: ['Esperando al propietario', ''], POR_ADMIN: ['Por aprobar', 'bad'], NO_APROBADA: ['No aprobada', 'bad'] };
+function renderMovsPanel(){
+  const box = $('movsCard'); if (!box) return;
+  const L = (S.data && S.data.movimientos) || [], activo = (S.data.edificios || []).some(e => String(e.movimientos || '').toUpperCase() === 'SI');
+  box.classList.toggle('hide', !isAdmin() || (!activo && !L.length)); if (!isAdmin()) return;
+  const porAprobar = L.filter(m => m.estado === 'POR_ADMIN').length;
+  box.innerHTML = '<div class="row"><h3 style="margin:0">📦 Mudanzas y salida de cosas</h3>' + (porAprobar ? '<span class="pill bad">' + porAprobar + ' por aprobar</span>' : '') + '<span class="muted right" style="font-size:13px">Últimos 60 días · ' + L.length + '</span></div>' +
+    '<p class="muted" style="margin:6px 0 10px">Las piden los residentes desde su portal. Las cosas sueltas van directo a la garita; las <b>mudanzas</b> las apruebas aquí; si las pide un inquilino, primero las aprueba el propietario por correo. Se activan por condominio en ✎ Datos.</p>' +
+    (L.length ? '<div class="tblwrap"><table class="cards"><tr><th>Fecha</th><th>Tipo</th><th>Unidad</th><th>Conductor / placa</th><th>Estado</th><th>Garita</th></tr>' + L.map(m =>
+      '<tr><td data-l="Fecha">' + esc(m.fecha) + (m.horaDesde ? '<div class="muted" style="font-size:12px">' + esc(m.horaDesde) + (m.horaHasta ? '–' + esc(m.horaHasta) : '') + '</div>' : '') + '</td>' +
+      '<td data-l="Tipo">' + esc(m.tipoTxt) + '</td><td data-l="Unidad"><b>' + esc(m.unidad) + '</b><div class="muted" style="font-size:12px">' + esc(m.residente) + ' · ' + esc(m.edificio || '') + '</div></td>' +
+      '<td data-l="Conductor">' + esc(m.conductor) + (m.placa ? '<div class="muted" style="font-size:12px">🚗 <b>' + esc(m.placa) + '</b></div>' : '') + (m.observaciones ? '<div class="muted" style="font-size:12px">📝 ' + esc(m.observaciones) + '</div>' : '') + '</td>' +
+      '<td data-l="Estado"><span class="pill ' + (MOV_EST[m.estado] || ['', ''])[1] + '">' + esc((MOV_EST[m.estado] || [m.estado])[0]) + '</span></td>' +
+      '<td data-l="Garita">' + (m.estado === 'POR_ADMIN' ? '<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm primary" onclick="decidirMov(\'' + m.id + '\',true,this)">✓ Aprobar</button><button class="btn sm danger" onclick="decidirMov(\'' + m.id + '\',false,this)">✕</button></div>' :
+        (m.marcadoHora ? esc(m.marcadoHora) + ' · ' + esc(m.marcadoPor) : '—')) + (m.nota ? '<div class="muted" style="font-size:12px">' + esc(m.nota) + '</div>' : '') +
+        (m.aprobProp ? '<div class="muted" style="font-size:12px">Propietario: ' + esc(m.aprobProp) + '</div>' : '') + (m.aprobAdmin ? '<div class="muted" style="font-size:12px">Admin: ' + esc(m.aprobAdmin) + '</div>' : '') +
+        (m.motivoNo ? '<div class="muted" style="font-size:12px">Motivo: ' + esc(m.motivoNo) + '</div>' : '') + '</td></tr>').join('') + '</table></div>'
+      : '<div class="empty">Aún no hay autorizaciones.</div>');
+}
+async function decidirMov(id, ok, btn){
+  const hacer = async nota => { S.data.movimientos = await call('decidirMov', { id, aprobar: ok, nota: nota || '' }); renderMovsPanel(); toast(ok ? 'Aprobada: ya está en la garita' : 'No aprobada: le avisamos al residente'); };
+  if (ok) { try { if (btn) btn.disabled = true; await hacer(''); } catch (e) { fail(e); if (btn) btn.disabled = false; } return; }
+  openForm('No aprobar la mudanza', [{ k: 'nota', label: 'Motivo (se le envía al residente)', req: 1, ph: 'Ej. Las mudanzas son solo sábados de 8:00 a 14:00' }], {}, async v => { await hacer(v.nota); });
+}
 function formEdificio(id){
   const e = id ? S.data.edificios.find(x => x.id === id) : {};
   openForm(id ? 'Datos del condominio' : 'Nuevo condominio', [{ k: 'nombre', label: 'Nombre', req: 1, ph: 'Ej. Condominio Prospere' }, { k: 'direccion', label: 'Dirección' },
@@ -1354,8 +1380,9 @@ function formEdificio(id){
       help: 'Según el tipo: residencial → Visita personal · oficinas → Reunión · comercial → Proveedor · bodegas y ofibodegas → Entrega / paquetería. El oficial siempre puede cambiarlo.' },
     { type: 'sec', label: 'Campos en la app del oficial', help: 'Enciende, apaga o vuelve obligatorio cada campo del registro de visitas. "Automático" deja el campo como funciona hoy según el tipo de condominio.' }]
     .concat(CAMPOS_OF.map(([k, n, ayuda]) => ({ k: 'campo_' + k, label: n, type: 'select', half: true, help: ayuda,
-      options: [['', 'Automático (' + CAMPO_EST[camposDef(e)[k]] + ')'], ['off', 'Apagado'], ['opt', 'Opcional'], ['req', 'Obligatorio']] }))),
-    Object.assign({}, e, camposAjustesPanel(e)),
+      options: [['', 'Automático (' + CAMPO_EST[camposDef(e)[k]] + ')'], ['off', 'Apagado'], ['opt', 'Opcional'], ['req', 'Obligatorio']] })))
+    .concat([{ type: 'sec', label: 'Mudanzas y salida de cosas' }, { k: 'movimientos', label: 'Los residentes pueden autorizar mudanzas e ingreso o salida de cosas', type: 'check', help: 'Aparece en su portal; los oficiales ven las autorizaciones en un botón nuevo y marcan cuando pasan.' }]),
+    Object.assign({}, e, camposAjustesPanel(e), { movimientos: String(e.movimientos || '').toUpperCase() === 'SI' }),
     async v => { const campos = {}; CAMPOS_OF.forEach(([k]) => { if (v['campo_' + k]) campos[k] = v['campo_' + k]; delete v['campo_' + k]; }); v.campos = campos;
       const r = await call('saveEdificio', v); S.bld = r.id || id; await refresh(); toast('Condominio guardado'); });
 }
